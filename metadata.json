@@ -1,0 +1,6 @@
+{
+  "name": "Aperture Venture Studio - AI-Verified Dock-Door Receiving",
+  "description": "Enterprise dock-door receiving verification platform comparing ASNs against simulated UHF RFID reads, IR direction sensors, and explainable rules-based AI verification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

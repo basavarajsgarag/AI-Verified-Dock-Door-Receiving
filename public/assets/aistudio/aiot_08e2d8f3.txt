@@ -1,0 +1,482 @@
+Five AIoT Live Demonstrations
+Executive decisions and important corrections
+ Current implementation scope is five AIoT demos only. High-density WAN-failover test hardware and related stress-test claims are excluded from current procurement and delivery commitments. Each P0 function must be distinguished from P1 enhancements and supported by actual experimental results before external claims.
+•	Demos 1–4 demonstrate warehouse operations; Demo 5 is an advanced RFID/BLE sensor-fusion and RF-reliability test.
+•	Inventory marked “Existing GAO Stock” or “Existing Pickering Cluster” in the source must be physically verified: model, SKU, interface, firmware, antennas, license, quantity and condition.
+•	Demo 4 BLE Angle-of-Arrival requires AoA-capable anchor arrays and compatible transmitters; regular BLE RSSI gateways cannot provide the same function.
+•	Demo 5 claims (>99.8% portal accuracy, 100% multipath rejection, <50/100 ms processing) are proposed targets, not proven results. Define denominators, ground truth and percentile timing.
+•	Technology readiness applies to the integrated commercial AI product. Demo completion alone does not establish FedDev TRL 6; relevant environment, representative test evidence and independent technical review matter.
+Common system architecture and engineering conventions
+Physical flows: GAO UHF readers and BLE gateways → collectors/clock synchronization → canonical event bus → durable event store → rules baseline plus versioned AI models → warehouse state store/WMS sandbox → dashboard and reviewed actions. The five demos share this pipeline but retain independent metrics and acceptance records.
+ 
+Figure 1. Shared software pipeline and integration boundaries.
+Minimum viable software interfaces
+Subsystem	Data contract / API	Essential implementation requirements
+Reader adapter	UHFRead(epc, reader_id, antenna_id, ts_utc, rssi_dbm, phase?, doppler?, meta)	Use live reader SDK/LLRP; optional fields absent when hardware does not expose them; preserve raw payload
+BLE adapter	BLEObs(beacon_id, gateway_id, ts_utc, rssi_dbm, accel_xyz?, temp_c?, battery?)	Scan interval/filters documented; count packet loss against available beacon counter if supported
+Identity registry	DeviceMap(EPC, BLE_ID, SKU, asset_id, expected_zone)	Versioned mappings; log enrollment and re-pairing; protect identifiers
+Event normalization	CanonicalEvent(event_id, source, observed_at, received_at, payload)	UTC timestamps, idempotency keys, source clock offsets, validity flags
+Inference	POST /infer/demoN → model_version, score, label, explanation, evidence_ids	Log features/model version; deterministic fallback when AI unavailable
+WMS sandbox	InventoryItem, ASN, Receipt, Move, Pick, Exception	Never write to a live production WMS during prototype tests
+Control/dashboard	websocket /events; exception acknowledge / export	Human override, status timestamp, latency measurement, read-only raw-data view
+Reference software repositories and developer ownership
+•	collector-uhf/: connection pooling, reconnect, antenna metadata, raw event capture; owner embedded/RFID engineer.
+•	collector-ble/: gateway ingestion, clock alignment, packet quality and feature extraction; owner BLE engineer.
+•	identity-service/: EPC↔BLE pairing, device registry, site/zone mapping; owner backend engineer.
+•	feature-pipeline/: windowing (configurable 100 ms–30 s), rolling aggregation, anomaly features; owner data engineer.
+•	models/: training scripts, calibration, evaluation, model cards, versioning and ONNX export if required; owner ML engineer.
+•	warehouse-sandbox/: inventory, ASN, receipts, ground-truth audit and operator approvals; owner backend/WMS engineer.
+•	dashboard/: scenario controller, raw vs AI view, exception queue, metrics and demo recorder; owner front-end engineer.
+•	qa/: golden raw datasets, integration tests, replay tool, failure injection and test report generator; owner QA lead.
+•	All owners are GAO RFID Inc. employees, or contractors under written IP-assignment agreements with GAO RFID Inc., consistent with the FedDev application.
+Data capture, metrics and reproducibility
+•	Store an unmodified raw-events file and transformed feature snapshot for each run. Record operator, date/time, hardware serial number/firmware, reader power/antenna configuration, BLE advertisement intervals and model hash.
+•	For classification report TP, FP, FN, TN, precision = TP/(TP+FP), recall = TP/(TP+FN), F1, and performance by scenario; avoid a single global accuracy score.
+•	For speed report end-to-end P50/P95/P99 latency from documented physical trigger to dashboard/decision. Separate device capture, network, inference and user-interface latency.
+•	For positioning report median and 90th percentile distance error where accurate coordinates are available; otherwise report zone-level confusion only.
+•	Reserve entire sequences, days or device subsets for held-out validation. Never train on the same scripted runs used to claim model performance.
+•	Demonstrate real AI inference live and compare to a sensible deterministic baseline; rules may legitimately enforce safety, deduplication, and queue consistency.
+Shared test run record template
+Run metadata	Record / requirement
+Run identifier	DEMO-XX-YYYYMMDD-NNN
+Setup	Site zone, devices, firmware, antenna ports, geometry, clock source
+Ground truth	Actual item/cart passage, location, anomaly label, human verification
+Data	Raw-event URI/hash, WMS snapshot, feature snapshot, dashboard screen capture
+Model	Version/hash, training cut-off, inference configuration
+Results	Counts, latency percentiles, false positives/negatives, issues
+Sign-off	Engineering lead, QA witness, corrective actions
+Purchasing and integration rules
+•	Confirm exact GAO product model numbers and hardware on hand before creating purchase orders. “GAO 4-Port reader,” for example, is a functional placeholder, not a verified catalog SKU.
+•	Check the UHF region/frequency and legal RF power configuration for Ontario; confirm required antenna gain, coax losses, connectors, LLRP capabilities and phase/Doppler exposure by vendor SDK.
+•	BLE beacons must specify whether they support RSSI-only telemetry, IMUs, environmental sensors, and/or AoA constant-tone extension. These capabilities are not interchangeable.
+•	Plan power budgets, safe mounting, cable strain relief, Ethernet/PoE switch sizing, spare tags, accessible stop switches and clear pedestrian paths.
+•	Use an isolated demonstration VLAN and separate WMS/ERP sandbox; implement read-only extraction from live inventory data unless approved.
+•	Prices are excluded until quotations; source includes only illustrative incremental budgets. Purchasing should produce CAD unit-price quotes, delivery dates, substitutes and confirmation of stock.
+ 
+1. Demo 1: Intelligent Inventory Reconciliation and Misplacement Detection 
+Commercial role: this is the primary inventory-intelligence demonstration. P0 = distinguish missed RFID reads from genuine discrepancy and offer evidence-based root-cause hypotheses. P1 = forecasting, risk-ranked cycle counting and candidate-location suggestions; use actual or clearly labelled simulated order histories.
+AIoT | UHF RFID + WMS reconciliation
+Purpose and full live functional scope
+Detect likely misplaced or missing inventory and distinguish a genuine warehouse discrepancy from RF missed reads.
+Representative location and dimensions: Dedicated 4 m × 3 m warehouse section; two or three steel shelving bays, 30–100 tagged bins/cartons, fixed antennas and handheld verification.
+ 
+Figure 2. Functional top-level layout and data flow; schematic only, not construction drawing.
+Physical installation and wiring / connectivity
+Mount sensors and antennas to fixed, labelled coordinates; record cable lengths, port mappings, power source and device network addresses. Route all reader and gateway data via the isolated Ethernet test network to the edge collector. Use wired links for fixed devices where practical. Mark a safe demonstration perimeter and designate an operator station.
+Detailed hardware bill of materials (BOM)
+Item / subsystem	Qty	Minimum purchasing specification	Source / status
+UHF fixed multiport reader	1	EPC Gen2 / RAIN, regional frequency; confirm RSSI and antenna metadata	Reuse GAO stock; exact model verify
+Circularly polarized antennas	2–4	Shelf/portal read zones; cable/connector match	Reuse if available
+RF coax, mounts and brackets	Set	Rated for reader ports, low-loss coax, metal mounting	Purchase/stock
+UHF passive item tags	150	Mix of label and on-metal tags, unique EPCs	Purchase/stock
+Shelves, tagged bins/cartons	30–100 items	At least two aisles/bays; real warehouse objects	Existing warehouse
+Handheld UHF reader	1	Inventory ground-truth audit	Reuse GAO
+Edge PC / server	1	4+ CPU cores; 16 GB RAM; Ethernet preferred	Existing server usable
+WMS test instance / database	1	Separate sandbox; test orders and stock movements	Software build
+Reference markers / manual barcode scanner	1 set	Ground truth and shelf-position confirmation	Purchase optional
+Budget planning allowance: Incremental C$600–2,500, excluding reusable equipment and labour. All prices indicative, excluding labour, taxes and shipping; inventory and vendor verification required.
+AI functions and model design
+Model approach: Supervised gradient-boosted classifier estimating probability that an EPC is physically absent or misplaced using per-antenna read counts, last-seen age, RSSI statistics, recent inventory movements and expected WMS location. Start with a rules-only baseline.
+A. AI function 1 — Read-reliability prediction (priority P0)
+Train a calibrated classifier to estimate P(tag absent or misplaced | antenna reads, RSSI history, tag orientation, packaging class, recent movement). Distinguish "likely unread" from "likely absent"; provide an abstain/verify state. Inputs: 5–30-second per-EPC read windows, antenna coverage profiles, prior read stability and WMS transactions. Output: probability and top contributing features. Compare with a fixed missed-read threshold.
+B. AI function 2 — Root-cause explanation (P0)
+For each suspected discrepancy classify candidate causes: physical relocation, RF shadowing, incorrect WMS transaction, duplicate EPC mapping, or reader outage. Show evidence supporting each hypothesis and a recommended verification scan. Begin with explainable multiclass gradient boosting; require manual ground-truth labels and preserve uncertainty.
+C. AI function 3 — Stockout / inventory-demand forecasting (P1)
+Using dated pick/ship/order history, forecast 1-, 3- and 7-day item-level demand and probability of crossing reorder thresholds. Use time-aware validation; compare seasonal-naive and moving-average baselines with boosted regression. Use synthetic orders only as clearly labeled software demonstrations until real customer histories are available.
+D. AI function 4 — Risk-based cycle counting (P1)
+Rank locations and SKUs for manual counts by discrepancy probability × item value × expected operational impact × time since audit. Optimize a time-budgeted count list; the ranking is AI-driven, while scheduling constraints may be deterministic. Dashboard: "Count these 5 bins first" with projected avoided search effort.
+E. AI function 5 — Misplacement destination inference (P1)
+Estimate the most likely actual shelf/bay of a missing EPC using the relative sequence of antenna detections, previous movement records and nearby EPC co-occurrence. Present top-3 candidate zones with calibrated confidence; do not claim exact shelf resolution unless validated against independent manual scans.
+Live additions to demonstrate
+After moving a carton to Bay B, show (i) discrepancy confidence, (ii) likely cause, (iii) top candidate location, (iv) preferred manual audit target, and (v) how a hypothetical replenishment forecast changes. Then occlude a tag without moving it; show that the system chooses "uncertain / rescan" rather than a confident false misplacement.
+Developer deliverables and evaluation
+Provide datasets for each outcome; model cards; scored event JSON fields {epc, predicted_state, score, root_cause, candidate_zones, count_priority, demand_forecast, model_version}; held-out runs separated by session and item; precision/recall, calibration error, mean average precision for search ranking, forecast MAE/WAPE, and operator-resolution minutes versus rules-only baseline. P0 = required live build; P1 = extension if data/time allows.
+Input features and ground truth
+•	EPC, SKU, expected bin and current WMS transaction state
+•	Per-reader/antenna read count, first/last seen, RSSI median/variance, elapsed time
+•	Shelf/portal crossing events and tag-to-bin assignments
+•	Label from handheld scan or manual physical audit
+Outputs and user interface
+•	Top-ranked discrepancies with probability and reason codes
+•	Dashboard showing raw reads, WMS expected location, AI guess and verification state
+•	Audit log of operator verification and disposition
+Training and validation procedure
+Collect normal and injected-error runs using independently recorded ground truth. Split train/validation/test sets by entire sessions or physical objects to limit leakage. Train the minimal interpretable baseline first, then the proposed ML approach. Report calibration, accuracy by scenario and failure cases. If sufficient representative data are not available, label the AI module as experimental rather than claiming domain validation.
+Live demonstration operator script
+1.	Take timestamped physical inventory using a handheld reader; record the initial truth table.
+2.	Collect 5–10 normal inventory sweeps; measure reads and false absences in each bay.
+3.	Move one tagged carton from Bay A to Bay B without a corresponding WMS transaction.
+4.	Introduce a deliberate missed read by occluding/rotating a tag; compare against real misplacement.
+5.	Show AI risk ranking next to deterministic missing-EPC baseline; inspect top-ranked EPC.
+6.	Manually verify, close exception, and export the audit log and confusion matrix.
+Test matrix and proposed acceptance criteria
+•	Ground truth for 100% of the test items and each injected scenario
+•	Classification precision/recall and false alarms reported with sample sizes and confidence intervals
+•	Results vs rules-only baseline reported; no predetermined claim of superiority
+•	Per-shelf accuracy reported separately; no centimetre-accurate position claim
+Failure-mode and resilience testing
+•	RF shadowing from metal or liquid-rich cartons
+•	Overlapping read fields and adjacent-shelf cross-reads
+•	Duplicate/out-of-order events, WMS location errors
+•	Disconnected reader; stale event timestamps
+Developer deliverables for this demo
+•	Working acquisition/configuration code with pinned versions and documented device settings.
+•	Reproducible data collection and labelling utility; at least one held-out evaluation dataset.
+•	Versioned ML model, deterministic baseline, evaluation report and example explanation.
+•	Live dashboard with demo-reset and raw-telemetry view; safe manual override where relevant.
+•	Dated test report with photos, recordings, configuration, measured results and limitations.
+ 
+2. Demo 2: BLE Mobile Asset and Workflow Anomaly Analytics
+Near-term implementation: prioritize P0 zone-sequence anomaly scoring and ETA/delay prediction with uncertainty. Keep congestion prediction, route optimization and asset-allocation optimization as P1 until sufficient multi-cart movement data are available. Validate zone confusion using independent ground truth; RSSI-only location is not coordinate-level tracking.
+AIoT | BLE tracking + time-series AI
+Purpose and full live functional scope
+Track cart/tote movements through warehouse zones and detect unusual dwell, returns, or detours from expected workflow.
+Representative location and dimensions: 5 m × 3 m floor area marked Receiving, Storage and Dispatch; 3–5 tagged carts/totes and 2–4 receiving gateways; video or IR ground truth.
+ 
+Figure 3. Functional top-level layout and data flow; schematic only, not construction drawing.
+Physical installation and wiring / connectivity
+Mount sensors and antennas to fixed, labelled coordinates; record cable lengths, port mappings, power source and device network addresses. Route all reader and gateway data via the isolated Ethernet test network to the edge collector. Use wired links for fixed devices where practical. Mark a safe demonstration perimeter and designate an operator station.
+Detailed hardware bill of materials (BOM)
+Item / subsystem	Qty	Minimum purchasing specification	Source / status
+BLE beacons with IMU	3–5	Configurable advertising interval, battery state, 3-axis acceleration	Reuse GAO / source
+BLE receiver gateways	2–4	BLE scanning and Ethernet/Wi-Fi forwarding	Reuse GAO / source
+Carts or totes	3–5	Each with secure tag mounting	Warehouse stock
+Reference presence markers	3 zones	IR break beam, overhead camera or observer app; camera use requires documented staff consent	Purchase optional
+Mounting poles / brackets	Set	Positioned at fixed heights; map coordinates	Fabricate
+AI edge computer	1 shared	Streaming ingestion and inference	Existing server
+Monitor / indicator panel	1	Zone map and anomaly timeline	Existing
+Network switch/cables	Set	Prefer wired power/backhaul	Warehouse stock
+Budget planning allowance: Incremental C$300–1,200, assuming reused compute and tags. All prices indicative, excluding labour, taxes and shipping; inventory and vendor verification required.
+AI functions and model design
+Model approach: Sequence anomaly model on zone trajectories and time windows. Start with a Markov transition model or isolation forest on dwell/transition features; compare with rules-only thresholds.
+A. AI function 1 — Route/sequence anomaly scoring (P0)
+Learn normal zone transition probabilities conditioned on asset type and expected task. Detect detours, repeated returns and out-of-sequence dispatch; score entire tracks and individual transitions. Compare a trained Markov model / gradient-boosted sequence features with deterministic route rules.
+B. AI function 2 — Dwell-time and delay prediction (P0)
+Predict time remaining until the cart reaches Dispatch, using route progress, zone dwell, time of day and queue size. Show a confidence interval and flag likely SLA overruns before a static dwell-time threshold would trigger. Validate on held-out runs; do not train and test on the same scripted path.
+C. AI function 3 — Congestion early warning (P1)
+Estimate near-term congestion risk from the number of tagged carts per zone, dwell distributions and arrival rates. Dashboard predicts a 5–10-minute congestion window and identifies contributing movements. For a small test zone, mark simulated fleet expansion clearly and validate real sensor-zone counts separately.
+D. AI function 4 — Asset utilization optimization (P1)
+Forecast which carts/totes will be idle or overused and recommend redeployment. Predict availability and expected turnaround; display ranked asset assignments for a sample dispatch request with reasons, constraints and uncertainty.
+E. AI function 5 — Route recommendation (P1)
+Predict segment travel times from observed movements, then choose a feasible lower-delay route with a conventional routing optimizer. Clearly distinguish the learned travel-time model from deterministic shortest-path optimization and report realized time savings in repeated trials.
+Live additions to demonstrate
+Move a BLE cart through the normal route; display predicted ETA and route likelihood. Pause in Storage, then return to Receiving: show rising abnormality risk, a predicted late dispatch, and recommended next zone. Introduce a second cart to demonstrate predicted congestion; show uncertainty when one gateway is disabled.
+Developer deliverables and evaluation
+Expose APIs {asset_id, zone_probs, route_likelihood, eta_seconds, eta_interval, congestion_risk, utilization_score, suggested_route, model_version}. Report zone confusion, anomaly precision/recall, ETA MAE, false alerts per hour, predicted vs actual congestion, and route performance vs fixed route baseline. Never promise precise Cartesian coordinates with RSSI-only infrastructure.
+Input features and ground truth
+•	BLE device ID, gateway ID, RSSI, observed timestamp, packet count
+•	Optional three-axis IMU activity and device battery level
+•	Inferred zone probability vector per time window
+•	Ground-truth movement/zone sequence from reference sensors or observer
+Outputs and user interface
+•	Live estimated zone and uncertainty; no false positioning precision
+•	Normal and anomalous route timeline, likelihood/risk score
+•	Dwell-time alerts and alert acknowledgment logs
+Training and validation procedure
+Collect normal and injected-error runs using independently recorded ground truth. Split train/validation/test sets by entire sessions or physical objects to limit leakage. Train the minimal interpretable baseline first, then the proposed ML approach. Report calibration, accuracy by scenario and failure cases. If sufficient representative data are not available, label the AI module as experimental rather than claiming domain validation.
+Live demonstration operator script
+1.	Walk each tagged cart through the three zones and record a baseline path with ground truth.
+2.	Display raw gateway observations and inferred zone probabilities in real time.
+3.	Repeat a normal route for several passes, showing stable scoring.
+4.	Create an abnormal return to Receiving or an extended dwell in Storage.
+5.	Show anomaly score and uncertainty; compare timestamps to observer truth.
+6.	Repeat with one gateway disabled and document changed accuracy.
+Test matrix and proposed acceptance criteria
+•	Per-zone confusion matrix and uncertainty reported at tested spatial granularity
+•	Detection delay, false alerts/hour and packet loss quantified
+•	Performance with one gateway offline measured and labelled degraded
+•	Rules-only baseline evaluated on the same held-out routes
+Failure-mode and resilience testing
+•	RSSI variability near steel racking and people
+•	Device orientation and variable advertising interval
+•	Out-of-order packets and clock drift
+•	Gateway loss and mixed adjacent zones
+Developer deliverables for this demo
+•	Working acquisition/configuration code with pinned versions and documented device settings.
+•	Reproducible data collection and labelling utility; at least one held-out evaluation dataset.
+•	Versioned ML model, deterministic baseline, evaluation report and example explanation.
+•	Live dashboard with demo-reset and raw-telemetry view; safe manual override where relevant.
+•	Dated test report with photos, recordings, configuration, measured results and limitations.
+ 
+3. Demo 3: AI-Verified Dock-Door Receiving 
+Commercial role: Demo 3 proves an end-to-end receiving workflow (ASN reconciliation, missing-versus-unread, inspection action and WMS sandbox). Demo 5 is different: it validates the underlying hybrid RFID/BLE fusion method under difficult RF conditions. Use a shared portal where practical, but report application-level and fusion-model metrics separately.
+AIoT | UHF portal + expected-shipment reconciliation
+Purpose and full live functional scope
+Verify inbound pallet contents against advance shipping notices (ASNs); identify missing/extra cartons and stray reads without assuming a perfect RF portal.
+Representative location and dimensions: Actual warehouse dock or marked entrance; pallet jack; one safe, unobstructed portal and test ASN data; move carts rather than powered forklifts for initial trials.
+ 
+Figure 4. Functional top-level layout and data flow; schematic only, not construction drawing.
+Physical installation and wiring / connectivity
+Mount sensors and antennas to fixed, labelled coordinates; record cable lengths, port mappings, power source and device network addresses. Route all reader and gateway data via the isolated Ethernet test network to the edge collector. Use wired links for fixed devices where practical. Mark a safe demonstration perimeter and designate an operator station.
+Detailed hardware bill of materials (BOM)
+Item / subsystem	Qty	Minimum purchasing specification	Source / status
+UHF portal reader	1	4-port EPC Gen2; verify per-read metadata and LLRP support	GAO stock to confirm
+Panel antennas	4	Coverage left/right/top as measured; rated regional frequency	Stock / purchase
+Portal frame and guarding	1	Approx. 2 m wide × 2.4 m high clearance if site allows; frame anchored and checked for tip-over before use	Fabricate
+Pallet / cart with tagged cartons	1 / 20–40	Mix expected, extra and removed items	Existing + tags
+Pallet jack	1	Manual and trained operator	Existing
+IR/photoelectric direction sensors	2	In/out sequencing independent of RF	Purchase
+Stack light	1	Green/amber/review + safety-rated power as needed	Purchase
+Demo WMS / ASN database	1	Expected shipment lists and transaction simulator	Software
+Edge computer/switch/monitor	1 shared	Ingestion and dashboard	Existing
+Budget planning allowance: Incremental C$900–3,500 with existing reader/pallet hardware. All prices indicative, excluding labour, taxes and shipping; inventory and vendor verification required.
+AI functions and model design
+Model approach: Supervised passage/stray-read classifier with features from antenna sequence, RSSI, read persistence, optional phase/Doppler when supported; shipment-level confidence and exception ranking. Missing-vs-unread is a separate uncertainty class.
+A. AI function 1 — Shipment discrepancy risk and missing-versus-unread inference (P0)
+Estimate the probability that each expected carton is genuinely absent versus merely unread by the portal. Inputs: ASN line, EPC reads, antenna timing/RSSI, passage direction, carton type, historic read reliability and ground-truth audit. Present accepted, exception and verify-required states with calibrated confidence.
+B. AI function 2 — Stray-read/pass-through classification (P0)
+Learn actual transit signatures from multi-antenna observations and independent optical passage sensors. Distinguish an adjacent stationary tagged carton, reverse passage and genuine receipt. Optical gates provide ground truth and safety context, not a substitute for the trained RF classifier.
+C. AI function 3 — Probable exception root cause (P1)
+Classify exceptions into incorrect supplier ASN, short shipment, extra carton, tag fault, RF blind spot, and duplicate/late reader observation. Provide an explanation and next verification action. Require verified source labels; until then label root causes as hypotheses.
+D. AI function 4 — Receiving workload prediction and prioritization (P1)
+From ASN size, previous scan throughput, discrepancy probability and dock queue history, forecast verification minutes for each arriving pallet and rank receiving tasks to minimize delay while respecting delivery priorities. Compare forecast MAE and lateness to simple carton-count heuristics.
+E. AI function 5 — Adaptive inspection policy (P1)
+Choose an inspection recommendation (automatic accept, targeted EPC rescan, or full audit) based on calibrated exception probability and expected cost of a false acceptance. Approval and WMS commit remain human-controlled; illustrate reduced manual rescans without asserting unmeasured cost savings.
+Live additions to demonstrate
+Run a correct ASN pallet, a pallet with two removed and one extra carton, and a stationary stray carton. Show per-EPC absent/unread probability, likely cause, estimated verification time and inspection recommendation. Highlight the independent truth results, while retaining an amber/verify state for ambiguous cases.
+Developer deliverables and evaluation
+Event fields: {shipment_id, transit_id, epc, passage_probability, missing_probability, cause_rank, estimated_check_minutes, inspection_action, model_version}. Evaluate exception precision/recall, false acceptance, rescan reduction, ETA error and P95 processing delay against rules-only ASN matching and optical-gate logic.
+Input features and ground truth
+•	ASN expected EPC list and purchase order IDs
+•	EPC, timestamp, antenna/port, RSSI and optional phase from portal
+•	IR break-beam direction/order, dwell windows, transit ID
+•	Operator-verification label per carton
+Outputs and user interface
+•	Accepted/review shipment state and exact EPC exceptions with uncertainty
+•	Green/amber stack light driven by verified application status
+•	WMS demo receipt transaction; immutable event log
+Training and validation procedure
+Collect normal and injected-error runs using independently recorded ground truth. Split train/validation/test sets by entire sessions or physical objects to limit leakage. Train the minimal interpretable baseline first, then the proposed ML approach. Report calibration, accuracy by scenario and failure cases. If sufficient representative data are not available, label the AI module as experimental rather than claiming domain validation.
+Live demonstration operator script
+1.	Load an ASN with all expected EPCs and take ground-truth inventory.
+2.	Pass the correct pallet through the portal; display raw read coverage and accepted receipt.
+3.	Remove two cartons and add an extra one; repeat and show candidate missing/extra exceptions.
+4.	Park a stationary tagged carton beside the read field; measure stray-read behavior.
+5.	Use IR direction sequence and read features to distinguish pass-through from adjacent reads.
+6.	Have an operator verify exceptions; commit only verified data to sandbox WMS.
+Test matrix and proposed acceptance criteria
+•	Portal passage precision and recall each reported across defined trials
+•	Missing/extra detection distinguished from tags not observed
+•	Stray-read false positives measured with stationary adjacent tags
+•	No predetermined 100% pass accuracy or fixed sub-second timing
+Failure-mode and resilience testing
+•	Metal pallet geometry and liquid packages
+•	Adjacent EPC from nearby racks
+•	Pallet passes rapidly or reverses direction
+•	Missing ASN records and duplicated receptions
+Developer deliverables for this demo
+•	Working acquisition/configuration code with pinned versions and documented device settings.
+•	Reproducible data collection and labelling utility; at least one held-out evaluation dataset.
+•	Versioned ML model, deterministic baseline, evaluation report and example explanation.
+•	Live dashboard with demo-reset and raw-telemetry view; safe manual override where relevant.
+•	Dated test report with photos, recordings, configuration, measured results and limitations.
+ 
+4. Demo 4: Hybrid RFID/BLE Location and Flow Analytics
+Mandatory purchasing gate: confirm actual BLE AoA anchor/tag interoperability, constant-tone extension support, array geometry, position API and vendor quotation before procurement. If unavailable in time, implement a zone-based RSSI variant and explicitly remove claims about precise coordinates or measured AoA accuracy.
+AIoT | RFID shelf state + BLE AoA location
+Purpose and full live functional scope
+Fuse shelf-level UHF inventory with BLE equipment positioning to detect misplaced items, abnormal dwell/congestion and possible slotting improvements.
+Representative location and dimensions: Two rack bays and an adjacent 5–8 m aisle; four to six compatible AoA anchors overhead (only if available), tracked cart/tote/pallet jack, separated RFID shelf zones.
+ 
+Figure 5. Functional top-level layout and data flow; schematic only, not construction drawing.
+Physical installation and wiring / connectivity
+Mount sensors and antennas to fixed, labelled coordinates; record cable lengths, port mappings, power source and device network addresses. Route all reader and gateway data via the isolated Ethernet test network to the edge collector. Use wired links for fixed devices where practical. Mark a safe demonstration perimeter and designate an operator station.
+AoA warning: validate constant-tone extension support and array geometry before procurement. If compatible AoA equipment cannot be sourced, substitute a zone-only RSSI project and remove precise real-time positioning claims.
+Detailed hardware bill of materials (BOM)
+Item / subsystem	Qty	Minimum purchasing specification	Source / status
+UHF reader and shelf antennas	1 / 2–4	Zone-specific antenna placement	GAO stock
+UHF tags on storage goods	40–100	On-metal for relevant materials	GAO / purchase
+BLE AoA anchors	4–6	MUST support direction finding with antenna arrays and AoA processing	Vendor-specific quote
+Compatible BLE direction-finding tags	3–6	Constant-tone extension / vendor compatibility verified	Purchase
+Mounts / surveyed anchor markers	Set	Overhead installation and measurements	Fabricate
+Equipment carts/totes / pallet jack	3–5	Safe manual movement	Warehouse
+Ground-truth track method	1	Measured waypoints / overhead video with consent	Purchase/borrow
+AI compute / dashboard	1 shared	Map, tracks and fusion model	Existing
+Budget planning allowance: Incremental C$2,000–8,000+ depending on AoA ecosystem; obtain vendor quotes. All prices indicative, excluding labour, taxes and shipping; inventory and vendor verification required.
+AI functions and model design
+Model approach: Multi-modal state fusion (Bayesian filter or probabilistic factor model) linking RFID identity events and BLE spatial/temporal tracks; anomaly classification from dwell and aisle-occupancy features. Slotting can use a supervised demand model plus constrained optimization.
+A. AI function 1 — Probabilistic multi-sensor location fusion (P0)
+Combine BLE AoA location distributions (if compatible array hardware is verified) with UHF shelf reads, physical map constraints and motion state to estimate asset zone and item-to-cart association. Report uncertainty and missed observations. With RSSI-only BLE, replace coordinate claims with zone probabilities.
+B. AI function 2 — Movement trajectory and dwell prediction (P0)
+Predict next likely zone and dwell duration of tagged equipment from trajectory histories and task labels. Display future-path probability and identify departures early. Use a transition model or temporal gradient-boosted features; preserve independent ground-truth measured waypoints.
+C. AI function 3 — Congestion forecasting (P1)
+Forecast occupancy and aisle-blockage risk from cart trajectories, velocity, dwell, queued orders and predicted arrivals. Run a controlled scenario where a cart remains stopped; compare advance-warning lead time and false alarms to a simple current-count alarm.
+D. AI function 4 — Dynamic slotting intelligence (P1)
+Train SKU demand and pick-frequency models using test order history, then recommend rack placements that minimize expected travel while respecting size, weight, hazard and capacity restrictions. Distinguish model-based demand prediction from deterministic slotting optimization; label synthetic demand explicitly.
+E. AI function 5 — Cross-sensor asset/item association and utilization (P1)
+Estimate which RFID-tagged items are likely being moved by a particular BLE-tagged cart using synchronized RFID shelf departure and cart trajectory evidence. Predict cart availability/utilization and show human-review state where several possible cart associations overlap.
+Live additions to demonstrate
+Move a BLE-tagged cart from A toward B while transferring an RFID carton; show fused zone belief, likely cart/item association and next-zone prediction. Pause two carts in the aisle to show a predicted congestion alert. Display one demand-driven reslotting suggestion and its constraint explanation.
+Developer deliverables and evaluation
+Fields: {asset_id, zone_probs, position_xy_optional, position_covariance_optional, next_zone_probs, expected_dwell, congestion_risk, associated_epcs, slotting_suggestions}. Evaluate location error distribution or zone confusion, association F1, next-zone top-k accuracy, congestion lead time and travel-cost comparison. Treat AoA anchor commissioning as a procurement gate.
+Input features and ground truth
+•	RFID read windows and expected bin assignments
+•	AoA measured azimuth/elevation/position and confidence, anchor calibration metadata
+•	Equipment track velocity, dwell, aisle dwell density
+•	Order history or synthetic demand rates, annotated ground truth
+Outputs and user interface
+•	Heat map with confidence overlay and real-time asset track
+•	Misplacement / aisle congestion risk signals
+•	Explainable slotting recommendation based on observed or clearly simulated demand
+Training and validation procedure
+Collect normal and injected-error runs using independently recorded ground truth. Split train/validation/test sets by entire sessions or physical objects to limit leakage. Train the minimal interpretable baseline first, then the proposed ML approach. Report calibration, accuracy by scenario and failure cases. If sufficient representative data are not available, label the AI module as experimental rather than claiming domain validation.
+Live demonstration operator script
+1.	Survey the anchor positions and verify AoA firmware/tag compatibility.
+2.	Calibrate AoA against measured floor waypoints and document baseline positioning error.
+3.	Track a BLE-tagged cart while scanning UHF items on two shelves.
+4.	Place a tagged carton in the incorrect bay and note AI cross-sensor reconciliation.
+5.	Introduce an aisle obstruction with stationary carts and record dwell/congestion alert.
+6.	Show slotting suggestion based on test demand data, labelled as historical or simulated.
+Test matrix and proposed acceptance criteria
+•	Position error distribution (median/P90), zone confusion and calibration report
+•	Separate RFID shelf-state and AoA location accuracy metrics
+•	Alert lead time and false alert rate on held-out trials
+•	AoA may be omitted if only ordinary BLE RSSI gateways are available; claim must change
+Failure-mode and resilience testing
+•	AoA/CTE interoperability not supported by existing receivers
+•	Multipath from metal shelving and anchor misalignment
+•	Occluded tags and crowded aisles
+•	No operational demand history available for slotting
+Developer deliverables for this demo
+•	Working acquisition/configuration code with pinned versions and documented device settings.
+•	Reproducible data collection and labelling utility; at least one held-out evaluation dataset.
+•	Versioned ML model, deterministic baseline, evaluation report and example explanation.
+•	Live dashboard with demo-reset and raw-telemetry view; safe manual override where relevant.
+•	Dated test report with photos, recordings, configuration, measured results and limitations.
+ 
+5. Demo 5: Hybrid BLE + UHF RFID Dock-Door and Aisle Telemetry Fusion Pipeline
+Near-term minimum viable build: demonstrate UHF RSSI/read-count/antenna sequencing plus paired BLE motion and IR ground truth. Treat reader phase and Doppler as optional capabilities to be used only after verification. Compare AI fusion to an RF/optical rule baseline; do not commit to 99.8% accuracy, 100% false-read elimination or sub-100-ms end-to-end performance without measured evidence.
+AIoT | RF multipath rejection + BLE sensor fusion
+Purpose and full live functional scope
+Discriminate true dock-door transits from stationary stray RFID observations, while correlating BLE motion and temperature events. Original source proposes 99.8% accuracy and sub-100 ms response: treat as test hypotheses.
+Representative location and dimensions: Portal arch approx. 2.0 m wide × 2.4 m high, steel racking 2.5 m away, 15 UHF+BLE dual-tagged totes; six totes on manual rolling cart for live transit.
+ 
+Figure 6. Functional top-level layout and data flow; schematic only, not construction drawing.
+Physical installation and wiring / connectivity
+Mount sensors and antennas to fixed, labelled coordinates; record cable lengths, port mappings, power source and device network addresses. Route all reader and gateway data via the isolated Ethernet test network to the edge collector. Use wired links for fixed devices where practical. Mark a safe demonstration perimeter and designate an operator station.
+Phase/Doppler warning: do not build an algorithm dependent on phase or Doppler until the exact reader SDK and firmware expose stable per-read data. Maintain fallback features based on RSSI, antenna event progression and independent passage sensors.
+Detailed hardware bill of materials (BOM)
+Item / subsystem	Qty	Minimum purchasing specification	Source / status
+UHF 4-port fixed reader	1	EPC Gen2; verify actual phase/Doppler fields and PoE support	GAO model to inspect
+Circularly polarized UHF panel antennas	4	8–9 dBiC nominal; verify legal ERP, antenna match and pattern	Existing/quote
+Low-loss rated UHF coax and connectors	4 runs	Length/connector matched; weather rating where needed	Purchase
+GAO BLE gateway	1–2	RSSI reception; preferably Ethernet or PoE if supported	Existing model verify
+BLE beacons with IMU	15	3-axis accel; validate temperature/humidity are actually present	Existing/quote
+Passive UHF tags	15+ spares	EPC assignments paired to BLE IDs	Existing
+Plastic totes	15	6 moved; 9 on nearby steel rack	Existing
+Modular portal arch	1	Approx. 2.0 × 2.4 m, stable anchoring	Fabricate
+Rolling cart + steel rack	1 each	Manual movement; rack offset measured	Existing
+IR optical gate sensors	2	Independent pass/direction ground truth	Purchase
+Network PoE switch / edge PC	1 each	RSSI/phase logging, MQTT, Python inference	Existing
+Dual dashboard screens	1–2	Raw vs filtered event display	Existing
+Budget planning allowance: Incremental C$1,200–4,500 using existing reader, compute and carts; verify exact BOM. All prices indicative, excluding labour, taxes and shipping; inventory and vendor verification required.
+AI functions and model design
+Model approach: Gradient-boosted classifier trained on labeled portal passes vs stationary-rack false positives. Candidate features: reader RSSI time slope, read count, antenna diversity, available phase change and Doppler (only if supported), synchronized BLE motion energy and gate sensors. 1D-CNN optional after adequate data.
+A. AI function 1 — Adaptive RF stray-read and multipath classifier (P0)
+Use labelled portal transit and adjacent stationary-rack runs to learn P(true crossing | multiport RFID read features, optional phase/Doppler, BLE IMU activity, optical ground truth). Evaluate gradient boosting before a 1D CNN. Use reader-dependent feature gates to operate when phase/Doppler are unavailable.
+B. AI function 2 — Cross-modal uncertainty and reliability weighting (P0)
+Estimate sensor trust from RSSI stability, gateway packet freshness, tag-map confidence and environmental RF conditions. Fuse modality probabilities with a calibrated gate; when BLE is missing or stale, degrade gracefully and flag uncertainty rather than silently assuming no movement.
+C. AI function 3 — Read-quality forecasting and proactive remediation (P1)
+Predict likely missed portal reads before the next pass using aisle congestion, nearby rack occupancy, antenna read histories and tag/packaging class. Recommend antenna adjustment, lower cart speed or targeted rescan. Any changes to RF settings require approved engineering limits and measured justification.
+D. AI function 4 — Temperature / shock anomaly detection (P1)
+Learn a baseline from actual BLE temperature and IMU records and detect unexpected gradients or handling shocks. Provide per-tote anomaly score and timestamp correlation with dock transit. Do not claim internal product temperature unless the sensor actually measures inside the container.
+E. AI function 5 — Exception prioritization and operational impact prediction (P1)
+Rank ambiguous crossings by risk of inventory mismatch, potential affected SKUs and likely verification effort; estimate expected manual rescan time. Compare to simple FIFO and fixed-threshold policies; report costs only as estimates unless measured.
+Live additions to demonstrate
+Contrast raw portal reads and AI-filtered verified crossings for stationary rack totes and moving cart totes. Disconnect one BLE gateway, rotate a tag, and repeat with a different cart speed; show confidence degradation, next-pass read-quality forecast and inspection recommendation. Introduce a measured harmless sensor excursion and show a distinct alert.
+Developer deliverables and evaluation
+Define crossing precision and recall per actual passage, false-positive crossings per stationary-tag-hour, reliability calibration, sensor-dropout degradation, P50/P95/P99 inference and end-to-end timing, and temperature/shock anomaly precision. The 99.8% / 50-ms figures in earlier materials remain targets only until statistically supported by measured runs.
+Input features and ground truth
+•	UHF EPC, reader/antenna ID, time, RSSI, optional RF phase/Doppler
+•	BLE ID, 3-axis acceleration, temperature, humidity (if sensor is in actual location)
+•	Paired EPC/BLE identity map, IR passage ground truth, clock offsets
+•	Pass direction and stationary-rack labels
+Outputs and user interface
+•	Raw read feed vs AI-filtered verified transit events
+•	Per-tote risk score, explanation and accepted/rejected disposition
+•	Cold-chain or shock anomaly alert separated from portal transit classification
+Training and validation procedure
+Collect normal and injected-error runs using independently recorded ground truth. Split train/validation/test sets by entire sessions or physical objects to limit leakage. Train the minimal interpretable baseline first, then the proposed ML approach. Report calibration, accuracy by scenario and failure cases. If sufficient representative data are not available, label the AI module as experimental rather than claiming domain validation.
+Live demonstration operator script
+1.	Pair every passive EPC with one BLE beacon; verify identity registry and tag clock sync.
+2.	Park nine dual-tagged totes on steel rack at a measured 2.5 m offset; log raw spurious portal reads.
+3.	Move six totes through the portal on a cart repeatedly at different speeds and directions.
+4.	Show model predictions beside raw UHF events; expose any falsely accepted stationary tote.
+5.	Induce a harmless BLE sensor temperature change using a controlled safe test method; show detection.
+6.	Export all events, IR truth, latency distribution, precision, recall, phase availability and failure examples.
+Test matrix and proposed acceptance criteria
+•	Portal passage precision/recall and false-transit rate measured on unseen trials
+•	Published 99.8% is a proposed target only, not evidence; report actual numerator/denominator
+•	End-to-end latency measured as P50/P95/P99; no guaranteed 50/100 ms until verified
+•	Claims about phase angle and Doppler conditional on reader API support
+•	Sensor-temperature events distinguish actual readings from trigger-simulated data
+Failure-mode and resilience testing
+•	UHF reader does not expose phase/Doppler
+•	BLE motion and UHF EPC mapping becomes stale
+•	Missed BLE advertisements during portal transit
+•	Nearby rack creates RF reflections and false positives
+•	Sensors on outside tote may not measure internal cold-chain temperature
+Developer deliverables for this demo
+•	Working acquisition/configuration code with pinned versions and documented device settings.
+•	Reproducible data collection and labelling utility; at least one held-out evaluation dataset.
+•	Versioned ML model, deterministic baseline, evaluation report and example explanation.
+•	Live dashboard with demo-reset and raw-telemetry view; safe manual override where relevant.
+•	Dated test report with photos, recordings, configuration, measured results and limitations.
+ 
+6. Cross-demo consolidated hardware planning matrix
+Component group	Used in demos	Procurement / reuse decision
+UHF fixed readers and antennas	1,3,4,5	Reuse a shared reader only if tests are sequenced; portal vs shelf antenna configurations require distinct tuning.
+UHF passive tags, incl. on-metal	1,3,4,5	Create an EPC-level inventory and reuse plan for Demos 1, 3, 4 and 5; purchase quantities only after deduplicating simultaneous versus sequential deployments.
+BLE gateways, simple RSSI	2,5	2–4 general gateways shared when demonstrations do not run simultaneously.
+BLE IMU/temp beacons	2,5	Plan 15 for Demo 5 plus 3–5 for Demo 2, with inventory reuse only where tag functions and timing requirements match. No stress-test beacon array is required.
+BLE AoA anchors + compatible tags	4 only	Dedicated specialist equipment; do not treat generic BLE 5.0 gateway as AoA anchor.
+Portal structures / rack / carts	1,3,4,5	Warehouse fabrication, mounting, antennas, lane markings and manual carts.
+Server/edge computer / storage	All	One shared compute stack possible for sequential demos; performance benchmarks should isolate load.
+PoE switch / isolated test network	3,5	Isolated VLAN and suitable PoE capacity; no dedicated WAN outage simulator is required for the five-demo scope.
+Stack lights / monitors / reference sensors	1,2,3,5	Status indicators, IR ground truth, tablets and monitor reuse.
+Indicative incremental budget by demo
+Demo	CAD planning allowance	Key uncertainty
+1	Incremental C$600–2,500, excluding reusable equipment and labour.	Reuse and antenna/installation needs
+2	Incremental C$300–1,200, assuming reused compute and tags.	Reuse and antenna/installation needs
+3	Incremental C$900–3,500 with existing reader/pallet hardware.	Reuse and antenna/installation needs
+4	Incremental C$2,000–8,000+ depending on AoA ecosystem; obtain vendor quotes.	AoA anchor ecosystem / tag compatibility
+5	Incremental C$1,200–4,500 using existing reader, compute and carts; verify exact BOM.	Stock availability and model-specific support
+Do not sum all maximums as if all hardware were purchased separately: demonstrations can share readers, computers, beacons, screens and racks. Conversely, parallel simultaneous operation requires dedicated devices. Purchasing should build a deduplicated BOM by SKU, serial/asset ID and test scheduling.
+7. Engineering work breakdown and meeting decisions
+Phase	Target output	Blocking question
+A. Stock/infrastructure audit	Verified reader, gateway, tag, server, router, antenna and firmware inventory	What can we actually reuse?
+B. Site mapping / safety	Dimensioned warehouse layout; power/data drops; antenna test locations	Which zone and dock can be safely isolated?
+C. Common streaming platform	Event schemas, WMS sandbox, device identity service and dashboard	Which data interfaces and timing are supported?
+D. Demo 1 and 3 RFID pilots	Labelled reads, baseline rules, initial anomaly model	Can tag movement truth be reliably captured?
+E. Demo 2 BLE pilot	RSSI/IMU collection, zone confusion and anomaly model	Do our existing beacons provide IMU?
+F. Demo 4 AoA feasibility gate	Vendor proof of AoA hardware/CTE interoperability and calibration	Can we source and integrate array-capable anchors?
+G. Demo 5 advanced RF fusion	Phase/antenna metadata check; paired-tag trials; measured latency	Is the claimed RF metadata accessible?
+H. TRL report	Reproducible results, data packages, videos and signed engineering report	Does prototype represent a relevant operational environment?
+Suggested internal meeting agenda (90 minutes)
+Proposed acceptance-test planning: before implementation, approve numeric targets for each P0 model and measure them on held-out sessions. Minimum scorecard: (1) Demo 1 discrepancy precision, recall and operator-resolution time; (2) Demo 2 zone confusion, anomaly F1 and ETA MAE; (3) Demo 3 passage precision/recall, false acceptance and P95 receipt delay; (4) Demo 4 zone/position error and next-zone prediction; (5) Demo 5 phantom-crossing false positive rate, fusion improvement over baseline and P95 end-to-end latency. For each metric record denominator, ground truth and proposed pass threshold. These are prospective acceptance criteria, not achieved values.
+1.	0–15 min: Confirm the five demo choices, success criteria, commercial product scope and official funding requirements.
+2.	15–30 min: Present verified hardware inventory and Pickering warehouse site drawing.
+3.	30–45 min: Review shared software architecture, event schemas, model/data ownership and staffing.
+4.	45–60 min: Review all five BOMs, cross-demo hardware reuse, AoA compatibility and phase/Doppler availability.
+5.	60–75 min: Decide target metrics, ground-truth procedures, demo priority and safety oversight.
+6.	75–90 min: Assign engineering owners, purchasing owners, test dates, deliverables and FedDev questions.
+8. FedDev TRL 6 evidence and government call cross-check
+FedDev Ontario’s current business criteria describe eligible AI Commercialization and Scale-Up projects as solutions at TRL 6 and above. The application guide describes TRL 6 as an integrated prototype demonstrated in a relevant environment; additional project plan diagrams and apparatus drawings may be attached. Test results should be presented as completed evidence, not planned outcomes.
+•	Confirm whether the integrated product is already TRL 6 at submission; distinguish later project-funded validation from pre-application proof.
+•	Run the integrated core product (Demos 1 and 3, with the validated subset of Demo 5) on real Pickering warehouse operations for several weeks before submission, and log every run with the shared run-record template. Scripted demo runs alone are unlikely to be accepted as relevant-environment evidence.
+FedDev-facing scope: describe one coherent commercial warehouse AI product, supported by five demonstrations. The most immediate representative prototype should combine Demo 1 inventory intelligence, Demo 3 receiving workflow and the validated subset of Demo 5 sensor fusion; Demo 2 provides BLE operations capability, while Demo 4 AoA remains dependent on a procurement gate. No demonstration alone guarantees TRL 6.
+•	Ask whether the real Pickering warehouse and defined representative trials satisfy the relevant-environment requirement for the exact claimed solution.
+•	Request guidance on defining one integrated commercial core at the claimed TRL, identifying which of the five demonstration modules form part of that core and which are future extensions.
+•	Ask whether NRC-IRAP or another reviewer will assess source code, model evaluation, hardware logs and representative trial data.
+•	Confirm acceptable treatment of existing GAO hardware, pre-application costs and Canadian AI IP for commercialization.
+•	Verify the current funding allocation and actual competitiveness separately from technical eligibility.
+9. Technical claims register — verify before publication
+Original source or proposed claim	Status / safe drafting
+Demo 5 >99.8% portal read accuracy	UNVERIFIED TARGET; define precision, recall, tag denominator, scenario and number of runs.
+Demo 5 100% stationary stray-read rejection	UNVERIFIED TARGET; report false-positive rate and confidence intervals instead.
+Demo 5 <50 ms AI inference and within 100 ms transit update	BENCHMARK TARGET; separate model latency from end-to-end transit detection and dashboard refresh.
+Demo 5 carrier phase and Doppler features	HARDWARE DEPENDENT; confirm reader API, SDK and firmware support.
+Demo 5 cold-chain temp/humidity in tote	SENSOR PLACEMENT DEPENDENT; beacon exterior measurements do not prove internal load temperature.
+Demo 4 BLE AoA location	SPECIALIZED EQUIPMENT; standard BLE RSSI is not AoA.
+Any of five demos demonstrates TRL 6 automatically	NOT AUTOMATIC; integrated prototype and representative test evidence required.
+
