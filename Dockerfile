@@ -4,19 +4,19 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 COPY package.json ./
-RUN npm install --no-audit --no-fund
+RUN npm install --legacy-peer-deps --no-audit --no-fund
 
-COPY index.html tsconfig.json vite.config.ts ./
-COPY src ./src
-COPY public ./public
+COPY . .
 
 RUN npm run build
 
-# Stage 2: Serve static production assets with Nginx on port 3000
+# Stage 2: Serve static production assets with Nginx
 FROM nginx:1.27-alpine AS runner
 
-RUN printf 'server {\n\
-    listen 3000;\n\
+ENV PORT=3000
+
+RUN mkdir -p /etc/nginx/templates && printf 'server {\n\
+    listen ${PORT};\n\
     server_name _;\n\
     root /usr/share/nginx/html;\n\
     index index.html;\n\
@@ -29,7 +29,7 @@ RUN printf 'server {\n\
         expires 30d;\n\
         add_header Cache-Control "public, immutable";\n\
     }\n\
-}\n' > /etc/nginx/conf.d/default.conf
+}\n' > /etc/nginx/templates/default.conf.template
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 
