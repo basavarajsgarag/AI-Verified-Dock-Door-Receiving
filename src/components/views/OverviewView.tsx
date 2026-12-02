@@ -47,7 +47,14 @@ export const OverviewView: React.FC = () => {
     totalExpected > 0 ? Math.round((detectedExpected / totalExpected) * 100) : 0;
 
   const stackStyles =
-    connectionStatus.state !== 'connected'
+    connectionStatus.state === 'connecting'
+      ? {
+          card: 'bg-blue-50/60 border-blue-200',
+          iconBg: 'bg-blue-600 text-white',
+          title: 'Connecting to Live Gateway',
+          Icon: Radio,
+        }
+      : connectionStatus.state !== 'connected'
       ? {
           card: 'bg-slate-50 border-slate-200',
           iconBg: 'bg-slate-400 text-white',
@@ -59,9 +66,11 @@ export const OverviewView: React.FC = () => {
         }
       : stackLight === 'Green'
       ? {
-          card: 'bg-emerald-50/80 border-emerald-200',
-          iconBg: 'bg-emerald-500 text-white',
-          title: 'Portal Ready · Inbound Verified',
+          card: 'bg-[#F0FDF6] border-[#B6F0D0]',
+          iconBg: 'bg-[#00A86B] text-white',
+          title: activeAsn
+            ? 'Portal Ready · Inbound Verified'
+            : 'Portal Ready · Inbound Stream Active',
           Icon: CheckCircle2,
         }
       : stackLight === 'Red'
@@ -270,21 +279,23 @@ export const OverviewView: React.FC = () => {
         </section>
 
         <section
-          className={`lg:col-span-4 border rounded-xl p-6 flex flex-col items-center justify-center text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] ${stackStyles.card}`}
+          className={`lg:col-span-4 border rounded-xl px-6 py-8 flex flex-col items-center justify-center text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] ${stackStyles.card}`}
         >
           <div
-            className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 ${stackStyles.iconBg}`}
+            className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 ${stackStyles.iconBg}`}
           >
             <StackIcon className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h3 className="text-sm font-bold text-slate-900">{stackStyles.title}</h3>
-          <p className="text-xs text-slate-600 mt-1.5 leading-relaxed max-w-xs">
+          <h3 className="text-[15px] font-bold text-slate-900 tracking-tight">
+            {stackStyles.title}
+          </h3>
+          <p className="text-[13px] text-slate-600 mt-1.5 leading-relaxed max-w-[290px]">
             {connectionStatus.state === 'connected'
               ? overallSummary
               : connectionStatus.message}
           </p>
-          <div className="mt-4 text-[11px] font-mono text-slate-500">
-            IR Gate: {passage.direction}
+          <div className="mt-4 text-xs font-mono text-slate-500">
+            Live Gateway · IR Gate: {passage.direction}
           </div>
         </section>
       </div>
@@ -305,8 +316,22 @@ export const OverviewView: React.FC = () => {
             </button>
           </div>
           {asns.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500">
-              No ASN records loaded from live API host.
+            <div className="p-8 text-center text-xs text-slate-500 space-y-2">
+              <div className="font-semibold text-slate-700">
+                No ASN manifests created yet
+              </div>
+              <p>
+                {rfidEvents.length > 0
+                  ? `${rfidEvents.length} live UHF RFID tag read(s) received from gateway. Create an ASN with expected EPCs to verify inbound cartons.`
+                  : 'Create an ASN manifest in ASN Management to begin verifying live UHF RFID reads.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveNav('asn')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 cursor-pointer"
+              >
+                Create ASN →
+              </button>
             </div>
           ) : (
             <div className="overflow-x-auto">

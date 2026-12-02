@@ -160,12 +160,17 @@ export function runAiVerificationEngine(
   const passage = inferPalletPassage(irEvents);
 
   if (!asn) {
+    const isReverse = passage.direction === 'Outbound / Reverse';
     return {
       passage,
       analyses: [],
       exceptions: [],
-      stackLight: 'Amber',
-      overallSummary: 'No active ASN selected. Connect the live API host and select an ASN to begin verification.',
+      stackLight: isReverse ? 'Red' : 'Green',
+      overallSummary: isReverse
+        ? 'Reverse pallet passage detected (IR-2 before IR-1). Verify dock door clearance.'
+        : rfidEvents.length > 0
+        ? `Receiving live UHF telemetry (${rfidEvents.length} reads). Create or select an ASN to reconcile cartons.`
+        : 'Portal online and listening for live UHF RFID telemetry.',
     };
   }
 

@@ -23,7 +23,7 @@ export const DockPortalIllustration: React.FC<PortalIllustrationProps> = ({
   const latestIr1 = [...irEvents].reverse().find((e) => e.sensorId === 'IR-1');
   const latestIr2 = [...irEvents].reverse().find((e) => e.sensorId === 'IR-2');
 
-  const antCounts: Record<1 | 2 | 3 | 4, number> = { 1: 0, 2: 3, 3: 0, 4: 0 };
+  const antCounts: Record<1 | 2 | 3 | 4, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
   for (const r of recentReads) {
     antCounts[r.antenna] = (antCounts[r.antenna] || 0) + r.readCount;
   }

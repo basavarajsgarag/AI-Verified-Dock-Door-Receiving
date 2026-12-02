@@ -123,7 +123,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               : 'API Host Not Configured'}
           </div>
           <div className="text-[11px] font-mono truncate">
-            {settings.apiHost.trim() || 'Set host in Settings'}
+            {settings.apiHost.trim() ||
+              settings.rfidLatestUrl.trim() ||
+              'Set host in Settings'}
           </div>
         </div>
       </aside>
@@ -229,7 +231,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </label>
             )}
 
-            {settings.apiHost.trim() ? (
+            {settings.apiHost.trim() ||
+            settings.rfidLatestUrl.trim() ||
+            settings.rfidHistoryUrl.trim() ? (
               <button
                 type="button"
                 onClick={() => void refreshAll()}

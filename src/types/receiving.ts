@@ -50,11 +50,16 @@ export interface RfidReadEvent {
   sessionId: string;
   epc: string;
   timestamp: string;
+  receivedAt?: string;
   antenna: 1 | 2 | 3 | 4;
   rssiDbm: number;
+  rssiRaw?: number;
   readCount: number;
   readerId: string;
+  serialNo?: string;
+  customCode?: string;
   source: string;
+  batchType?: 'latest' | 'history';
   isDuplicateInWindow?: boolean;
 }
 
@@ -197,6 +202,8 @@ export interface AuditLogEntry {
 
 export interface VerificationSettings {
   apiHost: string;
+  rfidLatestUrl: string;
+  rfidHistoryUrl: string;
   pollingIntervalMs: number;
   autoPoll: boolean;
   dedupWindowSeconds: number;

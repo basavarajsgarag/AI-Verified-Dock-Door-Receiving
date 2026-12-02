@@ -1,12 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   Globe,
   RefreshCw,
+  RotateCcw,
   Save,
   Server,
 } from 'lucide-react';
+import {
+  DEFAULT_GATEWAY_HOST,
+  DEFAULT_RFID_HISTORY_PATH,
+  DEFAULT_RFID_LATEST_PATH,
+} from '../../adapters/liveApiClient';
 import { useReceiving } from '../../context/ReceivingContext';
 import { VerificationSettings } from '../../types/receiving';
 
@@ -18,6 +24,10 @@ export const SettingsView: React.FC = () => {
     testApiHost,
     refreshAll,
     isLoading,
+    readerSerial,
+    latestBatchCount,
+    historyBatchCount,
+    endpointSupport,
   } = useReceiving();
 
   const [activeTab, setActiveTab] = useState<'api' | 'thresholds' | 'endpoints'>('api');
@@ -28,11 +38,51 @@ export const SettingsView: React.FC = () => {
   } | null>(null);
   const [testing, setTesting] = useState(false);
 
+  useEffect(() => {
+    setDraft(settings);
+  }, [settings]);
+
+  const handleHostChange = (nextHost: string) => {
+    const clean = nextHost.trim().replace(/\/+$/, '');
+    const wasDefaultLatest =
+      !draft.rfidLatestUrl ||
+      draft.rfidLatestUrl.endsWith(DEFAULT_RFID_LATEST_PATH);
+    const wasDefaultHistory =
+      !draft.rfidHistoryUrl ||
+      draft.rfidHistoryUrl.endsWith(DEFAULT_RFID_HISTORY_PATH);
+
+    setDraft({
+      ...draft,
+      apiHost: nextHost,
+      rfidLatestUrl:
+        wasDefaultLatest && clean
+          ? `${clean}${DEFAULT_RFID_LATEST_PATH}`
+          : draft.rfidLatestUrl,
+      rfidHistoryUrl:
+        wasDefaultHistory && clean
+          ? `${clean}${DEFAULT_RFID_HISTORY_PATH}`
+          : draft.rfidHistoryUrl,
+    });
+  };
+
+  const handleResetDefaultGateway = () => {
+    setDraft({
+      ...draft,
+      apiHost: DEFAULT_GATEWAY_HOST,
+      rfidLatestUrl: `${DEFAULT_GATEWAY_HOST}${DEFAULT_RFID_LATEST_PATH}`,
+      rfidHistoryUrl: `${DEFAULT_GATEWAY_HOST}${DEFAULT_RFID_HISTORY_PATH}`,
+    });
+    setTestResult(null);
+  };
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanHost = draft.apiHost.trim().replace(/\/+$/, '');
     updateSettings({
       ...draft,
-      apiHost: draft.apiHost.trim().replace(/\/+$/, ''),
+      apiHost: cleanHost,
+      rfidLatestUrl: draft.rfidLatestUrl.trim(),
+      rfidHistoryUrl: draft.rfidHistoryUrl.trim(),
     });
   };
 
@@ -40,7 +90,11 @@ export const SettingsView: React.FC = () => {
     setTesting(true);
     setTestResult(null);
     try {
-      const res = await testApiHost(draft.apiHost);
+      const res = await testApiHost(
+        draft.apiHost,
+        draft.rfidLatestUrl,
+        draft.rfidHistoryUrl
+      );
       setTestResult({ ok: res.ok, message: res.message });
     } catch (err) {
       setTestResult({
@@ -60,7 +114,7 @@ export const SettingsView: React.FC = () => {
       <div>
         <h2 className="text-xl font-bold text-slate-900">Settings</h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          Configure the live API host providing ASN, RFID, IR sensor, and WMS data, along with verification thresholds.
+          Configure the live UHF RFID gateway host, telemetry endpoints, and verification thresholds.
         </p>
       </div>
 
@@ -68,18 +122,28 @@ export const SettingsView: React.FC = () => {
       <section className="bg-white border border-slate-200/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-6">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
           <div className="flex-1 space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <Globe className="w-5 h-5" aria-hidden="true" />
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                  <Globe className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900">
+                    Live API Host Provider
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Streams live UHF RFID tag telemetry from the configured gateway host and endpoints.
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-base font-semibold text-slate-900">
-                  Live API Host Provider
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  All warehouse ASNs, UHF RFID reads, IR optical events, inspections, and WMS receipts are fetched directly from this host.
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={handleResetDefaultGateway}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Default Aperture Gateway</span>
+              </button>
             </div>
 
             <form onSubmit={handleSave} className="space-y-4 text-xs">
@@ -91,10 +155,8 @@ export const SettingsView: React.FC = () => {
                   <input
                     type="url"
                     value={draft.apiHost}
-                    onChange={(e) =>
-                      setDraft({ ...draft, apiHost: e.target.value })
-                    }
-                    placeholder="https://api.your-warehouse.com/api/v1"
+                    onChange={(e) => handleHostChange(e.target.value)}
+                    placeholder="https://gateway.apertureventurestudio.com"
                     className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
@@ -119,6 +181,37 @@ export const SettingsView: React.FC = () => {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1.5">
+                    UHF RFID Latest Telemetry URL
+                  </label>
+                  <input
+                    type="url"
+                    value={draft.rfidLatestUrl}
+                    onChange={(e) =>
+                      setDraft({ ...draft, rfidLatestUrl: e.target.value })
+                    }
+                    placeholder="https://gateway.apertureventurestudio.com/api/v1/gateway/uhfrfid/telemetry/latest"
+                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg font-mono text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1.5">
+                    UHF RFID History Telemetry URL
+                  </label>
+                  <input
+                    type="url"
+                    value={draft.rfidHistoryUrl}
+                    onChange={(e) =>
+                      setDraft({ ...draft, rfidHistoryUrl: e.target.value })
+                    }
+                    placeholder="https://gateway.apertureventurestudio.com/api/v1/gateway/uhfrfid/telemetry/history"
+                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg font-mono text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+              </div>
+
               <label className="inline-flex items-center gap-2 text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"
@@ -128,7 +221,7 @@ export const SettingsView: React.FC = () => {
                   }
                   className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                 />
-                <span>Enable automatic live polling for RFID & IR sensor feeds</span>
+                <span>Enable automatic live polling for UHF RFID telemetry</span>
               </label>
 
               {testResult && (
@@ -154,13 +247,18 @@ export const SettingsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void handleTestConnection()}
-                  disabled={testing || !draft.apiHost.trim()}
+                  disabled={
+                    testing ||
+                    (!draft.apiHost.trim() &&
+                      !draft.rfidLatestUrl.trim() &&
+                      !draft.rfidHistoryUrl.trim())
+                  }
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer disabled:opacity-50"
                 >
                   <Server className="w-3.5 h-3.5" />
-                  <span>{testing ? 'Testing...' : 'Test /health Endpoint'}</span>
+                  <span>{testing ? 'Testing...' : 'Test Gateway Endpoints'}</span>
                 </button>
-                {settings.apiHost.trim() && (
+                {(settings.apiHost.trim() || settings.rfidLatestUrl.trim()) && (
                   <button
                     type="button"
                     onClick={() => void refreshAll()}
@@ -179,18 +277,18 @@ export const SettingsView: React.FC = () => {
 
           {/* Right Live Host Status Panel */}
           <div
-            className={`lg:w-80 shrink-0 border rounded-xl p-5 flex flex-col items-center justify-center text-center ${
+            className={`lg:w-80 shrink-0 border rounded-xl px-5 py-6 flex flex-col items-center justify-center text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] ${
               isConnected
-                ? 'bg-emerald-50/70 border-emerald-200'
+                ? 'bg-[#F0FDF6] border-[#B6F0D0]'
                 : isError
                 ? 'bg-red-50/70 border-red-200'
                 : 'bg-slate-50 border-slate-200'
             }`}
           >
             <div
-              className={`w-11 h-11 rounded-full flex items-center justify-center mb-3 text-white ${
+              className={`w-12 h-12 rounded-full flex items-center justify-center mb-3.5 text-white ${
                 isConnected
-                  ? 'bg-emerald-500'
+                  ? 'bg-[#00A86B]'
                   : isError
                   ? 'bg-red-600'
                   : 'bg-slate-400'
@@ -202,18 +300,35 @@ export const SettingsView: React.FC = () => {
                 <AlertTriangle className="w-6 h-6" aria-hidden="true" />
               )}
             </div>
-            <div className="text-sm font-bold text-slate-900">
+            <div className="text-[15px] font-bold text-slate-900 tracking-tight">
               {isConnected
-                ? 'Live API Connected'
+                ? 'Live Gateway Connected'
                 : isError
                 ? 'Connection Error'
                 : 'API Host Not Configured'}
             </div>
-            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+            <p className="text-xs text-slate-600 mt-1.5 leading-relaxed break-all">
               {connectionStatus.message}
             </p>
+            {isConnected && (
+              <div className="mt-3 w-full pt-3 border-t border-[#B6F0D0] grid grid-cols-2 gap-2 text-[11px] font-mono text-slate-700">
+                <div>
+                  <div className="text-slate-500 font-sans">Latest Batch</div>
+                  <div className="font-bold">{latestBatchCount} tags</div>
+                </div>
+                <div>
+                  <div className="text-slate-500 font-sans">History</div>
+                  <div className="font-bold">{historyBatchCount} batches</div>
+                </div>
+              </div>
+            )}
+            {readerSerial && (
+              <div className="mt-2.5 text-[11px] font-mono text-slate-600">
+                Reader S/N: {readerSerial}
+              </div>
+            )}
             {connectionStatus.latencyMs !== null && (
-              <div className="mt-3 text-[11px] font-mono text-slate-500">
+              <div className="mt-1 text-[11px] font-mono text-slate-500">
                 Latency: {connectionStatus.latencyMs} ms
               </div>
             )}
@@ -228,7 +343,7 @@ export const SettingsView: React.FC = () => {
             [
               { id: 'api', label: 'Portal & Session' },
               { id: 'thresholds', label: 'Verification Thresholds' },
-              { id: 'endpoints', label: 'Expected API Endpoints' },
+              { id: 'endpoints', label: 'Gateway & API Endpoints' },
             ] as const
           ).map((tab) => {
             const isActive = activeTab === tab.id;
@@ -391,29 +506,62 @@ export const SettingsView: React.FC = () => {
           )}
 
           {activeTab === 'endpoints' && (
-            <div className="space-y-2.5 text-xs">
-              <p className="text-slate-600 mb-3">
-                Your live API host should expose the following JSON endpoints under the configured base URL:
+            <div className="space-y-3 text-xs">
+              <p className="text-slate-600">
+                Active gateway telemetry endpoints and optional warehouse REST routes detected on the configured host:
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 font-mono">
                 {[
-                  ['GET /health', 'Connectivity & latency check'],
-                  ['GET / POST /asns', 'List & create ASN manifests'],
-                  ['PUT / DELETE /asns/:id', 'Update or delete an ASN'],
-                  ['POST /asns/import', 'Batch import ASN records'],
-                  ['GET /rfid-events', 'Stream/poll UHF RFID read events'],
-                  ['GET /sensor-events', 'Stream/poll IR-1 & IR-2 events'],
-                  ['GET / POST /inspections', 'Read & record operator audits'],
-                  ['POST /exceptions/dismiss', 'Dismiss stationary stray read'],
-                  ['GET / POST /wms/receipts', 'List & commit WMS receipts'],
-                  ['GET /audit-logs', 'Fetch receiving audit trail'],
-                ].map(([route, desc]) => (
+                  {
+                    route: 'GET /api/v1/gateway/uhfrfid/telemetry/latest',
+                    desc: 'Live UHF RFID snapshot',
+                    active: endpointSupport.rfidLatest,
+                  },
+                  {
+                    route: 'GET /api/v1/gateway/uhfrfid/telemetry/history',
+                    desc: 'Retained UHF RFID telemetry history',
+                    active: endpointSupport.rfidHistory,
+                  },
+                  {
+                    route: 'GET / POST /asns',
+                    desc: 'Optional ASN manifest API (browser storage if 404)',
+                    active: endpointSupport.asns,
+                  },
+                  {
+                    route: 'GET /sensor-events',
+                    desc: 'Optional IR break-beam sensor stream',
+                    active: endpointSupport.sensors,
+                  },
+                  {
+                    route: 'GET / POST /inspections',
+                    desc: 'Optional operator inspection API (browser storage if 404)',
+                    active: endpointSupport.inspections,
+                  },
+                  {
+                    route: 'GET / POST /wms/receipts',
+                    desc: 'Optional WMS commit API (browser storage if 404)',
+                    active: endpointSupport.wms,
+                  },
+                ].map((item) => (
                   <div
-                    key={route}
+                    key={item.route}
                     className="border border-slate-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-3"
                   >
-                    <span className="font-semibold text-slate-900">{route}</span>
-                    <span className="font-sans text-slate-500 text-right">{desc}</span>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate">
+                        {item.route}
+                      </div>
+                      <div className="font-sans text-slate-500 mt-0.5">
+                        {item.desc}
+                      </div>
+                    </div>
+                    <span
+                      className={`font-sans font-semibold whitespace-nowrap ${
+                        item.active ? 'text-emerald-700' : 'text-slate-400'
+                      }`}
+                    >
+                      {item.active ? 'Active' : 'Optional'}
+                    </span>
                   </div>
                 ))}
               </div>
