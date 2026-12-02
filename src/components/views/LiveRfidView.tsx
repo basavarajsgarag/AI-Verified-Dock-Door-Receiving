@@ -2,9 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Check,
   Copy,
-  Info,
-  Play,
-  Plus,
   Radio,
   RefreshCw,
   Search,
@@ -26,8 +23,6 @@ export const LiveRfidView: React.FC = () => {
     updateSettings,
     toggleAutoPoll,
     refreshAll,
-    emitRfidEvent,
-    triggerStrayTagBurst,
     clearRfidLog,
     isLoading,
     connectionStatus,
@@ -40,12 +35,6 @@ export const LiveRfidView: React.FC = () => {
   const [antennaFilter, setAntennaFilter] = useState<string>('ALL');
   const [rssiMin, setRssiMin] = useState<number>(-95);
   const [copiedEpc, setCopiedEpc] = useState<string | null>(null);
-
-  // Inject Tag Read form state
-  const [injectEpc, setInjectEpc] = useState('EPC004');
-  const [injectAntenna, setInjectAntenna] = useState<1 | 2 | 3 | 4>(2);
-  const [injectRssi, setInjectRssi] = useState<number>(-51);
-  const [injectReadCount, setInjectReadCount] = useState<number>(3);
 
   const sourceList =
     viewMode === 'dedup' ? deduplicatedRfidEvents : annotatedRfidEvents;
@@ -63,6 +52,11 @@ export const LiveRfidView: React.FC = () => {
     });
   }, [sourceList, streamScope, searchEpc, antennaFilter, rssiMin]);
 
+  const uniqueEpcsCount = useMemo(
+    () => new Set(annotatedRfidEvents.map((e) => e.epc)).size,
+    [annotatedRfidEvents]
+  );
+
   const handleCopyEpc = async (epc: string) => {
     try {
       await navigator.clipboard.writeText(epc);
@@ -73,219 +67,122 @@ export const LiveRfidView: React.FC = () => {
     }
   };
 
-  const handleInjectSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!injectEpc.trim()) return;
-    emitRfidEvent({
-      epc: injectEpc,
-      antenna: injectAntenna,
-      rssiDbm: injectRssi,
-      readCount: injectReadCount,
-    });
-  };
-
   return (
     <div className="space-y-6">
-      {connectionStatus.state !== 'connected' ? (
-        <ApiConnectionBanner
-          status={connectionStatus}
-          onOpenSettings={() => setActiveNav('settings')}
-          onRetry={() => void refreshAll()}
-          isLoading={isLoading}
-        />
-      ) : (
-        <div className="bg-blue-50/70 border border-blue-200 rounded-xl px-4 py-3 text-xs text-slate-800 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Info className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
-            <p className="leading-relaxed">
-              <span className="font-semibold text-slate-900">
-                Live UHF Reader Stream (4-Port Portal):
-              </span>{' '}
-              Connected to {settings.apiHost.trim() || settings.rfidLatestUrl} (Reader{' '}
-              <span className="font-mono">{readerSerial || settings.readerId}</span>). Deduplication
-              window is {settings.dedupWindowSeconds}s · Latest batch: {latestBatchCount} reads at{' '}
-              {formatUtcTime(latestBatchReceivedAt)} ({historyBatchCount} history batches).
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void refreshAll()}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-blue-700 font-medium hover:bg-blue-50 shrink-0 cursor-pointer"
-          >
-            <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Sync</span>
-          </button>
-        </div>
-      )}
+      <ApiConnectionBanner
+        status={connectionStatus}
+        onOpenSettings={() => setActiveNav('settings')}
+        onRetry={() => void refreshAll()}
+        isLoading={isLoading}
+      />
 
-      {/* Reference 2-Column Portal Controls + Inject Tag Read Deck */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left Card: Portal Reader Controls & Deduplication */}
-        <section className="lg:col-span-7 bg-white border border-slate-200/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                Portal Reader Controls & Deduplication
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Toggle continuous live gateway reads or adjust the session deduplication window.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={toggleAutoPoll}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border cursor-pointer whitespace-nowrap transition-colors ${
-                  settings.autoPoll
-                    ? 'bg-white text-slate-900 border-slate-200 hover:bg-slate-50'
-                    : 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'
-                }`}
-              >
-                <Radio className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{settings.autoPoll ? 'Pause Live Stream' : 'Start Live Stream'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={clearRfidLog}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
-              >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Clear Log</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-t border-b border-slate-100 text-xs">
-            <div>
-              <div className="text-slate-500">Raw Read Events</div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
-                {annotatedRfidEvents.length}
-              </div>
-            </div>
-            <div>
-              <div className="text-slate-500">Deduplicated Unique EPCs/Windows</div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-blue-600 mt-1">
-                {deduplicatedRfidEvents.length}
-              </div>
-            </div>
-            <div>
-              <div className="text-slate-500">Suppressed Repeat Reads</div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
-                {duplicateReadCount}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5">
-              <span className="font-medium text-slate-700">Deduplication Window:</span>
-              <select
-                value={settings.dedupWindowSeconds}
-                onChange={(e) =>
-                  updateSettings({
-                    ...settings,
-                    dedupWindowSeconds: Number(e.target.value),
-                  })
-                }
-                className="border border-slate-200 rounded-lg px-3 py-1.5 bg-white font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                <option value={0}>Off (0s)</option>
-                <option value={5}>5 seconds</option>
-                <option value={10}>10 seconds</option>
-                <option value={15}>15 seconds</option>
-                <option value={30}>30 seconds</option>
-                <option value={60}>60 seconds</option>
-              </select>
-            </div>
-
-            <button
-              type="button"
-              onClick={triggerStrayTagBurst}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Simulate Stray Tag Burst</span>
-            </button>
-          </div>
-        </section>
-
-        {/* Right Card: Inject Simulated Tag Read */}
-        <section className="lg:col-span-5 bg-white border border-slate-200/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4">
+      {/* Live UHF Portal Reader Feed & Deduplication Card */}
+      <section className="bg-white border border-slate-200/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
-              Inject Simulated Tag Read
+              Live UHF Portal Reader Feed ({readerSerial || settings.readerId})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Test deduplication, weak signal alerts, or unexpected EPC detection.
+              Live telemetry from {settings.apiHost.trim() || settings.rfidLatestUrl} · Latest batch:{' '}
+              {formatUtcTime(latestBatchReceivedAt)}
             </p>
           </div>
-
-          <form onSubmit={handleInjectSubmit} className="space-y-3 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">EPC</label>
-                <input
-                  type="text"
-                  value={injectEpc}
-                  onChange={(e) => setInjectEpc(e.target.value)}
-                  placeholder="EPC004"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">Antenna</label>
-                <select
-                  value={injectAntenna}
-                  onChange={(e) =>
-                    setInjectAntenna(Number(e.target.value) as 1 | 2 | 3 | 4)
-                  }
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                >
-                  <option value={1}>ANT-1 (Left)</option>
-                  <option value={2}>ANT-2 (Right)</option>
-                  <option value={3}>ANT-3 (Inner)</option>
-                  <option value={4}>ANT-4 (Overhead)</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  RSSI (dBm)
-                </label>
-                <input
-                  type="number"
-                  min={-95}
-                  max={-20}
-                  value={injectRssi}
-                  onChange={(e) => setInjectRssi(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  Read Count
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={injectReadCount}
-                  onChange={(e) => setInjectReadCount(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
-              </div>
-            </div>
-
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-colors cursor-pointer"
+              type="button"
+              onClick={toggleAutoPoll}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border cursor-pointer whitespace-nowrap ${
+                settings.autoPoll
+                  ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'
+                  : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+              }`}
             >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Emit Simulated RFID Event</span>
+              <Radio className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{settings.autoPoll ? 'Pause Live Polling' : 'Resume Live Polling'}</span>
             </button>
-          </form>
-        </section>
-      </div>
+            <button
+              type="button"
+              onClick={() => void refreshAll()}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={clearRfidLog}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Clear Log</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-3 border-t border-slate-100 text-xs">
+          <div>
+            <div className="text-slate-500">Latest Snapshot</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+              {latestBatchCount}
+            </div>
+          </div>
+          <div>
+            <div className="text-slate-500">History Batches</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+              {historyBatchCount}
+            </div>
+          </div>
+          <div>
+            <div className="text-slate-500">Unique EPCs</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-blue-700 mt-0.5">
+              {uniqueEpcsCount}
+            </div>
+          </div>
+          <div>
+            <div className="text-slate-500">Deduplicated Events</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-emerald-700 mt-0.5">
+              {deduplicatedRfidEvents.length}
+            </div>
+          </div>
+          <div>
+            <div className="text-slate-500">Suppressed Repeats</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-slate-700 mt-0.5">
+              {duplicateReadCount}
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-slate-700">Deduplication Window:</span>
+            <select
+              value={settings.dedupWindowSeconds}
+              onChange={(e) =>
+                updateSettings({
+                  ...settings,
+                  dedupWindowSeconds: Number(e.target.value),
+                })
+              }
+              className="border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              <option value={0}>Off (0s)</option>
+              <option value={5}>5 seconds</option>
+              <option value={10}>10 seconds</option>
+              <option value={15}>15 seconds</option>
+              <option value={30}>30 seconds</option>
+              <option value={60}>60 seconds</option>
+            </select>
+          </div>
+          <div className="text-slate-500 font-mono">
+            Polling interval: {settings.pollingIntervalMs} ms
+          </div>
+        </div>
+      </section>
 
       {/* Filters & Stream Table */}
       <div className="bg-white border border-slate-200/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
@@ -387,12 +284,12 @@ export const LiveRfidView: React.FC = () => {
           <div className="p-10 text-center text-xs text-slate-500">
             <div className="font-semibold text-slate-800 text-sm">
               {connectionStatus.state === 'connected'
-                ? 'No RFID events in current view'
+                ? 'No RFID events match the current filter'
                 : 'No live RFID stream connected'}
             </div>
             <p className="mt-1">
               {connectionStatus.state === 'connected'
-                ? 'Incoming gateway events or injected tag reads will appear here.'
+                ? 'Incoming events will appear automatically as the gateway publishes UHF RFID telemetry.'
                 : 'Configure your live API host in Settings to stream RFID reads.'}
             </p>
           </div>

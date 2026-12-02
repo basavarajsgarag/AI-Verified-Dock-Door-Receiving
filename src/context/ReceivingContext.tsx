@@ -134,14 +134,6 @@ interface ReceivingContextValue {
     historyBatches?: number;
   }>;
   toggleAutoPoll: () => void;
-  triggerIrPassage: (direction: 'Inbound' | 'Reverse') => void;
-  emitRfidEvent: (payload: {
-    epc: string;
-    antenna: 1 | 2 | 3 | 4;
-    rssiDbm: number;
-    readCount: number;
-  }) => void;
-  triggerStrayTagBurst: () => void;
   clearRfidLog: () => void;
   addAsn: (asn: Omit<AsnRecord, 'id'>) => Promise<void>;
   updateAsn: (asn: AsnRecord) => Promise<void>;
@@ -177,7 +169,6 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     return saved[0]?.asnNumber || '';
   });
   const [liveRfidEvents, setLiveRfidEvents] = useState<RfidReadEvent[]>([]);
-  const [injectedRfidEvents, setInjectedRfidEvents] = useState<RfidReadEvent[]>([]);
   const [clearedBeforeMs, setClearedBeforeMs] = useState<number | null>(null);
   const [latestBatchReceivedAt, setLatestBatchReceivedAt] = useState<string | null>(null);
   const [latestBatchCount, setLatestBatchCount] = useState<number>(0);
@@ -408,18 +399,17 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [settings, readerSerial]);
 
   const rfidEvents = useMemo(() => {
-    const combined = [...injectedRfidEvents, ...liveRfidEvents];
     const filtered =
       clearedBeforeMs !== null
-        ? combined.filter((ev) => {
+        ? liveRfidEvents.filter((ev) => {
             const t = new Date(ev.receivedAt || ev.timestamp).getTime();
             return Number.isNaN(t) || t > clearedBeforeMs;
           })
-        : combined;
-    return filtered.sort(
+        : liveRfidEvents;
+    return [...filtered].sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
-  }, [injectedRfidEvents, liveRfidEvents, clearedBeforeMs]);
+  }, [liveRfidEvents, clearedBeforeMs]);
 
   const activeAsn = useMemo(
     () => asns.find((a) => a.asnNumber === activeAsnNumber) || asns[0],
@@ -772,169 +762,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     setSettings((prev) => ({ ...prev, autoPoll: !prev.autoPoll }));
   };
 
-  const triggerIrPassage = useCallback(
-    (direction: 'Inbound' | 'Reverse') => {
-      const latestRfidMs =
-        rfidEvents.length > 0
-          ? new Date(rfidEvents[0].timestamp).getTime()
-          : Date.now();
-      const baseMs = Number.isFinite(latestRfidMs) ? latestRfidMs : Date.now();
-      const seqId = `SEQ-${Date.now()}`;
-      const sourceLabel = 'Portal IR Gate Control';
-
-      const events: IrSensorEvent[] =
-        direction === 'Inbound'
-          ? [
-              {
-                id: `ir-${seqId}-1`,
-                sensorId: 'IR-1',
-                sensorLabel: 'Outer Yard Gate',
-                state: 'Interrupted',
-                timestamp: new Date(baseMs - 600).toISOString(),
-                transitSequenceId: seqId,
-                source: sourceLabel,
-              },
-              {
-                id: `ir-${seqId}-2`,
-                sensorId: 'IR-2',
-                sensorLabel: 'Inner Dock Gate',
-                state: 'Interrupted',
-                timestamp: new Date(baseMs - 100).toISOString(),
-                transitSequenceId: seqId,
-                source: sourceLabel,
-              },
-              {
-                id: `ir-${seqId}-3`,
-                sensorId: 'IR-1',
-                sensorLabel: 'Outer Yard Gate',
-                state: 'Cleared',
-                timestamp: new Date(baseMs + 250).toISOString(),
-                transitSequenceId: seqId,
-                source: sourceLabel,
-              },
-              {
-                id: `ir-${seqId}-4`,
-                sensorId: 'IR-2',
-                sensorLabel: 'Inner Dock Gate',
-                state: 'Cleared',
-                timestamp: new Date(baseMs + 600).toISOString(),
-                transitSequenceId: seqId,
-                source: sourceLabel,
-              },
-            ]
-          : [
-              {
-                id: `ir-${seqId}-1`,
-                sensorId: 'IR-2',
-                sensorLabel: 'Inner Dock Gate',
-                state: 'Interrupted',
-                timestamp: new Date(baseMs - 600).toISOString(),
-                transitSequenceId: seqId,
-                source: sourceLabel,
-              },
-              {
-                id: `ir-${seqId}-2`,
-                sensorId: 'IR-1',
-                sensorLabel: 'Outer Yard Gate',
-                state: 'Interrupted',
-                timestamp: new Date(baseMs - 100).toISOString(),
-                transitSequenceId: seqId,
-                source: sourceLabel,
-              },
-              {
-                id: `ir-${seqId}-3`,
-                sensorId: 'IR-2',
-                sensorLabel: 'Inner Dock Gate',
-                state: 'Cleared',
-                timestamp: new Date(baseMs + 250).toISOString(),
-                transitSequenceId: seqId,
-                source: sourceLabel,
-              },
-              {
-                id: `ir-${seqId}-4`,
-                sensorId: 'IR-1',
-                sensorLabel: 'Outer Yard Gate',
-                state: 'Cleared',
-                timestamp: new Date(baseMs + 600).toISOString(),
-                transitSequenceId: seqId,
-                source: sourceLabel,
-              },
-            ];
-
-      setIrEvents((prev) => [...prev, ...events]);
-      setLastNotification({
-        type: direction === 'Inbound' ? 'success' : 'warning',
-        text:
-          direction === 'Inbound'
-            ? 'Inbound passage recorded (IR-1 → IR-2): Passage Confirmed.'
-            : 'Reverse passage alert recorded (IR-2 → IR-1).',
-      });
-    },
-    [rfidEvents]
-  );
-
-  const emitRfidEvent = useCallback(
-    (payload: {
-      epc: string;
-      antenna: 1 | 2 | 3 | 4;
-      rssiDbm: number;
-      readCount: number;
-    }) => {
-      const epc = payload.epc.trim().toUpperCase();
-      if (!epc) return;
-      const nowIso = new Date().toISOString();
-      const evt: RfidReadEvent = {
-        id: `inj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        sessionId: effectiveSettings.activeSessionId || 'MANUAL-INJECT',
-        epc,
-        timestamp: nowIso,
-        receivedAt: nowIso,
-        antenna: payload.antenna,
-        rssiDbm: payload.rssiDbm,
-        readCount: Math.max(1, payload.readCount),
-        readerId: readerSerial || effectiveSettings.readerId,
-        serialNo: readerSerial || effectiveSettings.readerId,
-        source: 'Manual / Simulated Inject',
-        batchType: 'latest',
-      };
-      setInjectedRfidEvents((prev) => [evt, ...prev]);
-      setLastNotification({
-        type: 'info',
-        text: `Emitted tag read ${epc} on ANT-${payload.antenna} (${payload.rssiDbm} dBm, ${evt.readCount} reads).`,
-      });
-    },
-    [effectiveSettings.activeSessionId, effectiveSettings.readerId, readerSerial]
-  );
-
-  const triggerStrayTagBurst = useCallback(() => {
-    const now = Date.now();
-    const strayEpc = 'EPC-STRAY-904';
-    const burst: RfidReadEvent[] = [14000, 7000, 0].map((offsetMs, idx) => {
-      const ts = new Date(now - offsetMs).toISOString();
-      return {
-        id: `stray-${now}-${idx}`,
-        sessionId: effectiveSettings.activeSessionId || 'STRAY-BURST',
-        epc: strayEpc,
-        timestamp: ts,
-        receivedAt: ts,
-        antenna: 4,
-        rssiDbm: -79 + idx,
-        readCount: 1,
-        readerId: readerSerial || effectiveSettings.readerId,
-        serialNo: readerSerial || effectiveSettings.readerId,
-        source: 'Stray Tag Burst',
-        batchType: 'latest',
-      };
-    });
-    setInjectedRfidEvents((prev) => [...burst, ...prev]);
-    setLastNotification({
-      type: 'warning',
-      text: `Simulated stationary stray tag burst (${strayEpc} on ANT-4, -79 dBm across 14s).`,
-    });
-  }, [effectiveSettings.activeSessionId, effectiveSettings.readerId, readerSerial]);
-
   const clearRfidLog = useCallback(() => {
-    setInjectedRfidEvents([]);
     setClearedBeforeMs(Date.now());
     setLastNotification({
       type: 'info',
@@ -977,9 +805,6 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         refreshAll,
         testApiHost,
         toggleAutoPoll,
-        triggerIrPassage,
-        emitRfidEvent,
-        triggerStrayTagBurst,
         clearRfidLog,
         addAsn,
         updateAsn,
