@@ -11,7 +11,7 @@ import {
   LayoutDashboard,
   Menu,
   Radio,
-  RotateCcw,
+  RefreshCw,
   Settings,
   X,
 } from 'lucide-react';
@@ -32,7 +32,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'verification', label: 'AI Verification', icon: BrainCircuit },
   { id: 'exceptions', label: 'Receiving Exceptions', icon: AlertTriangle },
   { id: 'inspection', label: 'Operator Inspection', icon: ClipboardCheck },
-  { id: 'wms', label: 'WMS Sandbox', icon: Database },
+  { id: 'wms', label: 'WMS Integration', icon: Database },
   { id: 'reports', label: 'Reports', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
@@ -45,13 +45,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     activeAsnNumber,
     setActiveAsnNumber,
     exceptions,
-    resetDemoData,
+    settings,
+    connectionStatus,
+    isLoading,
+    refreshAll,
     lastNotification,
     clearNotification,
   } = useReceiving();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
 
   const openExceptionsCount = exceptions.filter((e) => !e.resolved).length;
   const activeNavMeta = NAV_ITEMS.find((n) => n.id === activeNav);
@@ -59,16 +61,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const handleSelectNav = (id: NavSection) => {
     setActiveNav(id);
     setMobileMenuOpen(false);
-  };
-
-  const handleReset = () => {
-    if (!confirmReset) {
-      setConfirmReset(true);
-      window.setTimeout(() => setConfirmReset(false), 4000);
-      return;
-    }
-    resetDemoData();
-    setConfirmReset(false);
   };
 
   return (
@@ -123,9 +115,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </nav>
 
         <div className="p-4 border-t border-slate-100 text-xs text-slate-500 space-y-1">
-          <div className="font-semibold text-slate-700">Simulated Demo Mode</div>
-          <div className="leading-relaxed text-[11px]">
-            Local telemetry & sandbox WMS active. Ready for live adapter integration.
+          <div className="font-semibold text-slate-700">
+            {connectionStatus.state === 'connected'
+              ? 'Live API Connected'
+              : connectionStatus.state === 'error'
+              ? 'API Connection Error'
+              : 'API Host Not Configured'}
+          </div>
+          <div className="text-[11px] font-mono truncate">
+            {settings.apiHost.trim() || 'Set host in Settings'}
           </div>
         </div>
       </aside>
@@ -190,7 +188,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       {/* Main Content Shell */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        {/* Clean Top Header Bar */}
         <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -203,7 +200,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </button>
             <div className="flex items-center gap-2 text-sm min-w-0">
               <span className="text-slate-400 hidden sm:inline whitespace-nowrap">
-                Dock Door 04
+                {settings.dockDoorId}
               </span>
               <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
                 /
@@ -215,37 +212,49 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <label className="hidden sm:flex items-center gap-2 text-xs text-slate-600">
-              <span className="whitespace-nowrap">Active ASN</span>
-              <select
-                value={activeAsnNumber}
-                onChange={(e) => setActiveAsnNumber(e.target.value)}
-                className="border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 text-xs font-mono font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                {asns.map((asn) => (
-                  <option key={asn.id} value={asn.asnNumber}>
-                    {asn.asnNumber} · {asn.expectedCartonCount} ctns
-                  </option>
-                ))}
-              </select>
-            </label>
+            {asns.length > 0 && (
+              <label className="hidden sm:flex items-center gap-2 text-xs text-slate-600">
+                <span className="whitespace-nowrap">Active ASN</span>
+                <select
+                  value={activeAsnNumber}
+                  onChange={(e) => setActiveAsnNumber(e.target.value)}
+                  className="border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 text-xs font-mono font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                >
+                  {asns.map((asn) => (
+                    <option key={asn.id} value={asn.asnNumber}>
+                      {asn.asnNumber} · {asn.expectedCartonCount} ctns
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
 
-            <button
-              type="button"
-              onClick={handleReset}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                confirmReset
-                  ? 'bg-red-600 text-white border-red-600 hover:bg-red-700'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{confirmReset ? 'Confirm Reset' : 'Reset Demo Data'}</span>
-            </button>
+            {settings.apiHost.trim() ? (
+              <button
+                type="button"
+                onClick={() => void refreshAll()}
+                disabled={isLoading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>Sync Live API</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActiveNav('settings')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Set API Host</span>
+              </button>
+            )}
           </div>
         </header>
 
-        {/* Action Feedback Banner */}
         {lastNotification && (
           <div className="px-4 sm:px-6 pt-4">
             <div
@@ -273,7 +282,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         )}
 
-        {/* Main Viewport */}
         <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
           {children}
         </main>

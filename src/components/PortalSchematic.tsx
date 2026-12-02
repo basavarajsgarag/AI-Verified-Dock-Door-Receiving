@@ -252,7 +252,7 @@ export const PortalSchematic: React.FC<PortalSchematicProps> = ({
             Dock Door 04 Portal Geometry & Gate Schematic
           </h3>
           <p className="text-xs text-slate-500">
-            Simulated 4-antenna UHF arch · Inferred Direction:{' '}
+            4-antenna UHF arch · Inferred Direction:{' '}
             <span className="font-semibold text-slate-800">{passage.direction}</span>
           </p>
         </div>

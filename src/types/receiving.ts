@@ -10,19 +10,12 @@ export type NavSection =
   | 'reports'
   | 'settings';
 
-export type ScenarioId =
-  | 'correct_shipment'
-  | 'unread_carton'
-  | 'extra_carton'
-  | 'stationary_stray'
-  | 'reverse_passage';
-
 export type AsnArrivalStatus =
   | 'Expected'
   | 'In Receiving'
   | 'Verification Required'
   | 'Verified'
-  | 'Committed (Sandbox)';
+  | 'Committed';
 
 export type PackagingClass =
   | 'Standard Corrugated'
@@ -50,7 +43,6 @@ export interface AsnRecord {
   arrivalStatus: AsnArrivalStatus;
   scheduledArrival: string;
   notes?: string;
-  isSimulated: boolean;
 }
 
 export interface RfidReadEvent {
@@ -62,7 +54,7 @@ export interface RfidReadEvent {
   rssiDbm: number;
   readCount: number;
   readerId: string;
-  source: 'Simulated UHF Reader' | 'Live LLRP Adapter';
+  source: string;
   isDuplicateInWindow?: boolean;
 }
 
@@ -75,7 +67,7 @@ export interface IrSensorEvent {
   state: 'Interrupted' | 'Cleared';
   timestamp: string;
   transitSequenceId: string;
-  source: 'Simulated IR Gate' | 'Live GPIO/Modbus Adapter';
+  source: string;
 }
 
 export type PalletDirection = 'Inbound' | 'Outbound / Reverse' | 'Indeterminate' | 'Idle';
@@ -103,7 +95,7 @@ export interface EpcVerificationAnalysis {
   expectedInAsn: boolean;
   status: VerificationStatus;
   category: VerificationCategory;
-  confidenceScore: number; // 0-100 simulated rules confidence
+  confidenceScore: number;
   readCount: number;
   uniqueAntennas: number[];
   avgRssiDbm: number | null;
@@ -113,7 +105,7 @@ export interface EpcVerificationAnalysis {
   lastSeen: string | null;
   withinPassageWindow: boolean;
   stationaryPersistenceDetected: boolean;
-  passageProbability: number; // 0-100
+  passageProbability: number;
   uncertaintyNote: string;
   explanationFactors: string[];
   recommendedAction: string;
@@ -180,7 +172,7 @@ export interface WmsReceiptLine {
   avgRssiDbm: number | null;
 }
 
-export interface WmsSandboxReceipt {
+export interface WmsReceipt {
   id: string;
   receiptNumber: string;
   asnNumber: string;
@@ -190,7 +182,6 @@ export interface WmsSandboxReceipt {
   approvedBy: string;
   palletDirection: PalletDirection;
   lines: WmsReceiptLine[];
-  environmentLabel: 'WMS SANDBOX (SIMULATED)';
   notes: string;
 }
 
@@ -201,10 +192,13 @@ export interface AuditLogEntry {
   action: string;
   target: string;
   details: string;
-  category: 'Scenario' | 'ASN' | 'Inspection' | 'WMS Sandbox' | 'Settings' | 'Telemetry';
+  category: 'ASN' | 'Inspection' | 'WMS' | 'Settings' | 'Telemetry';
 }
 
 export interface VerificationSettings {
+  apiHost: string;
+  pollingIntervalMs: number;
+  autoPoll: boolean;
   dedupWindowSeconds: number;
   weakRssiThresholdDbm: number;
   minReadCountThreshold: number;
@@ -213,10 +207,11 @@ export interface VerificationSettings {
   activeSessionId: string;
   readerId: string;
   dockDoorId: string;
-  hardwareMode: {
-    rfid: 'Simulated' | 'LLRP Ready (Stub)';
-    sensors: 'Simulated' | 'GPIO/Modbus Ready (Stub)';
-    database: 'LocalStorage' | 'Backend API Ready (Stub)';
-    wms: 'Sandbox' | 'Production API Ready (Stub)';
-  };
+}
+
+export interface ApiConnectionStatus {
+  state: 'unconfigured' | 'connecting' | 'connected' | 'error';
+  message: string;
+  lastSyncedAt: string | null;
+  latencyMs: number | null;
 }

@@ -3,10 +3,12 @@ import {
   AlertTriangle,
   CheckCircle2,
   HelpCircle,
-  Info,
+  Link2Off,
   PlusCircle,
+  RefreshCw,
+  Settings,
 } from 'lucide-react';
-import { VerificationStatus } from '../../types/receiving';
+import { ApiConnectionStatus, VerificationStatus } from '../../types/receiving';
 
 export function formatUtcTime(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -62,25 +64,59 @@ export const VerificationStatusText: React.FC<{ status: VerificationStatus }> = 
   );
 };
 
-export const SimulatedNoticeBanner: React.FC<{
-  title: string;
-  description: string;
-  tone?: 'info' | 'warning';
-}> = ({ title, description, tone = 'info' }) => {
-  const styles =
-    tone === 'warning'
-      ? 'bg-amber-50 border-amber-200 text-amber-950'
-      : 'bg-blue-50/70 border-blue-200 text-slate-800';
-  const iconColor = tone === 'warning' ? 'text-amber-700' : 'text-blue-700';
+export const ApiConnectionBanner: React.FC<{
+  status: ApiConnectionStatus;
+  onOpenSettings: () => void;
+  onRetry: () => void;
+  isLoading: boolean;
+}> = ({ status, onOpenSettings, onRetry, isLoading }) => {
+  if (status.state === 'connected') return null;
+
+  const isError = status.state === 'error';
 
   return (
     <div
-      className={`border rounded-lg px-4 py-3 flex items-start gap-3 text-xs leading-relaxed ${styles}`}
+      className={`border rounded-xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs ${
+        isError
+          ? 'bg-red-50 border-red-200 text-red-950'
+          : 'bg-amber-50 border-amber-200 text-amber-950'
+      }`}
     >
-      <Info className={`w-4 h-4 mt-0.5 shrink-0 ${iconColor}`} aria-hidden="true" />
-      <div>
-        <span className="font-semibold text-slate-900">{title}: </span>
-        <span className="text-slate-700">{description}</span>
+      <div className="flex items-start gap-2.5">
+        <Link2Off
+          className={`w-4 h-4 mt-0.5 shrink-0 ${
+            isError ? 'text-red-700' : 'text-amber-700'
+          }`}
+          aria-hidden="true"
+        />
+        <div>
+          <span className="font-semibold">
+            {isError ? 'Live API Connection Error: ' : 'Live API Host Required: '}
+          </span>
+          <span>{status.message}</span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        {isError && (
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={isLoading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-red-900 font-semibold hover:bg-red-100/60 cursor-pointer whitespace-nowrap"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Retry</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 cursor-pointer whitespace-nowrap"
+        >
+          <Settings className="w-3.5 h-3.5" />
+          <span>Configure API Host</span>
+        </button>
       </div>
     </div>
   );

@@ -4,15 +4,14 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardCheck,
-  Radio,
   ShieldAlert,
 } from 'lucide-react';
 import { useReceiving } from '../../context/ReceivingContext';
 import { EpcVerificationAnalysis } from '../../types/receiving';
 import { DockPortalIllustration } from '../PortalSchematic';
 import {
+  ApiConnectionBanner,
   formatShortTime,
-  SimulatedNoticeBanner,
   VerificationStatusText,
 } from '../ui/StatusText';
 
@@ -27,7 +26,9 @@ export const AiVerificationView: React.FC = () => {
     overallSummary,
     setActiveNav,
     setSelectedInspectionEpc,
-    simulateTargetedRescan,
+    connectionStatus,
+    isLoading,
+    refreshAll,
   } = useReceiving();
 
   const [selectedEpc, setSelectedEpc] = useState<string | null>(null);
@@ -47,19 +48,20 @@ export const AiVerificationView: React.FC = () => {
 
   const step1Done = rfidEvents.length > 0;
   const step2Done = analyses.length > 0;
-  const step3Done = stackLight === 'Green';
+  const step3Done = Boolean(activeAsn) && stackLight === 'Green';
 
   return (
     <div className="space-y-6">
-      <SimulatedNoticeBanner
-        title="Simulated Rules-Based AI Verification Engine"
-        description="Recommendations are computed deterministically from simulated antenna diversity, RSSI thresholds, IR optical passage timing, and persistence windows. An absent RFID read never proves physical absence."
+      <ApiConnectionBanner
+        status={connectionStatus}
+        onOpenSettings={() => setActiveNav('settings')}
+        onRetry={() => void refreshAll()}
+        isLoading={isLoading}
       />
 
-      {/* Receiving Portal Hero Card (Reference Middle-Left Composition) */}
+      {/* Receiving Portal Hero Card */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
         <div className="xl:col-span-8 bg-white border border-slate-200/80 rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between">
-          {/* 3-Step Receiving Progress Tracker */}
           <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
             {[
               { label: 'Scan Cartons', done: step1Done },
@@ -101,12 +103,11 @@ export const AiVerificationView: React.FC = () => {
           </div>
         </div>
 
-        {/* Right ASN Progress Card (Reference Middle-Left Right Panel) */}
         <div className="xl:col-span-4 bg-white border border-slate-200/80 rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold font-mono text-slate-900">
-                {activeAsn?.asnNumber || 'No ASN'}
+                {activeAsn?.asnNumber || 'No Active ASN'}
               </h2>
               <span className="text-xs font-semibold text-slate-500">
                 Stack: {stackLight}
@@ -150,7 +151,7 @@ export const AiVerificationView: React.FC = () => {
               onClick={() => setActiveNav('wms')}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
             >
-              <span>Open WMS Sandbox Preview</span>
+              <span>Open WMS Integration</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button
@@ -183,7 +184,7 @@ export const AiVerificationView: React.FC = () => {
 
           {analyses.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-500">
-              Select an ASN or run a simulation scenario to view AI verification analysis.
+              Connect a live API host and select an active ASN to inspect verification results.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -242,7 +243,7 @@ export const AiVerificationView: React.FC = () => {
           )}
         </div>
 
-        {/* Explainable AI Reasoning Panel */}
+        {/* Explainable Reasoning Panel */}
         <div className="xl:col-span-5 bg-white border border-slate-200/80 rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
           {focusedAnalysis ? (
             <>
@@ -310,26 +311,15 @@ export const AiVerificationView: React.FC = () => {
 
               <div className="bg-slate-50/80 border border-slate-200/80 rounded-lg p-3 text-xs space-y-1">
                 <div className="font-semibold text-slate-900">
-                  Simulated AI Recommendation
+                  Recommended Action
                 </div>
                 <p className="text-slate-700 leading-relaxed">
                   {focusedAnalysis.recommendedAction}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2">
-                {focusedAnalysis.status === 'Not Observed' && (
-                  <button
-                    type="button"
-                    onClick={() => simulateTargetedRescan(focusedAnalysis.epc)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
-                  >
-                    <Radio className="w-3.5 h-3.5" />
-                    <span>Simulate Handheld Rescan</span>
-                  </button>
-                )}
-
-                {focusedAnalysis.status !== 'Received' && (
+              {focusedAnalysis.status !== 'Received' && (
+                <div className="pt-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -341,12 +331,12 @@ export const AiVerificationView: React.FC = () => {
                     <ClipboardCheck className="w-3.5 h-3.5" />
                     <span>Send to Operator Inspection</span>
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </>
           ) : (
             <div className="text-xs text-slate-500 py-8 text-center">
-              Select an EPC from the table to view AI reasoning.
+              Select an EPC from the table to view rule evidence.
             </div>
           )}
         </div>

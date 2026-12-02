@@ -15,7 +15,11 @@ import {
   ExpectedCarton,
   PackagingClass,
 } from '../../types/receiving';
-import { downloadTextFile, formatUtcTime } from '../ui/StatusText';
+import {
+  ApiConnectionBanner,
+  downloadTextFile,
+  formatUtcTime,
+} from '../ui/StatusText';
 
 const PACKAGING_CLASSES: PackagingClass[] = [
   'Standard Corrugated',
@@ -29,7 +33,7 @@ const ARRIVAL_STATUSES: AsnArrivalStatus[] = [
   'In Receiving',
   'Verification Required',
   'Verified',
-  'Committed (Sandbox)',
+  'Committed',
 ];
 
 export const AsnManagementView: React.FC = () => {
@@ -42,6 +46,9 @@ export const AsnManagementView: React.FC = () => {
     deleteAsn,
     importAsns,
     setActiveNav,
+    connectionStatus,
+    isLoading,
+    refreshAll,
   } = useReceiving();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -49,12 +56,13 @@ export const AsnManagementView: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAsn, setEditingAsn] = useState<AsnRecord | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [asnNumber, setAsnNumber] = useState('');
   const [supplier, setSupplier] = useState('');
   const [shipmentReference, setShipmentReference] = useState('');
-  const [dockDoor, setDockDoor] = useState('Dock Door 04 (Pickering Pilot)');
+  const [dockDoor, setDockDoor] = useState('Dock Door 04');
   const [arrivalStatus, setArrivalStatus] = useState<AsnArrivalStatus>('Expected');
   const [epcsText, setEpcsText] = useState('');
   const [packagingClass, setPackagingClass] = useState<PackagingClass>('Standard Corrugated');
@@ -77,12 +85,12 @@ export const AsnManagementView: React.FC = () => {
 
   const openCreateModal = () => {
     setEditingAsn(null);
-    setAsnNumber(`ASN-${1004 + asns.length}`);
+    setAsnNumber('');
     setSupplier('');
-    setShipmentReference(`BOL-2026-${Math.floor(88500 + Math.random() * 400)}`);
-    setDockDoor('Dock Door 04 (Pickering Pilot)');
+    setShipmentReference('');
+    setDockDoor('Dock Door 04');
     setArrivalStatus('Expected');
-    setEpcsText('EPC301, EPC302, EPC303');
+    setEpcsText('');
     setPackagingClass('Standard Corrugated');
     setNotes('');
     setFormError(null);
@@ -103,7 +111,7 @@ export const AsnManagementView: React.FC = () => {
     setModalOpen(true);
   };
 
-  const handleSaveForm = (e: React.FormEvent) => {
+  const handleSaveForm = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanNum = asnNumber.trim().toUpperCase();
     const cleanSupplier = supplier.trim();
@@ -139,42 +147,52 @@ export const AsnManagementView: React.FC = () => {
       );
     });
 
-    if (editingAsn) {
-      updateAsn({
-        ...editingAsn,
-        asnNumber: cleanNum,
-        supplier: cleanSupplier,
-        shipmentReference: cleanRef,
-        dockDoor: dockDoor.trim() || 'Dock Door 04',
-        arrivalStatus,
-        expectedEpcs: parsedEpcs,
-        expectedCartonCount: parsedEpcs.length,
-        cartonDetails,
-        notes: notes.trim(),
-      });
-    } else {
-      addAsn({
-        asnNumber: cleanNum,
-        supplier: cleanSupplier,
-        shipmentReference: cleanRef,
-        dockDoor: dockDoor.trim() || 'Dock Door 04',
-        arrivalStatus,
-        expectedEpcs: parsedEpcs,
-        expectedCartonCount: parsedEpcs.length,
-        cartonDetails,
-        scheduledArrival: new Date().toISOString(),
-        notes: notes.trim(),
-      });
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      if (editingAsn) {
+        await updateAsn({
+          ...editingAsn,
+          asnNumber: cleanNum,
+          supplier: cleanSupplier,
+          shipmentReference: cleanRef,
+          dockDoor: dockDoor.trim() || 'Dock Door 04',
+          arrivalStatus,
+          expectedEpcs: parsedEpcs,
+          expectedCartonCount: parsedEpcs.length,
+          cartonDetails,
+          notes: notes.trim(),
+        });
+      } else {
+        await addAsn({
+          asnNumber: cleanNum,
+          supplier: cleanSupplier,
+          shipmentReference: cleanRef,
+          dockDoor: dockDoor.trim() || 'Dock Door 04',
+          arrivalStatus,
+          expectedEpcs: parsedEpcs,
+          expectedCartonCount: parsedEpcs.length,
+          cartonDetails,
+          scheduledArrival: new Date().toISOString(),
+          notes: notes.trim(),
+        });
+      }
+      setModalOpen(false);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Unable to save ASN to live API.'
+      );
+    } finally {
+      setSubmitting(false);
     }
-    setModalOpen(false);
   };
 
   const handleDownloadTemplate = () => {
     const csv = [
       'asnNumber,supplier,shipmentReference,dockDoor,arrivalStatus,expectedEpcs',
-      'ASN-1005,Ontario Logistics Supply,BOL-2026-88910,Dock Door 04 (Pickering Pilot),Expected,"EPC501|EPC502|EPC503|EPC504"',
+      'ASN-2001,Supplier Name,BOL-2026-0001,Dock Door 04,Expected,"EPC001|EPC002|EPC003"',
     ].join('\n');
-    downloadTextFile('sample-asn-upload.csv', csv, 'text/csv;charset=utf-8');
+    downloadTextFile('asn-import-template.csv', csv, 'text/csv;charset=utf-8');
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -183,7 +201,7 @@ export const AsnManagementView: React.FC = () => {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const text = String(reader.result || '');
         if (file.name.endsWith('.json')) {
@@ -196,25 +214,25 @@ export const AsnManagementView: React.FC = () => {
                   .split(/[|,;\s]+/)
                   .filter(Boolean);
             return {
-              asnNumber: String(item.asnNumber || `ASN-${Date.now()}`).toUpperCase(),
-              supplier: String(item.supplier || 'Imported Supplier'),
-              shipmentReference: String(item.shipmentReference || 'BOL-IMPORT'),
-              dockDoor: String(item.dockDoor || 'Dock Door 04 (Pickering Pilot)'),
+              asnNumber: String(item.asnNumber || '').toUpperCase(),
+              supplier: String(item.supplier || ''),
+              shipmentReference: String(item.shipmentReference || ''),
+              dockDoor: String(item.dockDoor || 'Dock Door 04'),
               expectedCartonCount: epcs.length,
               expectedEpcs: epcs,
               cartonDetails: epcs.map((epc, i) => ({
                 epc,
                 sku: `SKU-IMP-${i + 1}`,
-                description: `Imported Carton (${epc})`,
+                description: `Inbound Carton (${epc})`,
                 packagingClass: 'Standard Corrugated' as PackagingClass,
                 expectedQty: 1,
               })),
               arrivalStatus: 'Expected' as AsnArrivalStatus,
               scheduledArrival: new Date().toISOString(),
-              notes: 'Uploaded via JSON file',
+              notes: 'Imported via JSON upload',
             };
           });
-          importAsns(normalized);
+          await importAsns(normalized);
         } else {
           const lines = text
             .split(/\r?\n/)
@@ -232,16 +250,16 @@ export const AsnManagementView: React.FC = () => {
               .map((s) => s.trim().toUpperCase())
               .filter(Boolean);
             return {
-              asnNumber: (num || `ASN-${Date.now()}`).toUpperCase(),
-              supplier: sup || 'Uploaded Supplier',
-              shipmentReference: ref || 'BOL-UPLOAD',
+              asnNumber: (num || '').toUpperCase(),
+              supplier: sup || '',
+              shipmentReference: ref || '',
               dockDoor: door || 'Dock Door 04',
               expectedCartonCount: epcs.length,
               expectedEpcs: epcs,
               cartonDetails: epcs.map((epc, i) => ({
                 epc,
                 sku: `SKU-CSV-${i + 1}`,
-                description: `Uploaded Carton (${epc})`,
+                description: `Inbound Carton (${epc})`,
                 packagingClass: 'Standard Corrugated' as PackagingClass,
                 expectedQty: 1,
               })),
@@ -249,13 +267,13 @@ export const AsnManagementView: React.FC = () => {
                 ? status
                 : 'Expected') as AsnArrivalStatus,
               scheduledArrival: new Date().toISOString(),
-              notes: 'Uploaded via CSV file',
+              notes: 'Imported via CSV upload',
             };
           });
-          importAsns(records);
+          await importAsns(records);
         }
       } catch {
-        setUploadError('Unable to parse uploaded file. Use valid JSON or the sample CSV format.');
+        setUploadError('Unable to parse or upload file to the live API.');
       } finally {
         if (fileInputRef.current) fileInputRef.current.value = '';
       }
@@ -265,12 +283,18 @@ export const AsnManagementView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Top Action Header matching reference */}
+      <ApiConnectionBanner
+        status={connectionStatus}
+        onOpenSettings={() => setActiveNav('settings')}
+        onRetry={() => void refreshAll()}
+        isLoading={isLoading}
+      />
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-900">ASN Management</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Create, edit, search, and upload inbound shipment records (click a row to set active receiving target).
+            Create, edit, search, and upload inbound shipment records via the live API host.
           </p>
         </div>
 
@@ -281,7 +305,7 @@ export const AsnManagementView: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Sample CSV</span>
+            <span>CSV Template</span>
           </button>
 
           <input
@@ -318,7 +342,6 @@ export const AsnManagementView: React.FC = () => {
         </div>
       )}
 
-      {/* Main White Card with Search + Status Select + Table */}
       <div className="bg-white border border-slate-200/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
@@ -351,19 +374,15 @@ export const AsnManagementView: React.FC = () => {
         {filteredAsns.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-500">
             <div className="font-semibold text-slate-800 text-sm">
-              No matching ASN records found
+              {connectionStatus.state === 'connected'
+                ? 'No ASN records found'
+                : 'Live API host not connected'}
             </div>
             <p className="mt-1">
-              Clear your search filter or create a new inbound ASN manifest.
+              {connectionStatus.state === 'connected'
+                ? 'Create a new ASN or upload a CSV/JSON manifest.'
+                : 'Configure your live API host in Settings to load and manage ASNs.'}
             </p>
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New ASN</span>
-            </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -440,16 +459,14 @@ export const AsnManagementView: React.FC = () => {
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
-                          {asn.asnNumber !== 'ASN-1001' && (
-                            <button
-                              type="button"
-                              onClick={() => deleteAsn(asn.id)}
-                              className="p-1.5 text-slate-400 hover:text-red-700 rounded-md hover:bg-red-50 cursor-pointer"
-                              aria-label={`Delete ${asn.asnNumber}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => void deleteAsn(asn.id)}
+                            className="p-1.5 text-slate-400 hover:text-red-700 rounded-md hover:bg-red-50 cursor-pointer"
+                            aria-label={`Delete ${asn.asnNumber}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -461,7 +478,6 @@ export const AsnManagementView: React.FC = () => {
         )}
       </div>
 
-      {/* Create / Edit Modal */}
       {modalOpen && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4"
@@ -490,7 +506,7 @@ export const AsnManagementView: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleSaveForm} className="space-y-3 text-xs">
+            <form onSubmit={(e) => void handleSaveForm(e)} className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
@@ -500,6 +516,7 @@ export const AsnManagementView: React.FC = () => {
                     type="text"
                     value={asnNumber}
                     onChange={(e) => setAsnNumber(e.target.value)}
+                    placeholder="ASN-1001"
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
                     required
                   />
@@ -512,6 +529,7 @@ export const AsnManagementView: React.FC = () => {
                     type="text"
                     value={shipmentReference}
                     onChange={(e) => setShipmentReference(e.target.value)}
+                    placeholder="BOL-2026-001"
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
                     required
                   />
@@ -526,7 +544,6 @@ export const AsnManagementView: React.FC = () => {
                   type="text"
                   value={supplier}
                   onChange={(e) => setSupplier(e.target.value)}
-                  placeholder="e.g. NorthStar Precision Components Ltd."
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                   required
                 />
@@ -619,9 +636,14 @@ export const AsnManagementView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-semibold cursor-pointer"
+                  disabled={submitting}
+                  className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  {editingAsn ? 'Save Changes' : 'Create ASN'}
+                  {submitting
+                    ? 'Saving...'
+                    : editingAsn
+                    ? 'Save Changes'
+                    : 'Create ASN'}
                 </button>
               </div>
             </form>

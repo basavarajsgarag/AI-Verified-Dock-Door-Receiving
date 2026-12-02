@@ -9,7 +9,7 @@ import { OverviewView } from './components/views/OverviewView';
 import { ReportsView } from './components/views/ReportsView';
 import { SensorMonitoringView } from './components/views/SensorMonitoringView';
 import { SettingsView } from './components/views/SettingsView';
-import { WmsSandboxView } from './components/views/WmsSandboxView';
+import { WmsIntegrationView } from './components/views/WmsIntegrationView';
 import { ReceivingProvider, useReceiving } from './context/ReceivingContext';
 
 const MainRouter: React.FC = () => {
@@ -31,7 +31,7 @@ const MainRouter: React.FC = () => {
     case 'inspection':
       return <OperatorInspectionView />;
     case 'wms':
-      return <WmsSandboxView />;
+      return <WmsIntegrationView />;
     case 'reports':
       return <ReportsView />;
     case 'settings':

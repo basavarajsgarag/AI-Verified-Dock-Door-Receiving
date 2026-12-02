@@ -9,9 +9,9 @@ import {
 } from 'lucide-react';
 import { useReceiving } from '../../context/ReceivingContext';
 import {
+  ApiConnectionBanner,
   downloadTextFile,
   formatUtcTime,
-  SimulatedNoticeBanner,
   VerificationStatusText,
 } from '../ui/StatusText';
 
@@ -19,7 +19,6 @@ export const ReportsView: React.FC = () => {
   const {
     asns,
     activeAsn,
-    activeScenario,
     analyses,
     rfidEvents,
     irEvents,
@@ -27,6 +26,10 @@ export const ReportsView: React.FC = () => {
     wmsReceipts,
     auditLogs,
     settings,
+    connectionStatus,
+    isLoading,
+    refreshAll,
+    setActiveNav,
   } = useReceiving();
 
   const receivedCount = analyses.filter((a) => a.status === 'Received').length;
@@ -38,17 +41,17 @@ export const ReportsView: React.FC = () => {
   const observedExpectedRate =
     expectedTotal > 0 ? Math.round((receivedCount / expectedTotal) * 100) : 0;
 
-  // Simulated 7-day receiving trend chart points grounded in session count
-  const trendData = [
-    { day: 'Mon', val: 11 },
-    { day: 'Tue', val: 8 },
-    { day: 'Wed', val: 12 },
-    { day: 'Thu', val: 11 },
-    { day: 'Fri', val: 12 },
-    { day: 'Sat', val: 12 + wmsReceipts.length },
-    { day: 'Sun', val: 14 + wmsReceipts.length },
-  ];
-  const maxTrend = Math.max(16, ...trendData.map((d) => d.val));
+  // Antenna read distribution computed strictly from live RFID events
+  const antennaBars = ([1, 2, 3, 4] as const).map((ant) => {
+    const events = rfidEvents.filter((r) => r.antenna === ant);
+    const totalReads = events.reduce((sum, r) => sum + r.readCount, 0);
+    const avgRssi =
+      events.length > 0
+        ? Math.round(events.reduce((s, r) => s + r.rssiDbm, 0) / events.length)
+        : null;
+    return { ant, totalReads, avgRssi };
+  });
+  const maxAntReads = Math.max(1, ...antennaBars.map((a) => a.totalReads));
 
   // Donut breakdown for exception categories
   const totalExc = Math.max(1, notObservedCount + extraCount + verifyCount);
@@ -99,9 +102,8 @@ export const ReportsView: React.FC = () => {
 
   const handleExportRunRecordJson = () => {
     const runRecord = {
-      runIdentifier: `DEMO-03-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-SIM`,
-      isSimulated: true,
-      scenario: activeScenario,
+      exportedAt: new Date().toISOString(),
+      apiHost: settings.apiHost,
       setup: {
         dockDoor: settings.dockDoorId,
         readerId: settings.readerId,
@@ -121,46 +123,36 @@ export const ReportsView: React.FC = () => {
       analyses,
       rawRfidEventCount: rfidEvents.length,
       irEventCount: irEvents.length,
-      sandboxReceiptsCount: wmsReceipts.length,
+      wmsReceiptsCount: wmsReceipts.length,
       recentAuditLogs: auditLogs.slice(0, 20),
     };
     downloadTextFile(
-      `trial-run-record-${activeAsn?.asnNumber || 'demo'}.json`,
+      `receiving-report-${activeAsn?.asnNumber || 'live'}.json`,
       JSON.stringify(runRecord, null, 2),
       'application/json'
     );
   };
 
-  // Compute SVG polyline coordinates for trend chart
-  const chartW = 420;
-  const chartH = 160;
-  const padX = 28;
-  const padY = 20;
-  const points = trendData.map((d, idx) => {
-    const x =
-      padX + (idx * (chartW - padX * 2)) / Math.max(1, trendData.length - 1);
-    const y = chartH - padY - (d.val / maxTrend) * (chartH - padY * 2);
-    return { ...d, x, y };
-  });
-  const polylinePath = points.map((p) => `${p.x},${p.y}`).join(' ');
-  const areaPath = `M ${points[0].x},${chartH - padY} L ${points
-    .map((p) => `${p.x},${p.y}`)
-    .join(' L ')} L ${points[points.length - 1].x},${chartH - padY} Z`;
-
-  // Donut stroke calculations
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
   let runningOffset = 0;
 
   return (
     <div className="space-y-6">
+      <ApiConnectionBanner
+        status={connectionStatus}
+        onOpenSettings={() => setActiveNav('settings')}
+        onRetry={() => void refreshAll()}
+        isLoading={isLoading}
+      />
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-900">
             Reports & Receiving Analytics
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Simulated session reconciliation for {activeAsn?.asnNumber || 'Active ASN'} · Generated {formatUtcTime(new Date().toISOString())}
+            Live session reconciliation for {activeAsn?.asnNumber || 'No Active ASN'} · Generated {formatUtcTime(new Date().toISOString())}
           </p>
         </div>
 
@@ -168,7 +160,8 @@ export const ReportsView: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            disabled={analyses.length === 0}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export CSV</span>
@@ -176,10 +169,11 @@ export const ReportsView: React.FC = () => {
           <button
             type="button"
             onClick={handleExportRunRecordJson}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            disabled={analyses.length === 0}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
           >
             <FileJson className="w-3.5 h-3.5" />
-            <span>Export Run JSON</span>
+            <span>Export JSON</span>
           </button>
           <button
             type="button"
@@ -192,7 +186,7 @@ export const ReportsView: React.FC = () => {
         </div>
       </div>
 
-      {/* 3-Card Top Metric Row (Reference Middle-Right Layout) */}
+      {/* 3-Card Top Metric Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white border border-slate-200/80 rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex items-center gap-4">
           <div className="w-11 h-11 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -200,7 +194,7 @@ export const ReportsView: React.FC = () => {
           </div>
           <div>
             <div className="text-xs text-slate-500 font-medium">
-              Active & Historical ASNs
+              Live Shipments (ASNs)
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
               {asns.length}
@@ -214,7 +208,7 @@ export const ReportsView: React.FC = () => {
           </div>
           <div>
             <div className="text-xs text-slate-500 font-medium">
-              Session Capture Rate (Simulated)
+              Session Capture Rate
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
               {observedExpectedRate}%
@@ -237,78 +231,50 @@ export const ReportsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Charts Row: Receiving Trend Line Chart + Exceptions Donut Chart */}
+      {/* Charts Row: Live Antenna Read Distribution + Exceptions Donut Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className="lg:col-span-7 bg-white border border-slate-200/80 rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-semibold text-slate-900">
-                Simulated Receiving Throughput Trend
+                Portal Antenna Read Distribution
               </h3>
               <p className="text-xs text-slate-500">
-                Daily verified pallets in sandbox trial window
+                Live read volume and mean RSSI per portal antenna
               </p>
             </div>
-            <span className="text-xs font-mono text-slate-500">Last 7 Days</span>
+            <span className="text-xs font-mono text-slate-500">
+              {rfidEvents.length} events
+            </span>
           </div>
 
-          <svg
-            viewBox={`0 0 ${chartW} ${chartH}`}
-            className="w-full h-auto"
-            role="img"
-            aria-label="Line chart showing simulated receiving trend over 7 days"
-          >
-            <defs>
-              <linearGradient id="trendArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#2563EB" stopOpacity="0.18" />
-                <stop offset="100%" stopColor="#2563EB" stopOpacity="0.01" />
-              </linearGradient>
-            </defs>
-            {[0, 0.33, 0.66, 1].map((t) => {
-              const y = padY + t * (chartH - padY * 2);
-              return (
-                <line
-                  key={t}
-                  x1={padX}
-                  y1={y}
-                  x2={chartW - padX}
-                  y2={y}
-                  stroke="#F1F5F9"
-                  strokeWidth="1"
-                />
-              );
-            })}
-            <path d={areaPath} fill="url(#trendArea)" />
-            <polyline
-              fill="none"
-              stroke="#2563EB"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              points={polylinePath}
-            />
-            {points.map((p, idx) => (
-              <g key={p.day}>
-                <circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={idx === points.length - 1 ? 4.5 : 3.5}
-                  fill="#2563EB"
-                  stroke="#FFFFFF"
-                  strokeWidth="1.5"
-                />
-                <text
-                  x={p.x}
-                  y={chartH - 4}
-                  fontSize="10"
-                  textAnchor="middle"
-                  fill="#64748B"
-                >
-                  {p.day}
-                </text>
-              </g>
+          <div className="space-y-3.5">
+            {antennaBars.map((bar) => (
+              <div key={bar.ant} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono font-semibold text-slate-800">
+                    ANT-{bar.ant}
+                  </span>
+                  <span className="font-mono tabular-nums text-slate-600">
+                    {bar.totalReads} reads ·{' '}
+                    {bar.avgRssi !== null ? `${bar.avgRssi} dBm` : 'No reads'}
+                  </span>
+                </div>
+                <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-blue-600 rounded-full transition-all duration-200"
+                    style={{
+                      width: `${
+                        bar.totalReads > 0
+                          ? Math.round((bar.totalReads / maxAntReads) * 100)
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </div>
             ))}
-          </svg>
+          </div>
         </section>
 
         <section className="lg:col-span-5 bg-white border border-slate-200/80 rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between">
@@ -317,7 +283,7 @@ export const ReportsView: React.FC = () => {
               Session Exception Breakdown
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Distribution across current ASN evaluation
+              Distribution across active ASN evaluation
             </p>
           </div>
 
@@ -359,7 +325,7 @@ export const ReportsView: React.FC = () => {
                   cy="60"
                   r={radius}
                   fill="none"
-                  stroke="#10B981"
+                  stroke={analyses.length > 0 ? '#10B981' : '#E2E8F0'}
                   strokeWidth="18"
                 />
               )}
@@ -376,7 +342,9 @@ export const ReportsView: React.FC = () => {
             </svg>
 
             <div className="space-y-2.5 text-xs w-full sm:w-auto">
-              {!hasAnyExceptions ? (
+              {analyses.length === 0 ? (
+                <div className="text-slate-500">No active verification data</div>
+              ) : !hasAnyExceptions ? (
                 <div className="text-emerald-700 font-semibold">
                   100% Nominal · 0 Active Exceptions
                 </div>
@@ -398,10 +366,6 @@ export const ReportsView: React.FC = () => {
               )}
             </div>
           </div>
-
-          <div className="text-[11px] text-slate-400 border-t border-slate-100 pt-2.5">
-            Simulated rules-engine metrics · Not live production telemetry
-          </div>
         </section>
       </div>
 
@@ -412,44 +376,45 @@ export const ReportsView: React.FC = () => {
             Carton-Level Verification Summary
           </h3>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 text-slate-500 border-b border-slate-100">
-              <tr>
-                <th className="py-3 px-5 font-semibold">EPC</th>
-                <th className="py-3 px-4 font-semibold">Classification</th>
-                <th className="py-3 px-4 font-semibold text-right">Reads</th>
-                <th className="py-3 px-4 font-semibold text-right">Avg RSSI</th>
-                <th className="py-3 px-5 font-semibold">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {analyses.map((a) => (
-                <tr key={a.epc} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-5 font-mono font-semibold text-slate-900">
-                    {a.epc}
-                  </td>
-                  <td className="py-3 px-4 text-slate-700">{a.category}</td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-right text-slate-800">
-                    {a.readCount}
-                  </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-right text-slate-700">
-                    {a.avgRssiDbm !== null ? `${a.avgRssiDbm} dBm` : '—'}
-                  </td>
-                  <td className="py-3 px-5">
-                    <VerificationStatusText status={a.status} />
-                  </td>
+        {analyses.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-500">
+            No verification data available. Connect your live API host to view carton reconciliation.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50/80 text-slate-500 border-b border-slate-100">
+                <tr>
+                  <th className="py-3 px-5 font-semibold">EPC</th>
+                  <th className="py-3 px-4 font-semibold">Classification</th>
+                  <th className="py-3 px-4 font-semibold text-right">Reads</th>
+                  <th className="py-3 px-4 font-semibold text-right">Avg RSSI</th>
+                  <th className="py-3 px-5 font-semibold">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {analyses.map((a) => (
+                  <tr key={a.epc} className="hover:bg-slate-50/70">
+                    <td className="py-3 px-5 font-mono font-semibold text-slate-900">
+                      {a.epc}
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">{a.category}</td>
+                    <td className="py-3 px-4 font-mono tabular-nums text-right text-slate-800">
+                      {a.readCount}
+                    </td>
+                    <td className="py-3 px-4 font-mono tabular-nums text-right text-slate-700">
+                      {a.avgRssiDbm !== null ? `${a.avgRssiDbm} dBm` : '—'}
+                    </td>
+                    <td className="py-3 px-5">
+                      <VerificationStatusText status={a.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
-
-      <SimulatedNoticeBanner
-        title="Simulated Reporting Notice"
-        description="Exports and charts represent simulated dock-door trial data for evaluation."
-      />
     </div>
   );
 };

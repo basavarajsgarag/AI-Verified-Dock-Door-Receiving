@@ -32,7 +32,6 @@ export function inferPalletPassage(irEvents: IrSensorEvent[]): PassageInference 
     };
   }
 
-  // Group by latest transitSequenceId
   const sorted = [...irEvents].sort(
     (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
   );
@@ -139,7 +138,6 @@ export function deduplicateRfidEvents(
     }
   }
 
-  // Return in newest-first order for UI tables
   return {
     annotatedEvents: annotatedAsc.reverse(),
     deduplicatedEvents: deduplicated.reverse(),
@@ -167,16 +165,16 @@ export function runAiVerificationEngine(
       analyses: [],
       exceptions: [],
       stackLight: 'Amber',
-      overallSummary: 'Select an active ASN to run simulated AI verification.',
+      overallSummary: 'No active ASN selected. Connect the live API host and select an ASN to begin verification.',
     };
   }
 
-  // Filter RFID events to current session
-  const sessionReads = rfidEvents.filter(
-    (e) => e.sessionId === settings.activeSessionId
-  );
+  const sessionReads = settings.activeSessionId.trim()
+    ? rfidEvents.filter(
+        (e) => !e.sessionId || e.sessionId === settings.activeSessionId.trim()
+      )
+    : rfidEvents;
 
-  // Collect all unique EPCs: union of ASN expected EPCs and observed EPCs
   const epcSet = new Set<string>(asn.expectedEpcs);
   for (const r of sessionReads) {
     epcSet.add(r.epc);
@@ -213,7 +211,6 @@ export function runAiVerificationEngine(
     const spanSeconds =
       firstMs !== null && lastMs !== null ? (lastMs - firstMs) / 1000 : 0;
 
-    // Check overlap with IR passage window
     const readsInWindow =
       passage.windowStartMs !== null && passage.windowEndMs !== null
         ? reads.filter((r) => {
@@ -225,7 +222,6 @@ export function runAiVerificationEngine(
     const withinPassageWindow =
       passage.windowStartMs === null ? reads.length > 0 : readsInWindow.length > 0;
 
-    // Detect stationary stray pattern: observed outside window or long persistence on <=1 antenna with weak RSSI
     const stationaryPersistenceDetected =
       reads.length >= 2 &&
       (readsOutsideWindow >= 2 || spanSeconds >= settings.stationaryPersistenceSeconds) &&
@@ -234,7 +230,6 @@ export function runAiVerificationEngine(
 
     const factors: string[] = [];
 
-    // CASE 1: Reverse passage detected on IR optical gate
     if (passage.direction === 'Outbound / Reverse' && reads.length > 0) {
       factors.push(
         'IR optical sequence indicates Outbound / Reverse movement (IR-2 before IR-1).'
@@ -270,7 +265,7 @@ export function runAiVerificationEngine(
         explanationFactors: factors,
         recommendedAction:
           'Hold receipt and instruct operator to verify pallet direction and re-pass inbound if intended for receiving.',
-        modelLabel: 'Simulated Rules Engine v1.0',
+        modelLabel: 'Dock-Door Verification Engine',
       });
 
       exceptions.push({
@@ -283,13 +278,12 @@ export function runAiVerificationEngine(
         detectedAt: lastSeen || new Date().toISOString(),
         summary: `Reverse IR passage detected while ${epc} was read at portal.`,
         aiRecommendation:
-          'Block sandbox commit; verify whether pallet was pulled back out of Dock Door 04.',
+          'Block WMS commit; verify whether pallet was pulled back out of dock door.',
         resolved: false,
       });
       continue;
     }
 
-    // CASE 2: Expected in ASN, but 0 RFID reads
     if (expectedInAsn && reads.length === 0) {
       factors.push('Zero UHF portal read events recorded for this expected ASN EPC.');
       if (cartonMeta) {
@@ -327,7 +321,7 @@ export function runAiVerificationEngine(
         explanationFactors: factors,
         recommendedAction:
           'Perform targeted handheld UHF/barcode rescan on pallet before logging a supplier short-shipment.',
-        modelLabel: 'Simulated Rules Engine v1.0',
+        modelLabel: 'Dock-Door Verification Engine',
       });
 
       exceptions.push({
@@ -346,7 +340,6 @@ export function runAiVerificationEngine(
       continue;
     }
 
-    // CASE 3: Unexpected EPC (not in ASN)
     if (!expectedInAsn) {
       if (stationaryPersistenceDetected) {
         factors.push(
@@ -356,7 +349,7 @@ export function runAiVerificationEngine(
           `Observed across ${spanSeconds.toFixed(1)}s including ${readsOutsideWindow} event(s) outside the IR passage window.`
         );
         factors.push(
-          `Single-antenna visibility (ANT-${uniqueAntennas.join(', ')}) with weak mean RSSI (${avgRssi} dBm ≤ ${settings.weakRssiThresholdDbm} dBm).`
+          `Single-antenna visibility (ANT-${uniqueAntennas.join(', ')}) with weak mean RSSI (${avgRssi} dBm <= ${settings.weakRssiThresholdDbm} dBm).`
         );
 
         analyses.push({
@@ -381,7 +374,7 @@ export function runAiVerificationEngine(
           explanationFactors: factors,
           recommendedAction:
             'Ignore as stray read after confirming adjacent staging area is clear of inbound pallet.',
-          modelLabel: 'Simulated Rules Engine v1.0',
+          modelLabel: 'Dock-Door Verification Engine',
         });
 
         exceptions.push({
@@ -400,13 +393,13 @@ export function runAiVerificationEngine(
       } else {
         factors.push(`EPC is not present on ${asn.asnNumber} expected carton manifest.`);
         factors.push(
-          `Strong multi-antenna transit signature: ${totalReadCount} reads across Antennas ${uniqueAntennas.join(
+          `Multi-antenna transit signature: ${totalReadCount} reads across Antennas ${uniqueAntennas.join(
             ', '
           )} (avg ${avgRssi} dBm).`
         );
         if (withinPassageWindow) {
           factors.push(
-            'Read timestamps align tightly with IR-1 → IR-2 inbound pallet passage window.'
+            'Read timestamps align tightly with IR-1 to IR-2 inbound pallet passage window.'
           );
         }
 
@@ -432,7 +425,7 @@ export function runAiVerificationEngine(
           explanationFactors: factors,
           recommendedAction:
             'Quarantine carton or verify packing slip for supplier overage / mislabeled SKU.',
-          modelLabel: 'Simulated Rules Engine v1.0',
+          modelLabel: 'Dock-Door Verification Engine',
         });
 
         exceptions.push({
@@ -452,14 +445,13 @@ export function runAiVerificationEngine(
       continue;
     }
 
-    // CASE 4: Expected in ASN AND observed
     const isWeak = avgRssi !== null && avgRssi <= settings.weakRssiThresholdDbm;
     const isLowCount = totalReadCount < settings.minReadCountThreshold;
     const isSingleAntenna = uniqueAntennas.length < 2;
     const hasDuplicateBurst = reads.length > 6;
 
     if (isWeak || isLowCount) {
-      factors.push(`Expected EPC observed, but RF capture is below nominal quality thresholds.`);
+      factors.push('Expected EPC observed, but RF capture is below nominal quality thresholds.');
       if (isWeak) {
         factors.push(
           `Average RSSI (${avgRssi} dBm) is below weak-signal threshold (${settings.weakRssiThresholdDbm} dBm).`
@@ -496,7 +488,7 @@ export function runAiVerificationEngine(
         explanationFactors: factors,
         recommendedAction:
           'Verify carton presence with handheld scan before final receipt approval.',
-        modelLabel: 'Simulated Rules Engine v1.0',
+        modelLabel: 'Dock-Door Verification Engine',
       });
 
       exceptions.push({
@@ -514,7 +506,6 @@ export function runAiVerificationEngine(
       continue;
     }
 
-    // Nominal Received
     factors.push(
       `Observed ${totalReadCount} reads across ${uniqueAntennas.length} portal antennas (ANT-${uniqueAntennas.join(
         ', '
@@ -522,7 +513,7 @@ export function runAiVerificationEngine(
     );
     factors.push(`Healthy mean signal strength (${avgRssi} dBm, peak ${maxRssi} dBm).`);
     if (passage.direction === 'Inbound' && withinPassageWindow) {
-      factors.push('Observations align with IR-1 → IR-2 inbound break-beam passage window.');
+      factors.push('Observations align with IR-1 to IR-2 inbound break-beam passage window.');
     } else if (passage.direction === 'Idle') {
       factors.push('Note: No IR gate event recorded yet; verification relies on RF reads only.');
     }
@@ -561,9 +552,9 @@ export function runAiVerificationEngine(
       explanationFactors: factors,
       recommendedAction:
         passage.direction === 'Inbound'
-          ? 'Eligible for automated receiving preview.'
-          : 'Trigger or verify IR gate passage before committing receipt.',
-      modelLabel: 'Simulated Rules Engine v1.0',
+          ? 'Eligible for WMS receiving preview.'
+          : 'Confirm IR gate passage before committing receipt.',
+      modelLabel: 'Dock-Door Verification Engine',
     });
 
     if (hasDuplicateBurst) {
@@ -582,7 +573,6 @@ export function runAiVerificationEngine(
     }
   }
 
-  // Determine stack light & overall summary
   const hasHighRisk = analyses.some(
     (a) =>
       a.category === 'Reverse Passage Hold' ||
@@ -606,7 +596,7 @@ export function runAiVerificationEngine(
 
   const overallSummary =
     stackLight === 'Green'
-      ? `All ${receivedCount}/${asn.expectedCartonCount} expected cartons verified inbound (simulated rules). Ready for WMS Sandbox preview.`
+      ? `All ${receivedCount}/${asn.expectedCartonCount} expected cartons verified inbound. Ready for WMS receiving commit.`
       : stackLight === 'Red'
       ? `Reverse pallet passage detected on ${asn.asnNumber}. Inbound receipt held for operator verification.`
       : `${receivedCount}/${asn.expectedCartonCount} received · ${verifyCount} require verification · ${extraCount} extra detected.`;
