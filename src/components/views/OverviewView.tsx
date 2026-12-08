@@ -6,38 +6,22 @@ import {
   Bell,
   Box,
   CheckCircle2,
-  ClipboardCheck,
   ClipboardList,
-  FlaskConical,
-  LineChart,
   Radio,
-  RefreshCw,
-  ScanSearch,
   ShieldCheck,
   Truck,
   Warehouse,
-  Wifi,
-  WifiOff,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useReceiving } from '../../context/ReceivingContext';
-import { evaluateAiModelPerformance } from '../../engine/modelEvaluation';
 import {
-  ConfidenceBadge,
   KpiMetricCard,
   ModuleOnboardingCard,
   SystemStatusBadge,
 } from '../ui/CommonPrimitives';
-import {
-  ApiConnectionBanner,
-  formatShortTime,
-  formatUtcTime,
-  VerificationStatusText,
-} from '../ui/StatusText';
+import { ApiConnectionBanner, formatShortTime } from '../ui/StatusText';
 
 import BANNER_DOCK_IMG from '../../assets/images/banner_warehouse_dock_1796741875412.jpg';
-import ISOMETRIC_DOCK_IMG from '../../assets/images/isometric_dock_portal_1796741874858.jpg';
-import CARTON_INSPECTION_IMG from '../../assets/images/ai_carton_inspection_1796741876433.jpg';
 
 export const OverviewView: React.FC = () => {
   const { canAccessNav } = useAuth();
@@ -49,21 +33,16 @@ export const OverviewView: React.FC = () => {
     alerts,
     rfidEvents,
     deduplicatedRfidEvents,
-    aiAnalyses,
     auditLogs,
-    passage,
     stackLight,
-    overallSummary,
     systemHealth,
     settings,
     setActiveNav,
     setActiveAsnNumber,
-    openInspectionForEpc,
     connectionStatus,
     isLoading,
     refreshAll,
     latestBatchCount,
-    historyBatchCount,
     visitedModules,
     markModuleVisited,
   } = useReceiving();
@@ -73,8 +52,6 @@ export const OverviewView: React.FC = () => {
   );
   const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
   const [bannerImgFailed, setBannerImgFailed] = useState(false);
-  const [isoImgFailed, setIsoImgFailed] = useState(false);
-  const [cartonImgFailed, setCartonImgFailed] = useState(false);
 
   useEffect(() => {
     markModuleVisited('overview');
@@ -91,16 +68,11 @@ export const OverviewView: React.FC = () => {
   const notObservedCount = analyses.filter(
     (a) => a.expectedInAsn && a.status === 'Not Observed'
   ).length;
-  const verifyRequiredCount = analyses.filter(
-    (a) => a.status === 'Verify Required'
-  ).length;
-
   const progressPct =
     expectedCartons > 0
       ? Math.min(100, Math.round((verifiedCartons / expectedCartons) * 100))
       : 0;
-  const openExceptions = exceptions.filter((e) => !e.resolved);
-  const openExceptionsCount = openExceptions.length;
+  const openExceptionsCount = exceptions.filter((e) => !e.resolved).length;
   const activeAlertsCount = alerts.filter((a) => !a.acknowledged).length;
 
   const uniqueDetectedTags = useMemo(
@@ -110,9 +82,6 @@ export const OverviewView: React.FC = () => {
 
   const isDemoMode = settings.operatingMode === 'demo';
   const isLiveConnected = !isDemoMode && connectionStatus.state === 'connected';
-  const isLiveOffline =
-    !isDemoMode &&
-    (connectionStatus.state === 'error' || connectionStatus.state === 'unconfigured');
 
   const hasTelemetrySupport =
     isDemoMode || isLiveConnected || rfidEvents.length > 0;
@@ -120,9 +89,6 @@ export const OverviewView: React.FC = () => {
   const kpiUnavailableReason = !activeAsn
     ? 'Create or select an ASN manifest in ASN Management to compute carton reconciliation metrics.'
     : 'Live API host is offline or connecting. Receiving KPIs are hidden until telemetry resumes.';
-
-  const modelReport = useMemo(() => evaluateAiModelPerformance(), []);
-  const latestAi = aiAnalyses[0];
 
   const antennaReadCounts = useMemo(() => {
     const counts = [0, 0, 0, 0];
@@ -195,9 +161,9 @@ export const OverviewView: React.FC = () => {
 
   const chartGeometry = useMemo(() => {
     if (activitySeries.length === 0) return null;
-    const width = 340;
-    const height = 136;
-    const padX = 16;
+    const width = 560;
+    const height = 160;
+    const padX = 18;
     const padY = 18;
     const maxVal = Math.max(1, ...activitySeries.map((p) => p.reads));
     const stepX =
@@ -317,59 +283,6 @@ export const OverviewView: React.FC = () => {
     return items.sort((a, b) => b.sortMs - a.sortMs).slice(0, 4);
   }, [rfidEvents, auditLogs, settings.weakRssiThresholdDbm]);
 
-  // Dock-Door 01..04 tiles derived from configured active dockDoorId, ASNs, and real API health
-  const dockBayStatuses = useMemo(() => {
-    const bays = ['01', '02', '03', '04'];
-    const activeDoorNum = settings.dockDoorId.replace(/\D/g, '').padStart(2, '0');
-
-    return bays.map((bay) => {
-      const isPrimaryPortal = bay === activeDoorNum;
-      const bayAsns = asns.filter((a) =>
-        a.dockDoor.replace(/\D/g, '').padStart(2, '0') === bay
-      );
-      const hasOpenExc = exceptions.some(
-        (e) =>
-          !e.resolved &&
-          bayAsns.some((a) => a.asnNumber === e.asnNumber)
-      );
-
-      if (isPrimaryPortal) {
-        if (isLiveOffline) {
-          return { bay, status: 'Offline', tone: 'red' as const };
-        }
-        if (isDemoMode) {
-          return { bay, status: 'Simulated', tone: 'purple' as const };
-        }
-        if (stackLight === 'Red') {
-          return { bay, status: 'Fault', tone: 'red' as const };
-        }
-        if (stackLight === 'Amber') {
-          return { bay, status: 'Hold', tone: 'amber' as const };
-        }
-        return { bay, status: 'Healthy', tone: 'green' as const };
-      }
-
-      if (isLiveOffline) {
-        return { bay, status: 'Offline', tone: 'red' as const };
-      }
-      if (hasOpenExc) {
-        return { bay, status: 'Degraded', tone: 'amber' as const };
-      }
-      if (bayAsns.length > 0) {
-        return {
-          bay,
-          status: isDemoMode ? 'Simulated' : 'Online',
-          tone: isDemoMode ? ('purple' as const) : ('green' as const),
-        };
-      }
-      return { bay, status: 'Idle', tone: 'neutral' as const };
-    });
-  }, [asns, exceptions, settings.dockDoorId, isLiveOffline, isDemoMode, stackLight]);
-
-  const isOnlineHealthy = isLiveConnected && stackLight === 'Green';
-  const isFaultState = stackLight === 'Red' || isLiveOffline;
-  const isAmberHoldState = stackLight === 'Amber' && !isDemoMode && !isLiveOffline;
-
   const renderAsnStatusBadge = (status: string) => {
     if (status === 'Verified' || status === 'Committed') {
       return (
@@ -394,13 +307,6 @@ export const OverviewView: React.FC = () => {
       </span>
     );
   };
-
-  // Model accuracy ring geometry
-  const selAcc = modelReport.calibratedModel.selectiveAccuracy;
-  const selAccPct = Number((selAcc.estimate * 100).toFixed(1));
-  const ringR = 36;
-  const ringCirc = 2 * Math.PI * ringR;
-  const ringDash = (selAccPct / 100) * ringCirc;
 
   return (
     <div className="space-y-5">
@@ -550,187 +456,10 @@ export const OverviewView: React.FC = () => {
         />
       </div>
 
-      {/* 3. Warehouse Overview (3D Dock + Stack Light) + Receiving Activity + Recent Activity Feed */}
+      {/* 3. Receiving Activity + Recent Activity Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Warehouse Overview + Dock Door 04 Stack Light */}
-        <section className="lg:col-span-5 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Warehouse className="w-4 h-4 text-[#FF5A1F]" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#252525]">Warehouse Overview</h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveNav('sensors')}
-              className="text-xs font-semibold text-[#5141A8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-            >
-              <span>View Details</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-            {/* Isometric 3D Warehouse Loading Dock & RFID Portal Visual */}
-            <div className="sm:col-span-7 relative rounded-xl overflow-hidden border border-[#EBECEF] bg-[#F7F7F9] aspect-[4/3]">
-              {!isoImgFailed ? (
-                <img
-                  src={ISOMETRIC_DOCK_IMG}
-                  alt="Isometric 3D view of warehouse dock doors 01 through 04 with freight truck, RFID portal arches, pallets, and forklifts"
-                  referrerPolicy="no-referrer"
-                  onError={() => setIsoImgFailed(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-[#777777]">
-                  <Warehouse className="w-7 h-7 text-[#FF5A1F] mb-1.5" />
-                  <span className="font-semibold text-[#252525]">Dock Doors 01–04</span>
-                </div>
-              )}
-
-              {/* Honest real-state status badge overlay */}
-              <div className="absolute top-2.5 left-2.5">
-                {isOnlineHealthy ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EAF9F1]/95 border border-[#BCEAD3] text-[#0E834B] text-[11px] font-semibold shadow-2xs">
-                    <Activity className="w-3 h-3" aria-hidden="true" />
-                    <span>Live View</span>
-                  </span>
-                ) : isDemoMode ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F0EDFF]/95 border border-[#DCD6FF] text-[#5141A8] text-[11px] font-semibold shadow-2xs">
-                    <FlaskConical className="w-3 h-3" aria-hidden="true" />
-                    <span>Simulated</span>
-                  </span>
-                ) : isAmberHoldState ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FEF7E6]/95 border border-[#FBE2A8] text-[#9A6B00] text-[11px] font-semibold shadow-2xs">
-                    <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-                    <span>Hold Active</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDECEC]/95 border border-[#F8C4C6] text-[#B92D32] text-[11px] font-semibold shadow-2xs">
-                    <WifiOff className="w-3 h-3" aria-hidden="true" />
-                    <span>Offline</span>
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Dock Door 04 Status & Physical Stack Light */}
-            <div className="sm:col-span-5 flex flex-col justify-between gap-3">
-              <div className="text-xs font-semibold text-[#252525]">
-                {settings.dockDoorId} Status
-              </div>
-
-              <div className="flex items-center gap-3">
-                {/* 3-Lamp Stack Light Housing */}
-                <div
-                  className="bg-[#252525] rounded-xl px-2 py-2 flex flex-col items-center gap-1.5 border border-[#3F3F46] shrink-0 shadow-xs"
-                  role="img"
-                  aria-label={`Stack light status: ${stackLight}`}
-                >
-                  <span
-                    className={`w-4 h-4 rounded-full transition-opacity ${
-                      stackLight === 'Red'
-                        ? 'bg-[#E5484D] shadow-[0_0_8px_#E5484D]'
-                        : 'bg-[#E5484D]/25'
-                    }`}
-                  />
-                  <span
-                    className={`w-4 h-4 rounded-full transition-opacity ${
-                      stackLight === 'Amber'
-                        ? 'bg-[#F2A900] shadow-[0_0_8px_#F2A900]'
-                        : 'bg-[#F2A900]/25'
-                    }`}
-                  />
-                  <span
-                    className={`w-4 h-4 rounded-full transition-opacity ${
-                      stackLight === 'Green'
-                        ? 'bg-[#16B86A] shadow-[0_0_8px_#16B86A]'
-                        : 'bg-[#16B86A]/25'
-                    }`}
-                  />
-                </div>
-
-                <div className="min-w-0">
-                  <div
-                    className={`text-base font-bold leading-tight ${
-                      stackLight === 'Green'
-                        ? 'text-[#0E834B]'
-                        : stackLight === 'Red'
-                        ? 'text-[#B92D32]'
-                        : 'text-[#9A6B00]'
-                    }`}
-                  >
-                    {isOnlineHealthy
-                      ? 'Healthy'
-                      : isDemoMode
-                      ? 'Simulated'
-                      : isFaultState
-                      ? 'Fault / Offline'
-                      : 'Hold Active'}
-                  </div>
-                  <div className="text-[11px] text-[#777777] mt-0.5 leading-snug">
-                    {isOnlineHealthy
-                      ? 'All Systems OK'
-                      : isDemoMode
-                      ? 'Demo Rules Active'
-                      : systemHealth.statusLabel}
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1.5 pt-2 border-t border-[#EBECEF] text-[11px]">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#777777]">RFID Reader</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full font-semibold ${
-                      isLiveConnected
-                        ? 'bg-[#EAF9F1] text-[#0E834B]'
-                        : isDemoMode
-                        ? 'bg-[#F0EDFF] text-[#5141A8]'
-                        : 'bg-[#FDECEC] text-[#B92D32]'
-                    }`}
-                  >
-                    {isLiveConnected ? 'Online' : isDemoMode ? 'Simulated' : 'Offline'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#777777]">Antenna (4 Ports)</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full font-semibold ${
-                      isLiveConnected
-                        ? 'bg-[#EAF9F1] text-[#0E834B]'
-                        : isDemoMode
-                        ? 'bg-[#F0EDFF] text-[#5141A8]'
-                        : 'bg-[#FDECEC] text-[#B92D32]'
-                    }`}
-                  >
-                    {isLiveConnected ? 'Online' : isDemoMode ? 'Active' : 'Offline'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#777777]">API Connection</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full font-semibold ${
-                      isLiveConnected
-                        ? 'bg-[#EAF9F1] text-[#0E834B]'
-                        : isDemoMode
-                        ? 'bg-[#F0EDFF] text-[#5141A8]'
-                        : 'bg-[#FDECEC] text-[#B92D32]'
-                    }`}
-                  >
-                    {isLiveConnected
-                      ? 'Connected'
-                      : isDemoMode
-                      ? 'Demo'
-                      : 'Disconnected'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* Receiving Activity Area Chart */}
-        <section className="lg:col-span-4 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <section className="lg:col-span-7 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Activity className="w-4 h-4 text-[#FF5A1F] shrink-0" aria-hidden="true" />
@@ -752,7 +481,7 @@ export const OverviewView: React.FC = () => {
               <div className="relative">
                 <svg
                   viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
-                  className="w-full h-36 overflow-visible"
+                  className="w-full h-44 overflow-visible"
                   role="img"
                   aria-label="Receiving tag activity curve"
                 >
@@ -850,7 +579,7 @@ export const OverviewView: React.FC = () => {
         </section>
 
         {/* Recent Activity Feed */}
-        <section className="lg:col-span-3 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <section className="lg:col-span-5 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#EBECEF]">
             <div className="flex items-center gap-2 min-w-0">
               <Bell className="w-4 h-4 text-[#FF5A1F] shrink-0" aria-hidden="true" />
@@ -909,10 +638,8 @@ export const OverviewView: React.FC = () => {
         </section>
       </div>
 
-      {/* 4. ASN Management + AI Verification + Model Performance */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* ASN Management Compact Table */}
-        <section className="lg:col-span-5 surface-solid rounded-2xl overflow-hidden flex flex-col">
+      {/* 4. ASN Management */}
+      <section className="surface-solid rounded-2xl overflow-hidden flex flex-col">
           <div className="px-5 py-3.5 border-b border-[#EBECEF] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ClipboardList className="w-4 h-4 text-[#FF5A1F]" aria-hidden="true" />
@@ -975,7 +702,7 @@ export const OverviewView: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EBECEF]">
-                    {asns.slice(0, 4).map((asn) => {
+                    {asns.slice(0, 6).map((asn) => {
                       const isSelected = asn.asnNumber === activeAsn?.asnNumber;
                       const detectedVal = isSelected
                         ? verifiedCartons
@@ -993,7 +720,7 @@ export const OverviewView: React.FC = () => {
                           <td className="py-2.5 px-4 font-mono font-semibold text-[#252525] whitespace-nowrap">
                             {asn.asnNumber}
                           </td>
-                          <td className="py-2.5 px-2.5 text-[#555555] truncate max-w-[120px]">
+                          <td className="py-2.5 px-2.5 text-[#555555] truncate max-w-[200px]">
                             {asn.supplier}
                           </td>
                           <td className="py-2.5 px-2.5 font-mono tabular-nums text-right text-[#252525]">
@@ -1016,428 +743,7 @@ export const OverviewView: React.FC = () => {
               </div>
             </>
           )}
-        </section>
-
-        {/* AI Verification Panel (Separate from deterministic RFID rules) */}
-        <section className="lg:col-span-4 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <ScanSearch className="w-4 h-4 text-[#FF5A1F] shrink-0" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#252525] truncate">
-                AI Verification
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveNav('ai-verification')}
-              className="text-xs font-semibold text-[#5141A8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <span>View Details</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center flex-1">
-            <div className="sm:col-span-5 rounded-xl overflow-hidden border border-[#EBECEF] bg-[#F7F7F9] aspect-[4/3]">
-              {!cartonImgFailed || latestAi?.imagePreviewUrl ? (
-                <img
-                  src={latestAi?.imagePreviewUrl || CARTON_INSPECTION_IMG}
-                  alt={
-                    latestAi
-                      ? `Cargo visual inspection image ${latestAi.fileName}`
-                      : 'Corrugated carton with shipping barcode and RFID smart label on warehouse roller conveyor'
-                  }
-                  referrerPolicy="no-referrer"
-                  onError={() => setCartonImgFailed(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <ScanSearch className="w-6 h-6 text-[#5141A8]" aria-hidden="true" />
-                </div>
-              )}
-            </div>
-
-            {latestAi ? (
-              <div className="sm:col-span-7 space-y-2 text-xs">
-                <ConfidenceBadge
-                  category={latestAi.confidenceCategory}
-                  calibratedPct={latestAi.calibratedConfidencePct}
-                  abstained={latestAi.abstained}
-                />
-                <div className="space-y-1.5 text-[11px] text-[#252525]">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#16B86A] shrink-0" />
-                    <span className="truncate">Condition: {latestAi.conditionStatus}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#16B86A] shrink-0" />
-                    <span className="truncate">Wrap: {latestAi.palletWrapStatus}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#16B86A] shrink-0" />
-                    <span className="tabular-nums">
-                      Visible Cartons: {latestAi.visibleCartonEstimate}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="sm:col-span-7 space-y-2 text-xs">
-                <div className="font-semibold text-[#252525]">
-                  Visual Cargo Inspection Ready
-                </div>
-                <p className="text-[11px] text-[#777777] leading-relaxed">
-                  Separate from deterministic RFID/ASN rules. Upload a pallet or carton photo to inspect wrap integrity and label clarity.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveNav('ai-verification')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FF5A1F] text-white text-[11px] font-semibold hover:bg-[#E54B12] transition-colors cursor-pointer"
-                >
-                  <span>Run Inspection</span>
-                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Model Performance Panel (Real grouped split metrics & 95% CIs) */}
-        <section className="lg:col-span-3 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <LineChart className="w-4 h-4 text-[#FF5A1F] shrink-0" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#252525] truncate">
-                Model Performance
-              </h3>
-            </div>
-            {canAccessNav('model-performance') && (
-              <button
-                type="button"
-                onClick={() => setActiveNav('model-performance')}
-                className="text-xs font-semibold text-[#5141A8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <span>View Report</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-4">
-            <svg
-              width="88"
-              height="88"
-              viewBox="0 0 88 88"
-              className="shrink-0"
-              aria-label={`Model selective accuracy ${selAccPct}%`}
-            >
-              <circle
-                cx="44"
-                cy="44"
-                r={ringR}
-                fill="none"
-                stroke="#EBECEF"
-                strokeWidth="8"
-              />
-              <circle
-                cx="44"
-                cy="44"
-                r={ringR}
-                fill="none"
-                stroke="#5141A8"
-                strokeWidth="8"
-                strokeLinecap="round"
-                strokeDasharray={`${ringDash} ${ringCirc - ringDash}`}
-                transform="rotate(-90 44 44)"
-              />
-              <text
-                x="44"
-                y="42"
-                textAnchor="middle"
-                fontSize="14"
-                fontWeight="700"
-                fill="#252525"
-              >
-                {selAccPct}%
-              </text>
-              <text
-                x="44"
-                y="55"
-                textAnchor="middle"
-                fontSize="8.5"
-                fill="#777777"
-              >
-                Accuracy
-              </text>
-            </svg>
-
-            <div className="space-y-1.5 text-[11px] min-w-0">
-              <div>
-                <div className="text-[#777777]">95% CI</div>
-                <div className="font-mono font-bold tabular-nums text-[#252525]">
-                  ({(selAcc.lower * 100).toFixed(1)}% – {(selAcc.upper * 100).toFixed(1)}%)
-                </div>
-              </div>
-              <div>
-                <div className="text-[#777777]">Hold-Out Sample Size</div>
-                <div className="font-mono font-bold tabular-nums text-[#252525]">
-                  {modelReport.testSampleCount} pallets (ECE {modelReport.calibratedModel.ece})
-                </div>
-              </div>
-              <div>
-                <div className="text-[#777777]">Model Version</div>
-                <div className="font-mono font-semibold text-[#5141A8] truncate">
-                  {modelReport.metadata.modelVersion}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-[#EBECEF] flex items-center justify-between text-[10.5px] text-[#777777]">
-            <span>
-              Temp T={modelReport.fittedTemperature} · Overlap {modelReport.groupOverlapCount}
-            </span>
-            <span className="font-semibold text-[#252525]">
-              {modelReport.evaluationStatus}
-            </span>
-          </div>
-        </section>
-      </div>
-
-      {/* 5. Exceptions & Inspection + Dock-Door Monitoring + System Status */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Exceptions & Inspection Table */}
-        <section className="lg:col-span-5 surface-solid rounded-2xl overflow-hidden flex flex-col">
-          <div className="px-5 py-3.5 border-b border-[#EBECEF] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-[#F2A900]" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#252525]">
-                Exceptions &amp; Inspection ({openExceptionsCount})
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveNav('exceptions')}
-              className="text-xs font-semibold text-[#5141A8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
-          {exceptions.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#777777] flex-1 flex flex-col items-center justify-center">
-              <CheckCircle2 className="w-5 h-5 text-[#16B86A] mb-1.5" aria-hidden="true" />
-              <div className="font-semibold text-[#252525]">No active exceptions</div>
-              <p className="mt-0.5">All observed EPC tags match expected ASN thresholds.</p>
-            </div>
-          ) : (
-            <>
-              <div className="md:hidden divide-y divide-[#EBECEF]">
-                {exceptions.slice(0, 3).map((exc) => (
-                  <div key={exc.id} className="p-3.5 flex items-center justify-between gap-2 text-xs">
-                    <div className="min-w-0">
-                      <div className="font-mono font-bold text-[#252525] truncate">
-                        {exc.epc} · {exc.asnNumber}
-                      </div>
-                      <div className="text-[11px] text-[#777777] truncate">{exc.type}</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openInspectionForEpc(exc.epc)}
-                      className="px-3 py-1 rounded-full bg-[#F0EDFF] border border-[#DCD6FF] text-[#5141A8] text-xs font-semibold hover:bg-[#E4DFFF] cursor-pointer shrink-0"
-                    >
-                      Inspect
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <div className="hidden md:block overflow-x-auto flex-1">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
-                    <tr>
-                      <th className="py-2.5 px-4 font-semibold">ASN ID</th>
-                      <th className="py-2.5 px-2.5 font-semibold">EPC ID</th>
-                      <th className="py-2.5 px-2.5 font-semibold">Reason</th>
-                      <th className="py-2.5 px-2.5 font-semibold">Status</th>
-                      <th className="py-2.5 px-4 font-semibold text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EBECEF]">
-                    {exceptions.slice(0, 3).map((exc) => (
-                      <tr key={exc.id} className="hover:bg-[#F7F7F9]">
-                        <td className="py-2.5 px-4 font-mono text-[#777777] whitespace-nowrap">
-                          {exc.asnNumber}
-                        </td>
-                        <td className="py-2.5 px-2.5 font-mono font-semibold text-[#252525] whitespace-nowrap">
-                          {exc.epc}
-                        </td>
-                        <td className="py-2.5 px-2.5 text-[#555555] truncate max-w-[130px]">
-                          {exc.type}
-                        </td>
-                        <td className="py-2.5 px-2.5 whitespace-nowrap">
-                          <VerificationStatusText status={exc.status} />
-                        </td>
-                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => openInspectionForEpc(exc.epc)}
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#DCD6FF] bg-[#F0EDFF] text-[#5141A8] hover:bg-[#5141A8] hover:text-white text-[11px] font-semibold cursor-pointer transition-colors"
-                          >
-                            <ClipboardCheck className="w-3 h-3" aria-hidden="true" />
-                            <span>Inspect</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </section>
-
-        {/* Dock-Door Monitoring Bays */}
-        <section className="lg:col-span-4 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Warehouse className="w-4 h-4 text-[#FF5A1F] shrink-0" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#252525] truncate">
-                Dock-Door Monitoring
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveNav('sensors')}
-              className="text-xs font-semibold text-[#5141A8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <span>3D Portal</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {dockBayStatuses.map((bay) => {
-              const cls =
-                bay.tone === 'green'
-                  ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
-                  : bay.tone === 'amber'
-                  ? 'bg-[#FEF7E6] border-[#FBE2A8] text-[#9A6B00]'
-                  : bay.tone === 'red'
-                  ? 'bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32]'
-                  : bay.tone === 'purple'
-                  ? 'bg-[#F0EDFF] border-[#DCD6FF] text-[#5141A8]'
-                  : 'bg-[#F7F7F9] border-[#EBECEF] text-[#777777]';
-              return (
-                <div
-                  key={bay.bay}
-                  className={`rounded-xl border px-2.5 py-3 text-center ${cls}`}
-                >
-                  <div className="text-sm font-bold font-mono tabular-nums text-[#252525]">
-                    {bay.bay}
-                  </div>
-                  <div className="text-[11px] font-semibold mt-0.5 truncate">
-                    {bay.status}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <p className="text-[11px] text-[#777777] leading-snug truncate">
-            {overallSummary}
-          </p>
-        </section>
-
-        {/* System Status Tiles */}
-        <section className="lg:col-span-3 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <ShieldCheck className="w-4 h-4 text-[#FF5A1F] shrink-0" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#252525] truncate">
-                System Status
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => void refreshAll()}
-              disabled={isLoading}
-              title="Refresh system telemetry"
-              aria-label="Refresh system telemetry"
-              className="p-1.5 rounded-lg border border-[#EBECEF] bg-white text-[#777777] hover:text-[#252525] hover:bg-[#F7F7F9] cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 text-center text-[11px]">
-            <div
-              className={`rounded-xl border p-2.5 ${
-                isLiveConnected
-                  ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
-                  : isDemoMode
-                  ? 'bg-[#F0EDFF] border-[#DCD6FF] text-[#5141A8]'
-                  : 'bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32]'
-              }`}
-            >
-              {isLiveConnected ? (
-                <Wifi className="w-4 h-4 mx-auto mb-1" aria-hidden="true" />
-              ) : isDemoMode ? (
-                <FlaskConical className="w-4 h-4 mx-auto mb-1" aria-hidden="true" />
-              ) : (
-                <WifiOff className="w-4 h-4 mx-auto mb-1" aria-hidden="true" />
-              )}
-              <div className="font-semibold text-[#252525]">Live Data</div>
-              <div>
-                {isLiveConnected ? 'Connected' : isDemoMode ? 'Simulated' : 'Offline'}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-[#DCD6FF] bg-[#F0EDFF] text-[#5141A8] p-2.5">
-              <ScanSearch className="w-4 h-4 mx-auto mb-1" aria-hidden="true" />
-              <div className="font-semibold text-[#252525]">AI Services</div>
-              <div>{aiAnalyses.length > 0 ? 'Active' : 'Ready'}</div>
-            </div>
-
-            <div
-              className={`rounded-xl border p-2.5 ${
-                isLiveConnected
-                  ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
-                  : isDemoMode
-                  ? 'bg-[#F7F7F9] border-[#EBECEF] text-[#777777]'
-                  : 'bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32]'
-              }`}
-            >
-              <Activity className="w-4 h-4 mx-auto mb-1" aria-hidden="true" />
-              <div className="font-semibold text-[#252525]">API Status</div>
-              <div>
-                {isLiveConnected
-                  ? 'Connected'
-                  : isDemoMode
-                  ? 'Standby'
-                  : 'Disconnected'}
-              </div>
-            </div>
-
-            <div
-              className={`rounded-xl border p-2.5 ${
-                isDemoMode
-                  ? 'bg-[#FEF7E6] border-[#FBE2A8] text-[#9A6B00]'
-                  : 'bg-[#F7F7F9] border-[#EBECEF] text-[#777777]'
-              }`}
-            >
-              <FlaskConical className="w-4 h-4 mx-auto mb-1" aria-hidden="true" />
-              <div className="font-semibold text-[#252525]">Simulated</div>
-              <div>{isDemoMode ? 'Active' : 'Disabled'}</div>
-            </div>
-          </div>
-        </section>
-      </div>
+      </section>
     </div>
   );
 };
