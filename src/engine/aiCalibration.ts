@@ -1,8 +1,8 @@
-import {
+import type {
   AiConditionStatus,
   ClassProbabilityMap,
   ConfidenceCategory,
-} from '../types/receiving';
+} from '../types/receiving.ts';
 
 export const AI_CONDITION_CLASSES: AiConditionStatus[] = [
   'Pass',

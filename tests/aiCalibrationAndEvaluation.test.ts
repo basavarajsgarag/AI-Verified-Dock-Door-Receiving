@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BENCHMARK_EVALUATION_SAMPLES,
   splitEvaluationDatasetGrouped,
-} from '../src/data/evaluationDataset';
+} from '../src/engine/evaluationDataset';
 import {
   buildCalibratedResultFromModelSignals,
   calibratePrediction,

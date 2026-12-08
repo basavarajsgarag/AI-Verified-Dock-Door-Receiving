@@ -3,7 +3,7 @@ import {
   EVALUATION_DATASET_META,
   EvaluationSample,
   splitEvaluationDatasetGrouped,
-} from '../data/evaluationDataset';
+} from './evaluationDataset';
 import {
   AI_CONDITION_CLASSES,
   calibratePrediction,

@@ -1,17 +1,18 @@
 import 'dotenv/config';
 import crypto from 'crypto';
-import express, { NextFunction, Request, Response } from 'express';
+import express from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
-import { splitEvaluationDatasetGrouped } from './src/data/evaluationDataset';
+import { splitEvaluationDatasetGrouped } from './src/engine/evaluationDataset.ts';
 import {
   buildCalibratedResultFromModelSignals,
   fitOptimalTemperature,
   validateProbabilityMap,
-} from './src/engine/aiCalibration';
-import { AiConditionStatus, AuthUser, UserRole } from './src/types/receiving';
+} from './src/engine/aiCalibration.ts';
+import type { AiConditionStatus, AuthUser, UserRole } from './src/types/receiving.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
