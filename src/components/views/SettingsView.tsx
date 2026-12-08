@@ -1,22 +1,32 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
   CheckCircle2,
+  FlaskConical,
   Globe,
   RefreshCw,
   RotateCcw,
   Save,
   Server,
+  ShieldAlert,
+  Sliders,
 } from 'lucide-react';
 import {
   DEFAULT_GATEWAY_HOST,
   DEFAULT_RFID_HISTORY_PATH,
   DEFAULT_RFID_LATEST_PATH,
 } from '../../adapters/liveApiClient';
+import { useAuth } from '../../context/AuthContext';
 import { useReceiving } from '../../context/ReceivingContext';
-import { VerificationSettings } from '../../types/receiving';
+import { OperatingMode, VerificationSettings } from '../../types/receiving';
+import {
+  ConfirmationCheckmark,
+  ModuleOnboardingCard,
+} from '../ui/CommonPrimitives';
 
 export const SettingsView: React.FC = () => {
+  const { user, canPerform, canAccessNav } = useAuth();
   const {
     settings,
     updateSettings,
@@ -28,19 +38,32 @@ export const SettingsView: React.FC = () => {
     latestBatchCount,
     historyBatchCount,
     endpointSupport,
+    visitedModules,
+    markModuleVisited,
+    setActiveNav,
   } = useReceiving();
 
-  const [activeTab, setActiveTab] = useState<'api' | 'thresholds' | 'endpoints'>('api');
+  const canEdit = canPerform('edit_system_settings');
+  const [activeTab, setActiveTab] = useState<'thresholds' | 'portal' | 'endpoints'>('thresholds');
   const [draft, setDraft] = useState<VerificationSettings>(settings);
   const [testResult, setTestResult] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [savedFlag, setSavedFlag] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
 
   useEffect(() => {
     setDraft(settings);
   }, [settings]);
+
+  const showSavedFeedback = (label: string) => {
+    setSavedFlag(label);
+    window.setTimeout(() => {
+      setSavedFlag((prev) => (prev === label ? null : prev));
+    }, 2600);
+  };
 
   const handleHostChange = (nextHost: string) => {
     const clean = nextHost.trim().replace(/\/+$/, '');
@@ -51,6 +74,7 @@ export const SettingsView: React.FC = () => {
       !draft.rfidHistoryUrl ||
       draft.rfidHistoryUrl.endsWith(DEFAULT_RFID_HISTORY_PATH);
 
+    setValidationError(null);
     setDraft({
       ...draft,
       apiHost: nextHost,
@@ -66,6 +90,7 @@ export const SettingsView: React.FC = () => {
   };
 
   const handleResetDefaultGateway = () => {
+    setValidationError(null);
     setDraft({
       ...draft,
       apiHost: DEFAULT_GATEWAY_HOST,
@@ -75,8 +100,27 @@ export const SettingsView: React.FC = () => {
     setTestResult(null);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleModeSwitch = (mode: OperatingMode) => {
+    if (!canEdit) return;
+    const next = { ...draft, operatingMode: mode };
+    setDraft(next);
+    updateSettings({
+      ...next,
+      apiHost: next.apiHost.trim().replace(/\/+$/, ''),
+      rfidLatestUrl: next.rfidLatestUrl.trim(),
+      rfidHistoryUrl: next.rfidHistoryUrl.trim(),
+    });
+    showSavedFeedback(mode === 'live' ? 'Live Mode Active' : 'Demo Mode Active');
+  };
+
+  const handleSave = (e: React.FormEvent, feedbackLabel = 'Settings Saved') => {
     e.preventDefault();
+    if (!canEdit) return;
+    setValidationError(null);
+    if (draft.operatingMode === 'live' && !draft.apiHost.trim() && !draft.rfidLatestUrl.trim()) {
+      setValidationError('Enter an API Host Base URL or UHF RFID Latest Telemetry URL before saving Live Mode.');
+      return;
+    }
     const cleanHost = draft.apiHost.trim().replace(/\/+$/, '');
     updateSettings({
       ...draft,
@@ -84,11 +128,13 @@ export const SettingsView: React.FC = () => {
       rfidLatestUrl: draft.rfidLatestUrl.trim(),
       rfidHistoryUrl: draft.rfidHistoryUrl.trim(),
     });
+    showSavedFeedback(feedbackLabel);
   };
 
   const handleTestConnection = async () => {
     setTesting(true);
     setTestResult(null);
+    setValidationError(null);
     try {
       const res = await testApiHost(
         draft.apiHost,
@@ -106,144 +152,267 @@ export const SettingsView: React.FC = () => {
     }
   };
 
-  const isConnected = connectionStatus.state === 'connected';
-  const isError = connectionStatus.state === 'error';
+  const isDemoMode = settings.operatingMode === 'demo';
+  const isConnected = !isDemoMode && connectionStatus.state === 'connected';
+  const isError = !isDemoMode && connectionStatus.state === 'error';
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Settings</h2>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Configure the live UHF RFID gateway host, telemetry endpoints, and verification thresholds.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-[#252525] tracking-tight">Settings</h2>
+          <p className="text-xs text-[#777777] mt-0.5">
+            Configure operating mode, live UHF RFID gateway connectivity, and deterministic verification thresholds.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {canAccessNav('monitoring') && (
+            <button
+              type="button"
+              onClick={() => setActiveNav('monitoring')}
+              className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer whitespace-nowrap transition-colors"
+            >
+              Monitoring &amp; Alerts
+            </button>
+          )}
+          {canAccessNav('admin') && (
+            <button
+              type="button"
+              onClick={() => setActiveNav('admin')}
+              className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#DCD6FF] bg-[#F0EDFF] text-xs font-semibold text-[#5141A8] hover:bg-[#E4DFFF] cursor-pointer whitespace-nowrap transition-colors"
+            >
+              Admin Console
+            </button>
+          )}
+          {savedFlag && <ConfirmationCheckmark label={savedFlag} />}
+          {!canEdit && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF7E6] border border-[#FBE2A8] text-xs font-semibold text-[#9A6B00]">
+              <ShieldAlert className="w-3.5 h-3.5 text-[#F2A900] shrink-0" aria-hidden="true" />
+              <span>Read-Only ({user?.role}) · Manager or Admin required</span>
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Dedicated API Host Provider Card */}
-      <section className="bg-white border border-slate-200/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-6">
+      {!visitedModules.includes('settings') && (
+        <ModuleOnboardingCard
+          title="Gateway & Threshold Configuration"
+          description="Manage operating mode, live RFID gateway URLs, polling intervals, and deterministic verification thresholds."
+          steps={[
+            'Choose Live Polling or Local Demo Mode from Operating Mode.',
+            'Enter the live gateway host URL and test connectivity without affecting active streams.',
+            'Tune deduplication, weak RSSI, and stationary stray-tag thresholds.',
+          ]}
+          onDismiss={() => markModuleVisited('settings')}
+        />
+      )}
+
+      {/* 1. Operating Mode */}
+      <section className="surface-solid rounded-2xl p-5">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-bold text-[#252525]">Operating Mode</h3>
+            <p className="text-xs text-[#777777] mt-0.5">
+              Switch between live gateway polling and local simulated demo data.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:w-auto w-full">
+            <button
+              type="button"
+              disabled={!canEdit}
+              onClick={() => handleModeSwitch('live')}
+              className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                draft.operatingMode === 'live'
+                  ? 'bg-[#FF5A1F] border-[#FF5A1F] text-white shadow-xs'
+                  : 'bg-white border-[#EBECEF] text-[#252525] hover:bg-[#F7F7F9]'
+              }`}
+            >
+              <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Live Mode (Poll Gateway)</span>
+            </button>
+            <button
+              type="button"
+              disabled={!canEdit}
+              onClick={() => handleModeSwitch('demo')}
+              className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                draft.operatingMode === 'demo'
+                  ? 'bg-[#5141A8] border-[#5141A8] text-white shadow-xs'
+                  : 'bg-white border-[#EBECEF] text-[#252525] hover:bg-[#F7F7F9]'
+              }`}
+            >
+              <FlaskConical className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Demo / Local Mode</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Gateway Connection */}
+      <section className="surface-solid rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
-          <div className="flex-1 space-y-4">
-            <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 space-y-4 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#FFF0E8] text-[#FF5A1F] flex items-center justify-center shrink-0">
                   <Globe className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-slate-900">
-                    Live API Host Provider
+                  <h3 className="text-base font-bold text-[#252525]">
+                    Gateway Connection
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-[#777777] mt-0.5">
                     Streams live UHF RFID tag telemetry from the configured gateway host and endpoints.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
+                disabled={!canEdit}
                 onClick={handleResetDefaultGateway}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
+                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Default Aperture Gateway</span>
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                <div className="md:col-span-8">
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    API Host Base URL
-                  </label>
-                  <input
-                    type="url"
-                    value={draft.apiHost}
-                    onChange={(e) => handleHostChange(e.target.value)}
-                    placeholder="https://gateway.apertureventurestudio.com"
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                  />
+            <form
+              onSubmit={(e) => handleSave(e, 'Gateway Saved')}
+              className="space-y-4 text-xs"
+            >
+              <fieldset disabled={!canEdit} className="space-y-4 disabled:opacity-75">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <div className="md:col-span-8">
+                    <label
+                      htmlFor="settings-api-host"
+                      className="block font-semibold text-[#252525] mb-1.5"
+                    >
+                      API Host Base URL
+                    </label>
+                    <input
+                      id="settings-api-host"
+                      type="url"
+                      value={draft.apiHost}
+                      onChange={(e) => handleHostChange(e.target.value)}
+                      placeholder="https://gateway.apertureventurestudio.com"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    />
+                  </div>
+                  <div className="md:col-span-4">
+                    <label
+                      htmlFor="settings-poll-ms"
+                      className="block font-semibold text-[#252525] mb-1.5"
+                    >
+                      Polling Interval (ms)
+                    </label>
+                    <input
+                      id="settings-poll-ms"
+                      type="number"
+                      min={1000}
+                      max={60000}
+                      step={500}
+                      value={draft.pollingIntervalMs}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          pollingIntervalMs: Number(e.target.value),
+                        })
+                      }
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono tabular-nums text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    />
+                  </div>
                 </div>
-                <div className="md:col-span-4">
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Polling Interval (ms)
-                  </label>
-                  <input
-                    type="number"
-                    min={1000}
-                    max={60000}
-                    step={500}
-                    value={draft.pollingIntervalMs}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        pollingIntervalMs: Number(e.target.value),
-                      })
-                    }
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                  />
-                </div>
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    UHF RFID Latest Telemetry URL
-                  </label>
-                  <input
-                    type="url"
-                    value={draft.rfidLatestUrl}
-                    onChange={(e) =>
-                      setDraft({ ...draft, rfidLatestUrl: e.target.value })
-                    }
-                    placeholder="https://gateway.apertureventurestudio.com/api/v1/gateway/uhfrfid/telemetry/latest"
-                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg font-mono text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="settings-latest-url"
+                      className="block font-semibold text-[#252525] mb-1.5"
+                    >
+                      UHF RFID Latest Telemetry URL
+                    </label>
+                    <input
+                      id="settings-latest-url"
+                      type="url"
+                      value={draft.rfidLatestUrl}
+                      onChange={(e) =>
+                        setDraft({ ...draft, rfidLatestUrl: e.target.value })
+                      }
+                      placeholder="https://gateway.apertureventurestudio.com/api/v1/gateway/uhfrfid/telemetry/latest"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono text-[11px] text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="settings-history-url"
+                      className="block font-semibold text-[#252525] mb-1.5"
+                    >
+                      UHF RFID History Telemetry URL
+                    </label>
+                    <input
+                      id="settings-history-url"
+                      type="url"
+                      value={draft.rfidHistoryUrl}
+                      onChange={(e) =>
+                        setDraft({ ...draft, rfidHistoryUrl: e.target.value })
+                      }
+                      placeholder="https://gateway.apertureventurestudio.com/api/v1/gateway/uhfrfid/telemetry/history"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono text-[11px] text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    UHF RFID History Telemetry URL
-                  </label>
+
+                <label className="inline-flex items-center gap-2.5 text-[#252525] cursor-pointer min-h-[44px] sm:min-h-0">
                   <input
-                    type="url"
-                    value={draft.rfidHistoryUrl}
+                    type="checkbox"
+                    checked={draft.autoPoll}
                     onChange={(e) =>
-                      setDraft({ ...draft, rfidHistoryUrl: e.target.value })
+                      setDraft({ ...draft, autoPoll: e.target.checked })
                     }
-                    placeholder="https://gateway.apertureventurestudio.com/api/v1/gateway/uhfrfid/telemetry/history"
-                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg font-mono text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-4 h-4 rounded border-[#EBECEF] text-[#FF5A1F] focus:ring-[#5141A8]"
                   />
-                </div>
-              </div>
+                  <span>Enable automatic live polling for UHF RFID telemetry</span>
+                </label>
+              </fieldset>
 
-              <label className="inline-flex items-center gap-2 text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={draft.autoPoll}
-                  onChange={(e) =>
-                    setDraft({ ...draft, autoPoll: e.target.checked })
-                  }
-                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                />
-                <span>Enable automatic live polling for UHF RFID telemetry</span>
-              </label>
-
-              {testResult && (
+              {validationError && (
                 <div
-                  className={`px-3.5 py-2.5 rounded-lg border text-xs font-medium ${
-                    testResult.ok
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                      : 'bg-red-50 border-red-200 text-red-900'
-                  }`}
+                  role="alert"
+                  className="px-3.5 py-2.5 rounded-xl border border-[#F8C4C6] bg-[#FDECEC] text-xs font-medium text-[#B92D32] flex items-start gap-2"
                 >
-                  {testResult.message}
+                  <AlertTriangle className="w-4 h-4 text-[#E5484D] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{validationError}</span>
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 cursor-pointer"
+              {testResult && (
+                <div
+                  role={testResult.ok ? 'status' : 'alert'}
+                  className={`px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-start gap-2 ${
+                    testResult.ok
+                      ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
+                      : 'bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32]'
+                  }`}
                 >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>Save & Connect</span>
-                </button>
+                  {testResult.ok ? (
+                    <CheckCircle2 className="w-4 h-4 text-[#16B86A] shrink-0 mt-0.5" aria-hidden="true" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-[#E5484D] shrink-0 mt-0.5" aria-hidden="true" />
+                  )}
+                  <span>{testResult.message}</span>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 pt-1">
+                {canEdit && (
+                  <button
+                    type="submit"
+                    className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                  >
+                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Save &amp; Connect</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void handleTestConnection()}
@@ -253,82 +422,90 @@ export const SettingsView: React.FC = () => {
                       !draft.rfidLatestUrl.trim() &&
                       !draft.rfidHistoryUrl.trim())
                   }
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-[#252525] font-semibold hover:bg-[#F7F7F9] cursor-pointer disabled:opacity-50"
                 >
-                  <Server className="w-3.5 h-3.5" />
+                  <Server className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
                   <span>{testing ? 'Testing...' : 'Test Gateway Endpoints'}</span>
                 </button>
-                {(settings.apiHost.trim() || settings.rfidLatestUrl.trim()) && (
-                  <button
-                    type="button"
-                    onClick={() => void refreshAll()}
-                    disabled={isLoading}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium hover:bg-slate-50 cursor-pointer"
-                  >
-                    <RefreshCw
-                      className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`}
-                    />
-                    <span>Sync Now</span>
-                  </button>
-                )}
+                {(settings.apiHost.trim() || settings.rfidLatestUrl.trim()) &&
+                  !isDemoMode && (
+                    <button
+                      type="button"
+                      onClick={() => void refreshAll()}
+                      disabled={isLoading}
+                      className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-[#252525] font-medium hover:bg-[#F7F7F9] cursor-pointer"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span>Sync Now</span>
+                    </button>
+                  )}
               </div>
             </form>
           </div>
 
-          {/* Right Live Host Status Panel */}
+          {/* Right Live Host Status Panel (Solid operational status card) */}
           <div
-            className={`lg:w-80 shrink-0 border rounded-xl px-5 py-6 flex flex-col items-center justify-center text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] ${
+            className={`lg:w-80 shrink-0 border rounded-2xl px-5 py-6 flex flex-col items-center justify-center text-center ${
               isConnected
-                ? 'bg-[#F0FDF6] border-[#B6F0D0]'
+                ? 'bg-[#EAF9F1] border-[#BCEAD3]'
                 : isError
-                ? 'bg-red-50/70 border-red-200'
-                : 'bg-slate-50 border-slate-200'
+                ? 'bg-[#FDECEC] border-[#F8C4C6]'
+                : 'bg-[#F7F7F9] border-[#EBECEF]'
             }`}
           >
             <div
               className={`w-12 h-12 rounded-full flex items-center justify-center mb-3.5 text-white ${
                 isConnected
-                  ? 'bg-[#00A86B]'
+                  ? 'bg-[#16B86A]'
                   : isError
-                  ? 'bg-red-600'
-                  : 'bg-slate-400'
+                  ? 'bg-[#E5484D]'
+                  : isDemoMode
+                  ? 'bg-[#5141A8]'
+                  : 'bg-[#777777]'
               }`}
             >
               {isConnected ? (
                 <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+              ) : isDemoMode ? (
+                <FlaskConical className="w-6 h-6" aria-hidden="true" />
               ) : (
                 <AlertTriangle className="w-6 h-6" aria-hidden="true" />
               )}
             </div>
-            <div className="text-[15px] font-bold text-slate-900 tracking-tight">
-              {isConnected
+            <div className="text-[15px] font-bold text-[#252525] tracking-tight">
+              {isDemoMode
+                ? 'Demo / Local Mode'
+                : isConnected
                 ? 'Live Gateway Connected'
                 : isError
                 ? 'Connection Error'
                 : 'API Host Not Configured'}
             </div>
-            <p className="text-xs text-slate-600 mt-1.5 leading-relaxed break-all">
+            <p className="text-xs text-[#777777] mt-1.5 leading-relaxed break-all">
               {connectionStatus.message}
             </p>
             {isConnected && (
-              <div className="mt-3 w-full pt-3 border-t border-[#B6F0D0] grid grid-cols-2 gap-2 text-[11px] font-mono text-slate-700">
+              <div className="mt-3 w-full pt-3 border-t border-[#BCEAD3] grid grid-cols-2 gap-2 text-[11px] font-mono tabular-nums text-[#252525]">
                 <div>
-                  <div className="text-slate-500 font-sans">Latest Batch</div>
+                  <div className="text-[#777777] font-sans">Latest Batch</div>
                   <div className="font-bold">{latestBatchCount} tags</div>
                 </div>
                 <div>
-                  <div className="text-slate-500 font-sans">History</div>
+                  <div className="text-[#777777] font-sans">History</div>
                   <div className="font-bold">{historyBatchCount} batches</div>
                 </div>
               </div>
             )}
-            {readerSerial && (
-              <div className="mt-2.5 text-[11px] font-mono text-slate-600">
+            {readerSerial && !isDemoMode && (
+              <div className="mt-2.5 text-[11px] font-mono text-[#777777]">
                 Reader S/N: {readerSerial}
               </div>
             )}
-            {connectionStatus.latencyMs !== null && (
-              <div className="mt-1 text-[11px] font-mono text-slate-500">
+            {connectionStatus.latencyMs !== null && !isDemoMode && (
+              <div className="mt-1 text-[11px] font-mono tabular-nums text-[#777777]">
                 Latency: {connectionStatus.latencyMs} ms
               </div>
             )}
@@ -336,14 +513,14 @@ export const SettingsView: React.FC = () => {
         </div>
       </section>
 
-      {/* Secondary Tabbed Settings Card */}
-      <div className="bg-white border border-slate-200/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-6 pt-3 border-b border-slate-200 flex items-center gap-6 overflow-x-auto">
+      {/* 3. Verification Thresholds, Portal Session, & Detected Endpoints */}
+      <div className="surface-solid rounded-2xl overflow-hidden">
+        <div className="px-5 sm:px-6 pt-3 border-b border-[#EBECEF] flex items-center gap-5 overflow-x-auto">
           {(
             [
-              { id: 'api', label: 'Portal & Session' },
               { id: 'thresholds', label: 'Verification Thresholds' },
-              { id: 'endpoints', label: 'Gateway & API Endpoints' },
+              { id: 'portal', label: 'Portal & Session' },
+              { id: 'endpoints', label: 'Gateway Endpoints' },
             ] as const
           ).map((tab) => {
             const isActive = activeTab === tab.id;
@@ -352,10 +529,10 @@ export const SettingsView: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`pb-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[44px] pb-2.5 pt-1 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? 'border-blue-600 text-slate-900'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                    ? 'border-[#FF5A1F] text-[#252525]'
+                    : 'border-transparent text-[#777777] hover:text-[#252525]'
                 }`}
               >
                 {tab.label}
@@ -364,69 +541,28 @@ export const SettingsView: React.FC = () => {
           })}
         </div>
 
-        <div className="p-6">
-          {activeTab === 'api' && (
-            <form onSubmit={handleSave} className="max-w-2xl space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Dock Door Identifier
-                  </label>
-                  <input
-                    type="text"
-                    value={draft.dockDoorId}
-                    onChange={(e) =>
-                      setDraft({ ...draft, dockDoorId: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Reader ID
-                  </label>
-                  <input
-                    type="text"
-                    value={draft.readerId}
-                    onChange={(e) =>
-                      setDraft({ ...draft, readerId: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
-                    Session ID Filter (optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={draft.activeSessionId}
-                    onChange={(e) =>
-                      setDraft({ ...draft, activeSessionId: e.target.value })
-                    }
-                    placeholder="Blank = all sessions"
-                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 cursor-pointer"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>Save Changes</span>
-              </button>
-            </form>
-          )}
-
+        <div className="p-5 sm:p-6">
           {activeTab === 'thresholds' && (
-            <form onSubmit={handleSave} className="max-w-2xl space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <form
+              onSubmit={(e) => handleSave(e, 'Thresholds Saved')}
+              className="max-w-2xl space-y-4 text-xs"
+            >
+              <div className="flex items-center gap-2 text-[#252525] mb-1">
+                <Sliders className="w-4 h-4 text-[#FF5A1F]" aria-hidden="true" />
+                <span className="font-bold text-sm">
+                  Deterministic Reconciliation Thresholds
+                </span>
+              </div>
+              <fieldset disabled={!canEdit} className="grid grid-cols-1 sm:grid-cols-2 gap-4 disabled:opacity-75">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor="threshold-dedup"
+                    className="block font-semibold text-[#252525] mb-1.5"
+                  >
                     Deduplication Window (seconds)
                   </label>
                   <input
+                    id="threshold-dedup"
                     type="number"
                     min={0}
                     max={300}
@@ -437,14 +573,18 @@ export const SettingsView: React.FC = () => {
                         dedupWindowSeconds: Number(e.target.value),
                       })
                     }
-                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono tabular-nums text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor="threshold-weak-rssi"
+                    className="block font-semibold text-[#252525] mb-1.5"
+                  >
                     Weak RSSI Threshold (dBm)
                   </label>
                   <input
+                    id="threshold-weak-rssi"
                     type="number"
                     min={-95}
                     max={-40}
@@ -455,14 +595,18 @@ export const SettingsView: React.FC = () => {
                         weakRssiThresholdDbm: Number(e.target.value),
                       })
                     }
-                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono tabular-nums text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor="threshold-min-reads"
+                    className="block font-semibold text-[#252525] mb-1.5"
+                  >
                     Minimum Read Count
                   </label>
                   <input
+                    id="threshold-min-reads"
                     type="number"
                     min={1}
                     max={20}
@@ -473,14 +617,18 @@ export const SettingsView: React.FC = () => {
                         minReadCountThreshold: Number(e.target.value),
                       })
                     }
-                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono tabular-nums text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor="threshold-stationary"
+                    className="block font-semibold text-[#252525] mb-1.5"
+                  >
                     Stationary Stray Persistence (s)
                   </label>
                   <input
+                    id="threshold-stationary"
                     type="number"
                     min={3}
                     max={120}
@@ -491,26 +639,99 @@ export const SettingsView: React.FC = () => {
                         stationaryPersistenceSeconds: Number(e.target.value),
                       })
                     }
-                    className="w-full px-3.5 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono tabular-nums text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                   />
                 </div>
-              </div>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 cursor-pointer"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>Save Thresholds</span>
-              </button>
+              </fieldset>
+              {canEdit && (
+                <button
+                  type="submit"
+                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                >
+                  <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Save Thresholds</span>
+                </button>
+              )}
+            </form>
+          )}
+
+          {activeTab === 'portal' && (
+            <form
+              onSubmit={(e) => handleSave(e, 'Portal Context Saved')}
+              className="max-w-2xl space-y-4 text-xs"
+            >
+              <fieldset disabled={!canEdit} className="grid grid-cols-1 sm:grid-cols-2 gap-4 disabled:opacity-75">
+                <div>
+                  <label
+                    htmlFor="portal-dock-door"
+                    className="block font-semibold text-[#252525] mb-1.5"
+                  >
+                    Dock Door Identifier
+                  </label>
+                  <input
+                    id="portal-dock-door"
+                    type="text"
+                    value={draft.dockDoorId}
+                    onChange={(e) =>
+                      setDraft({ ...draft, dockDoorId: e.target.value })
+                    }
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="portal-reader-id"
+                    className="block font-semibold text-[#252525] mb-1.5"
+                  >
+                    Reader ID
+                  </label>
+                  <input
+                    id="portal-reader-id"
+                    type="text"
+                    value={draft.readerId}
+                    onChange={(e) =>
+                      setDraft({ ...draft, readerId: e.target.value })
+                    }
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="portal-session-filter"
+                    className="block font-semibold text-[#252525] mb-1.5"
+                  >
+                    Session ID Filter (optional)
+                  </label>
+                  <input
+                    id="portal-session-filter"
+                    type="text"
+                    value={draft.activeSessionId}
+                    onChange={(e) =>
+                      setDraft({ ...draft, activeSessionId: e.target.value })
+                    }
+                    placeholder="Blank = all sessions"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                  />
+                </div>
+              </fieldset>
+              {canEdit && (
+                <button
+                  type="submit"
+                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                >
+                  <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Save Portal Context</span>
+                </button>
+              )}
             </form>
           )}
 
           {activeTab === 'endpoints' && (
             <div className="space-y-3 text-xs">
-              <p className="text-slate-600">
+              <p className="text-[#777777]">
                 Active gateway telemetry endpoints and optional warehouse REST routes detected on the configured host:
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 font-mono">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono">
                 {[
                   {
                     route: 'GET /api/v1/gateway/uhfrfid/telemetry/latest',
@@ -545,22 +766,29 @@ export const SettingsView: React.FC = () => {
                 ].map((item) => (
                   <div
                     key={item.route}
-                    className="border border-slate-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-3"
+                    className="border border-[#EBECEF] bg-[#F7F7F9] rounded-xl px-3.5 py-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate">
+                      <div className="font-semibold text-[#252525] truncate">
                         {item.route}
                       </div>
-                      <div className="font-sans text-slate-500 mt-0.5">
+                      <div className="font-sans text-[#777777] mt-0.5">
                         {item.desc}
                       </div>
                     </div>
                     <span
-                      className={`font-sans font-semibold whitespace-nowrap ${
-                        item.active ? 'text-emerald-700' : 'text-slate-400'
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-sans text-[11px] font-semibold whitespace-nowrap ${
+                        item.active
+                          ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
+                          : 'bg-white border-[#EBECEF] text-[#777777]'
                       }`}
                     >
-                      {item.active ? 'Active' : 'Optional'}
+                      {item.active ? (
+                        <CheckCircle2 className="w-3 h-3 text-[#16B86A] shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Server className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{item.active ? 'Active' : 'Optional'}</span>
                     </span>
                   </div>
                 ))}

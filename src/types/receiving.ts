@@ -4,11 +4,88 @@ export type NavSection =
   | 'rfid'
   | 'sensors'
   | 'verification'
+  | 'ai-verification'
   | 'exceptions'
   | 'inspection'
   | 'wms'
   | 'reports'
+  | 'model-performance'
+  | 'monitoring'
+  | 'admin'
   | 'settings';
+
+export type VerificationSubTab = 'matrix' | 'sensors' | 'wms';
+export type ExceptionsSubTab = 'exceptions' | 'inspection';
+export type OperatingMode = 'live' | 'demo';
+
+export type UserRole = 'Operator' | 'Manager' | 'Admin';
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  displayName: string;
+  role: UserRole;
+  createdAt?: string;
+}
+
+export type SystemOperationalStatus = 'LIVE' | 'DEGRADED' | 'OFFLINE' | 'SIMULATED';
+
+export type ConfidenceCategory = 'High' | 'Medium' | 'Needs Check';
+
+export type AiConditionStatus =
+  | 'Pass'
+  | 'Attention Required'
+  | 'Damage / Exception Detected'
+  | 'Unclear Image';
+
+export type ClassProbabilityMap = Record<AiConditionStatus, number>;
+
+export interface AiVisualFinding {
+  category: string;
+  observation: string;
+  severity: 'Info' | 'Warning' | 'Critical';
+  supportingSignal: string;
+}
+
+export interface AiImageVerificationResult {
+  id: string;
+  fileName: string;
+  imagePreviewUrl: string;
+  asnNumber: string;
+  dockDoor: string;
+  model: string;
+  analyzedAt: string;
+  summary: string;
+  conditionStatus: AiConditionStatus;
+  rawConfidencePct: number;
+  calibratedConfidencePct: number;
+  overallConfidencePct: number;
+  confidenceCategory: ConfidenceCategory;
+  confidenceSource: 'Token Logprobs (Temperature-Calibrated)' | 'Structured Logit Calibration';
+  calibrationTemperature: number;
+  classProbabilities: ClassProbabilityMap;
+  abstained: boolean;
+  abstentionReason?: string;
+  visibleCartonEstimate: number;
+  palletWrapStatus: string;
+  visibleIdentifiers: string[];
+  supportingEvidence: string[];
+  decisionReasons: string[];
+  findings: AiVisualFinding[];
+  recommendedActions: string[];
+  telemetryMetrics?: {
+    avgLogprob?: number;
+    margin?: number;
+    entropy?: number;
+  };
+  operatorOverride?: {
+    decision: OperatorDecision;
+    reason: string;
+    operatorName: string;
+    overriddenAt: string;
+    finalOutcome: string;
+  };
+}
 
 export type AsnArrivalStatus =
   | 'Expected'
@@ -94,13 +171,23 @@ export type VerificationCategory =
   | 'Possible Stray Read (Stationary)'
   | 'Reverse Passage Hold';
 
+export type TransitSignalProfile =
+  | 'Inbound Aligned'
+  | 'Reverse Gate Hold'
+  | 'No Gate Match'
+  | 'Stationary Noise Profile';
+
 export interface EpcVerificationAnalysis {
   epc: string;
   asnNumber: string;
   expectedInAsn: boolean;
   status: VerificationStatus;
   category: VerificationCategory;
-  confidenceScore: number;
+  engineType: 'Deterministic Rule Engine';
+  rulesPassed: number;
+  rulesTotal: number;
+  ruleCheckSummary: string;
+  transitSignalProfile: TransitSignalProfile;
   readCount: number;
   uniqueAntennas: number[];
   avgRssiDbm: number | null;
@@ -110,11 +197,9 @@ export interface EpcVerificationAnalysis {
   lastSeen: string | null;
   withinPassageWindow: boolean;
   stationaryPersistenceDetected: boolean;
-  passageProbability: number;
   uncertaintyNote: string;
   explanationFactors: string[];
   recommendedAction: string;
-  modelLabel: string;
 }
 
 export type ExceptionType =
@@ -134,7 +219,7 @@ export interface ReceivingException {
   severity: 'High' | 'Medium' | 'Low';
   detectedAt: string;
   summary: string;
-  aiRecommendation: string;
+  ruleGuidance: string;
   resolved: boolean;
   resolutionNotes?: string;
 }
@@ -158,6 +243,7 @@ export interface OperatorInspectionRecord {
   asnNumber: string;
   epc: string;
   exceptionType: string;
+  originalRecommendation?: string;
   physicalResult: PhysicalInspectionOutcome;
   rescanResult: RescanOutcome;
   manualBarcode: string;
@@ -166,6 +252,40 @@ export interface OperatorInspectionRecord {
   operatorName: string;
   decision: OperatorDecision;
   inspectedAt: string;
+}
+
+export interface OperatorOverrideRecord {
+  id: string;
+  timestamp: string;
+  sourceType: 'AI Visual' | 'Deterministic Rule Engine';
+  targetRef: string;
+  operatorName: string;
+  originalRecommendation: string;
+  operatorDecision: OperatorDecision;
+  overrideReason: string;
+  finalOutcome: string;
+}
+
+export interface AlertRuleConfig {
+  rssiDriftThresholdDbm: number;
+  weakRssiMeanThresholdDbm: number;
+  aiAbstentionAlertEnabled: boolean;
+  lowConfidenceAlertPct: number;
+  overrideRateAlertPct: number;
+  apiDisconnectAlertEnabled: boolean;
+  reversePassageAlertEnabled: boolean;
+}
+
+export interface SystemAlert {
+  id: string;
+  severity: 'Critical' | 'Warning' | 'Info';
+  category: 'Connectivity' | 'Signal Drift' | 'AI Validation' | 'Override Rate' | 'Safety Gate';
+  title: string;
+  message: string;
+  metricValue?: string;
+  thresholdValue?: string;
+  triggeredAt: string;
+  acknowledged: boolean;
 }
 
 export interface WmsReceiptLine {
@@ -197,10 +317,11 @@ export interface AuditLogEntry {
   action: string;
   target: string;
   details: string;
-  category: 'ASN' | 'Inspection' | 'WMS' | 'Settings' | 'Telemetry';
+  category: 'ASN' | 'Inspection' | 'WMS' | 'Settings' | 'Telemetry' | 'Auth' | 'AI';
 }
 
 export interface VerificationSettings {
+  operatingMode: OperatingMode;
   apiHost: string;
   rfidLatestUrl: string;
   rfidHistoryUrl: string;
@@ -210,7 +331,6 @@ export interface VerificationSettings {
   weakRssiThresholdDbm: number;
   minReadCountThreshold: number;
   stationaryPersistenceSeconds: number;
-  autoAcceptConfidenceThreshold: number;
   activeSessionId: string;
   readerId: string;
   dockDoorId: string;

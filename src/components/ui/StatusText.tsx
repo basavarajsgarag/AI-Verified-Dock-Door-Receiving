@@ -2,13 +2,18 @@ import React from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  FlaskConical,
   HelpCircle,
   Link2Off,
   PlusCircle,
   RefreshCw,
   Settings,
 } from 'lucide-react';
-import { ApiConnectionStatus, VerificationStatus } from '../../types/receiving';
+import {
+  ApiConnectionStatus,
+  OperatingMode,
+  VerificationStatus,
+} from '../../types/receiving';
 
 export function formatUtcTime(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -34,31 +39,31 @@ export const VerificationStatusText: React.FC<{ status: VerificationStatus }> = 
 }) => {
   if (status === 'Received') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap">
-        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#BCEAD3] bg-[#EAF9F1] text-xs font-semibold text-[#0E834B] whitespace-nowrap">
+        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#16B86A]" aria-hidden="true" />
         <span>Received</span>
       </span>
     );
   }
   if (status === 'Not Observed') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 whitespace-nowrap">
-        <HelpCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#FBE2A8] bg-[#FEF7E6] text-xs font-semibold text-[#9A6B00] whitespace-nowrap">
+        <HelpCircle className="w-3.5 h-3.5 shrink-0 text-[#F2A900]" aria-hidden="true" />
         <span>Not Observed</span>
       </span>
     );
   }
   if (status === 'Extra') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 whitespace-nowrap">
-        <PlusCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#C5D9FA] bg-[#EDF3FD] text-xs font-semibold text-[#285BB5] whitespace-nowrap">
+        <PlusCircle className="w-3.5 h-3.5 shrink-0 text-[#3678E8]" aria-hidden="true" />
         <span>Extra</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 whitespace-nowrap">
-      <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#F8C4C6] bg-[#FDECEC] text-xs font-semibold text-[#B92D32] whitespace-nowrap">
+      <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[#E5484D]" aria-hidden="true" />
       <span>Verify Required</span>
     </span>
   );
@@ -66,55 +71,80 @@ export const VerificationStatusText: React.FC<{ status: VerificationStatus }> = 
 
 export const ApiConnectionBanner: React.FC<{
   status: ApiConnectionStatus;
+  operatingMode?: OperatingMode;
   onOpenSettings: () => void;
   onRetry: () => void;
   isLoading: boolean;
-}> = ({ status, onOpenSettings, onRetry, isLoading }) => {
+}> = ({ status, operatingMode = 'live', onOpenSettings, onRetry, isLoading }) => {
+  if (operatingMode === 'demo') {
+    return (
+      <div className="surface-solid border-[#DCD6FF] bg-[#F0EDFF]/55 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-[#777777]">
+        <div className="flex items-start sm:items-center gap-2.5">
+          <FlaskConical className="w-4 h-4 text-[#5141A8] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+          <div>
+            <span className="font-semibold text-[#252525]">Demo / Local Mode: </span>
+            <span>
+              Live hardware polling is paused. Local ASN manifests, inspections, and AI visual verification remain active, or switch back to Live Mode in Settings.
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl border border-[#DCD6FF] bg-white text-[#5141A8] font-semibold hover:bg-[#F0EDFF] cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+        >
+          <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Mode Settings</span>
+        </button>
+      </div>
+    );
+  }
+
   if (status.state === 'connected') return null;
 
   const isError = status.state === 'error';
 
   return (
     <div
-      className={`border rounded-xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs ${
+      className={`border rounded-2xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs shadow-[0_1px_3px_rgba(37,37,37,0.04)] ${
         isError
-          ? 'bg-red-50 border-red-200 text-red-950'
-          : 'bg-amber-50 border-amber-200 text-amber-950'
+          ? 'bg-[#FDECEC] border-[#F8C4C6] text-[#252525]'
+          : 'bg-[#FEF7E6] border-[#FBE2A8] text-[#252525]'
       }`}
     >
       <div className="flex items-start gap-2.5">
         <Link2Off
           className={`w-4 h-4 mt-0.5 shrink-0 ${
-            isError ? 'text-red-700' : 'text-amber-700'
+            isError ? 'text-[#E5484D]' : 'text-[#F2A900]'
           }`}
           aria-hidden="true"
         />
         <div>
-          <span className="font-semibold">
+          <span className={`font-semibold ${isError ? 'text-[#B92D32]' : 'text-[#9A6B00]'}`}>
             {isError ? 'Live API Connection Error: ' : 'Live API Host Required: '}
           </span>
-          <span>{status.message}</span>
+          <span className="text-[#252525]">{status.message}</span>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
         {isError && (
           <button
             type="button"
             onClick={onRetry}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-red-900 font-semibold hover:bg-red-100/60 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl bg-white border border-[#F8C4C6] text-[#B92D32] font-semibold hover:bg-white/80 cursor-pointer whitespace-nowrap"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>Retry</span>
           </button>
         )}
         <button
           type="button"
           onClick={onOpenSettings}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer whitespace-nowrap transition-colors"
         >
-          <Settings className="w-3.5 h-3.5" />
+          <Settings className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Configure API Host</span>
         </button>
       </div>

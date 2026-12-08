@@ -10,6 +10,17 @@ import {
 export const DEFAULT_GATEWAY_HOST = 'https://gateway.apertureventurestudio.com';
 export const DEFAULT_RFID_LATEST_PATH = '/api/v1/gateway/uhfrfid/telemetry/latest';
 export const DEFAULT_RFID_HISTORY_PATH = '/api/v1/gateway/uhfrfid/telemetry/history';
+export const DEFAULT_REQUEST_TIMEOUT_MS = 8000;
+
+export class LiveApiHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'LiveApiHttpError';
+    this.status = status;
+  }
+}
 
 export interface LiveTelemetryPayload {
   asns: AsnRecord[];
@@ -202,15 +213,67 @@ function normalizeDirectRfidEvents(payload: unknown): RfidReadEvent[] {
     });
 }
 
-async function fetchJsonStrict<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    ...init,
-    headers: {
-      Accept: 'application/json',
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(init?.headers || {}),
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit | undefined,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const externalSignal = init?.signal;
+  let timedOut = false;
+
+  const onExternalAbort = () => {
+    controller.abort(externalSignal?.reason);
+  };
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason);
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, Math.max(100, timeoutMs));
+
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (timedOut) {
+      throw new Error(`Request timed out after ${timeoutMs}ms`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
+
+async function fetchJsonStrict<T>(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
+): Promise<T> {
+  const response = await fetchWithTimeout(
+    url,
+    {
+      ...init,
+      headers: {
+        Accept: 'application/json',
+        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init?.headers || {}),
+      },
     },
-  });
+    timeoutMs
+  );
 
   if (!response.ok) {
     let detail = '';
@@ -220,7 +283,10 @@ async function fetchJsonStrict<T>(url: string, init?: RequestInit): Promise<T> {
     } catch {
       detail = '';
     }
-    throw new Error(`HTTP ${response.status} ${response.statusText}${detail}`);
+    throw new LiveApiHttpError(
+      response.status,
+      `HTTP ${response.status} ${response.statusText}${detail}`
+    );
   }
 
   if (response.status === 204) {
@@ -230,14 +296,19 @@ async function fetchJsonStrict<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 async function fetchOptionalJson<T>(
-  url: string
+  url: string,
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
 ): Promise<{ supported: boolean; data: T | null }> {
   if (!url) return { supported: false, data: null };
   try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
+    const response = await fetchWithTimeout(
+      url,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      },
+      timeoutMs
+    );
     if (response.status === 404 || response.status === 405 || response.status === 501) {
       return { supported: false, data: null };
     }
@@ -255,8 +326,14 @@ export class LiveApiClient {
   private readonly baseUrl: string;
   private readonly rfidLatestUrl: string;
   private readonly rfidHistoryUrl: string;
+  private readonly timeoutMs: number;
 
-  constructor(apiHost: string, rfidLatestUrl = '', rfidHistoryUrl = '') {
+  constructor(
+    apiHost: string,
+    rfidLatestUrl = '',
+    rfidHistoryUrl = '',
+    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
+  ) {
     this.baseUrl = normalizeBaseHost(apiHost);
     this.rfidLatestUrl = resolveEndpointUrl(
       this.baseUrl,
@@ -268,6 +345,7 @@ export class LiveApiClient {
       rfidHistoryUrl,
       DEFAULT_RFID_HISTORY_PATH
     );
+    this.timeoutMs = timeoutMs;
   }
 
   isConfigured(): boolean {
@@ -311,7 +389,8 @@ export class LiveApiClient {
     if (this.rfidLatestUrl) {
       const latestPayload = await fetchJsonStrict<GatewayLatestEnvelope | RfidReadEvent[]>(
         this.rfidLatestUrl,
-        { method: 'GET' }
+        { method: 'GET' },
+        this.timeoutMs
       );
       if (Array.isArray(latestPayload)) {
         latestTags = latestPayload.length;
@@ -327,7 +406,8 @@ export class LiveApiClient {
     if (this.rfidHistoryUrl) {
       const historyPayload = await fetchJsonStrict<GatewayHistoryEnvelope | RfidReadEvent[]>(
         this.rfidHistoryUrl,
-        { method: 'GET' }
+        { method: 'GET' },
+        this.timeoutMs
       );
       if (Array.isArray(historyPayload)) {
         historyBatches = historyPayload.length;
@@ -378,12 +458,20 @@ export class LiveApiClient {
 
     const [latestRes, historyRes] = await Promise.all([
       this.rfidLatestUrl
-        ? fetchJsonStrict<GatewayLatestEnvelope | RfidReadEvent[]>(this.rfidLatestUrl)
+        ? fetchJsonStrict<GatewayLatestEnvelope | RfidReadEvent[]>(
+            this.rfidLatestUrl,
+            undefined,
+            this.timeoutMs
+          )
             .then((data) => ({ ok: true as const, data }))
             .catch((err) => ({ ok: false as const, error: err }))
         : Promise.resolve({ ok: false as const, error: null }),
       this.rfidHistoryUrl
-        ? fetchJsonStrict<GatewayHistoryEnvelope | RfidReadEvent[]>(this.rfidHistoryUrl)
+        ? fetchJsonStrict<GatewayHistoryEnvelope | RfidReadEvent[]>(
+            this.rfidHistoryUrl,
+            undefined,
+            this.timeoutMs
+          )
             .then((data) => ({ ok: true as const, data }))
             .catch((err) => ({ ok: false as const, error: err }))
         : Promise.resolve({ ok: false as const, error: null }),
@@ -394,6 +482,16 @@ export class LiveApiClient {
       throw err instanceof Error
         ? err
         : new Error('Unable to fetch telemetry from configured UHF RFID endpoints.');
+    }
+
+    if (this.rfidLatestUrl && !latestRes.ok) {
+      const isLatestNotFound =
+        latestRes.error instanceof LiveApiHttpError && latestRes.error.status === 404;
+      if (!(isLatestNotFound && historyRes.ok)) {
+        throw latestRes.error instanceof Error
+          ? latestRes.error
+          : new Error('Primary UHF RFID /latest endpoint failed.');
+      }
     }
 
     if (latestRes.ok) {
@@ -458,39 +556,59 @@ export class LiveApiClient {
   }
 
   async createAsn(payload: Omit<AsnRecord, 'id'>): Promise<AsnRecord> {
-    return fetchJsonStrict<AsnRecord>(`${this.baseUrl}/asns`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    return fetchJsonStrict<AsnRecord>(
+      `${this.baseUrl}/asns`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      this.timeoutMs
+    );
   }
 
   async updateAsn(asn: AsnRecord): Promise<AsnRecord> {
-    return fetchJsonStrict<AsnRecord>(`${this.baseUrl}/asns/${encodeURIComponent(asn.id)}`, {
-      method: 'PUT',
-      body: JSON.stringify(asn),
-    });
+    return fetchJsonStrict<AsnRecord>(
+      `${this.baseUrl}/asns/${encodeURIComponent(asn.id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(asn),
+      },
+      this.timeoutMs
+    );
   }
 
   async deleteAsn(id: string): Promise<void> {
-    return fetchJsonStrict<void>(`${this.baseUrl}/asns/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
+    return fetchJsonStrict<void>(
+      `${this.baseUrl}/asns/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+      },
+      this.timeoutMs
+    );
   }
 
   async importAsns(records: Omit<AsnRecord, 'id'>[]): Promise<AsnRecord[]> {
-    return fetchJsonStrict<AsnRecord[]>(`${this.baseUrl}/asns/import`, {
-      method: 'POST',
-      body: JSON.stringify({ records }),
-    });
+    return fetchJsonStrict<AsnRecord[]>(
+      `${this.baseUrl}/asns/import`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ records }),
+      },
+      this.timeoutMs
+    );
   }
 
   async submitInspection(
     payload: Omit<OperatorInspectionRecord, 'id' | 'inspectedAt'>
   ): Promise<OperatorInspectionRecord> {
-    return fetchJsonStrict<OperatorInspectionRecord>(`${this.baseUrl}/inspections`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    return fetchJsonStrict<OperatorInspectionRecord>(
+      `${this.baseUrl}/inspections`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      this.timeoutMs
+    );
   }
 
   async dismissException(payload: {
@@ -498,10 +616,14 @@ export class LiveApiClient {
     epc: string;
     reason: string;
   }): Promise<void> {
-    return fetchJsonStrict<void>(`${this.baseUrl}/exceptions/dismiss`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    return fetchJsonStrict<void>(
+      `${this.baseUrl}/exceptions/dismiss`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      this.timeoutMs
+    );
   }
 
   async commitWmsReceipt(payload: {
@@ -511,10 +633,14 @@ export class LiveApiClient {
     palletDirection: string;
     lines: WmsReceipt['lines'];
   }): Promise<WmsReceipt> {
-    return fetchJsonStrict<WmsReceipt>(`${this.baseUrl}/wms/receipts`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    return fetchJsonStrict<WmsReceipt>(
+      `${this.baseUrl}/wms/receipts`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      this.timeoutMs
+    );
   }
 
   async fetchAll(): Promise<LiveTelemetryPayload> {
@@ -527,13 +653,26 @@ export class LiveApiClient {
       auditRes,
     ] = await Promise.all([
       this.fetchUhfRfidTelemetry(),
-      fetchOptionalJson<AsnRecord[]>(this.baseUrl ? `${this.baseUrl}/asns` : ''),
-      fetchOptionalJson<IrSensorEvent[]>(this.baseUrl ? `${this.baseUrl}/sensor-events` : ''),
-      fetchOptionalJson<OperatorInspectionRecord[]>(
-        this.baseUrl ? `${this.baseUrl}/inspections` : ''
+      fetchOptionalJson<AsnRecord[]>(
+        this.baseUrl ? `${this.baseUrl}/asns` : '',
+        this.timeoutMs
       ),
-      fetchOptionalJson<WmsReceipt[]>(this.baseUrl ? `${this.baseUrl}/wms/receipts` : ''),
-      fetchOptionalJson<AuditLogEntry[]>(this.baseUrl ? `${this.baseUrl}/audit-logs` : ''),
+      fetchOptionalJson<IrSensorEvent[]>(
+        this.baseUrl ? `${this.baseUrl}/sensor-events` : '',
+        this.timeoutMs
+      ),
+      fetchOptionalJson<OperatorInspectionRecord[]>(
+        this.baseUrl ? `${this.baseUrl}/inspections` : '',
+        this.timeoutMs
+      ),
+      fetchOptionalJson<WmsReceipt[]>(
+        this.baseUrl ? `${this.baseUrl}/wms/receipts` : '',
+        this.timeoutMs
+      ),
+      fetchOptionalJson<AuditLogEntry[]>(
+        this.baseUrl ? `${this.baseUrl}/audit-logs` : '',
+        this.timeoutMs
+      ),
     ]);
 
     return {

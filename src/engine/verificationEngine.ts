@@ -1,13 +1,195 @@
 import {
+  ApiConnectionStatus,
   AsnRecord,
   EpcVerificationAnalysis,
   IrSensorEvent,
+  OperatingMode,
   PalletDirection,
   PalletPassageStatus,
   ReceivingException,
   RfidReadEvent,
+  SystemOperationalStatus,
   VerificationSettings,
 } from '../types/receiving';
+
+export interface VerificationConnectivityContext {
+  connectionStatus?: ApiConnectionStatus;
+  operatingMode?: OperatingMode;
+  sensorsSupported?: boolean;
+  hasSignalDrift?: boolean;
+}
+
+export interface SystemHealthState {
+  stackLight: 'Green' | 'Amber' | 'Red';
+  operationalStatus: SystemOperationalStatus;
+  statusLabel: string;
+  summary: string;
+  isApiConnected: boolean;
+}
+
+export function evaluateStackLightState(params: {
+  connectionStatus?: ApiConnectionStatus;
+  operatingMode?: OperatingMode;
+  passageDirection: PalletDirection;
+  hasActiveAsn: boolean;
+  asnNumber?: string;
+  expectedCartonCount?: number;
+  analysesCount: number;
+  receivedCount: number;
+  verifyCount: number;
+  extraCount: number;
+  hasHighRisk: boolean;
+  hasVerify: boolean;
+  unresolvedHoldCount?: number;
+  rfidEventsCount?: number;
+  sensorsSupported?: boolean;
+  hasSignalDrift?: boolean;
+}): SystemHealthState {
+  const {
+    connectionStatus,
+    operatingMode = 'live',
+    passageDirection,
+    hasActiveAsn,
+    asnNumber,
+    expectedCartonCount = 0,
+    analysesCount,
+    receivedCount,
+    verifyCount,
+    extraCount,
+    hasHighRisk,
+    hasVerify,
+    unresolvedHoldCount,
+    rfidEventsCount = 0,
+    sensorsSupported,
+    hasSignalDrift = false,
+  } = params;
+
+  const isReverse = passageDirection === 'Outbound / Reverse';
+
+  if (operatingMode === 'demo') {
+    if (isReverse) {
+      return {
+        stackLight: 'Red',
+        operationalStatus: 'SIMULATED',
+        statusLabel: 'Simulated · Reverse Hold',
+        summary:
+          'Reverse pallet passage detected (IR-2 before IR-1) while in Simulated Mode.',
+        isApiConnected: false,
+      };
+    }
+    return {
+      stackLight: 'Amber',
+      operationalStatus: 'SIMULATED',
+      statusLabel: 'Simulated Mode',
+      summary:
+        'Live hardware gateway polling is paused. Switch to Live Mode in Settings to connect to live telemetry.',
+      isApiConnected: false,
+    };
+  }
+
+  if (connectionStatus && connectionStatus.state === 'error') {
+    return {
+      stackLight: 'Red',
+      operationalStatus: 'OFFLINE',
+      statusLabel: 'API Offline / Fault',
+      summary: `${connectionStatus.message} Live telemetry and automated receiving are offline until API connectivity recovers.`,
+      isApiConnected: false,
+    };
+  }
+
+  if (
+    connectionStatus &&
+    (connectionStatus.state === 'unconfigured' ||
+      connectionStatus.state === 'connecting')
+  ) {
+    return {
+      stackLight: 'Amber',
+      operationalStatus:
+        connectionStatus.state === 'connecting' ? 'DEGRADED' : 'OFFLINE',
+      statusLabel:
+        connectionStatus.state === 'connecting'
+          ? 'Connecting to Live API'
+          : 'API Host Not Configured',
+      summary: connectionStatus.message,
+      isApiConnected: false,
+    };
+  }
+
+  if (isReverse) {
+    return {
+      stackLight: 'Red',
+      operationalStatus: 'DEGRADED',
+      statusLabel: 'Reverse Passage Hold',
+      summary: hasActiveAsn
+        ? `Reverse pallet passage detected on ${asnNumber || 'active ASN'}. Inbound receipt held for operator verification.`
+        : 'Reverse pallet passage detected (IR-2 before IR-1). Verify dock door clearance.',
+      isApiConnected: true,
+    };
+  }
+
+  if (!hasActiveAsn) {
+    if (hasSignalDrift) {
+      return {
+        stackLight: 'Amber',
+        operationalStatus: 'DEGRADED',
+        statusLabel: 'Signal Drift Detected',
+        summary:
+          'Connected to live gateway, but UHF RFID RSSI drift exceeds configured thresholds. Inspect portal antennas.',
+        isApiConnected: true,
+      };
+    }
+
+    return {
+      stackLight: 'Green',
+      operationalStatus: sensorsSupported === false ? 'DEGRADED' : 'LIVE',
+      statusLabel:
+        sensorsSupported === false
+          ? 'Live RFID Online (IR Optional)'
+          : 'Live Gateway Online',
+      summary:
+        rfidEventsCount > 0
+          ? `Receiving live UHF telemetry (${rfidEventsCount} reads). Create or select an ASN to reconcile cartons.`
+          : 'Portal online and listening for live UHF RFID telemetry.',
+      isApiConnected: true,
+    };
+  }
+
+  const effectiveHoldCount =
+    unresolvedHoldCount !== undefined
+      ? unresolvedHoldCount
+      : hasHighRisk || hasVerify
+      ? 1
+      : 0;
+
+  if (hasHighRisk || hasVerify || analysesCount === 0 || effectiveHoldCount > 0) {
+    return {
+      stackLight: 'Amber',
+      operationalStatus: sensorsSupported === false ? 'DEGRADED' : 'LIVE',
+      statusLabel: 'Verification Hold',
+      summary: `${receivedCount}/${expectedCartonCount} received · ${verifyCount} require verification · ${extraCount} extra detected.`,
+      isApiConnected: true,
+    };
+  }
+
+  if (hasSignalDrift) {
+    return {
+      stackLight: 'Amber',
+      operationalStatus: 'DEGRADED',
+      statusLabel: 'Signal Drift Hold',
+      summary:
+        'Cartons observed, but UHF RSSI drift alert is active. Verify antenna health before final WMS commit.',
+      isApiConnected: true,
+    };
+  }
+
+  return {
+    stackLight: 'Green',
+    operationalStatus: sensorsSupported === false ? 'DEGRADED' : 'LIVE',
+    statusLabel: 'All Systems Verified',
+    summary: `All ${receivedCount}/${expectedCartonCount} expected cartons verified inbound by deterministic rules. Ready for WMS receiving commit.`,
+    isApiConnected: true,
+  };
+}
 
 export interface PassageInference {
   direction: PalletDirection;
@@ -28,7 +210,8 @@ export function inferPalletPassage(irEvents: IrSensorEvent[]): PassageInference 
       windowEndMs: null,
       ir1FirstMs: null,
       ir2FirstMs: null,
-      sequenceSummary: 'No IR break-beam interruptions recorded in the current session.',
+      sequenceSummary:
+        'No IR break-beam interruptions recorded in the current session.',
     };
   }
 
@@ -38,8 +221,12 @@ export function inferPalletPassage(irEvents: IrSensorEvent[]): PassageInference 
   const latestSeqId = sorted[sorted.length - 1].transitSequenceId;
   const seqEvents = sorted.filter((e) => e.transitSequenceId === latestSeqId);
 
-  const ir1Int = seqEvents.find((e) => e.sensorId === 'IR-1' && e.state === 'Interrupted');
-  const ir2Int = seqEvents.find((e) => e.sensorId === 'IR-2' && e.state === 'Interrupted');
+  const ir1Int = seqEvents.find(
+    (e) => e.sensorId === 'IR-1' && e.state === 'Interrupted'
+  );
+  const ir2Int = seqEvents.find(
+    (e) => e.sensorId === 'IR-2' && e.state === 'Interrupted'
+  );
   const ir1Cleared = [...seqEvents]
     .reverse()
     .find((e) => e.sensorId === 'IR-1' && e.state === 'Cleared');
@@ -149,28 +336,41 @@ export function runAiVerificationEngine(
   asn: AsnRecord | undefined,
   rfidEvents: RfidReadEvent[],
   irEvents: IrSensorEvent[],
-  settings: VerificationSettings
+  settings: VerificationSettings,
+  connectivity?: VerificationConnectivityContext
 ): {
   passage: PassageInference;
   analyses: EpcVerificationAnalysis[];
   exceptions: ReceivingException[];
   stackLight: 'Green' | 'Amber' | 'Red';
+  operationalStatus: SystemOperationalStatus;
   overallSummary: string;
 } {
   const passage = inferPalletPassage(irEvents);
 
   if (!asn) {
-    const isReverse = passage.direction === 'Outbound / Reverse';
+    const health = evaluateStackLightState({
+      connectionStatus: connectivity?.connectionStatus,
+      operatingMode: connectivity?.operatingMode ?? settings.operatingMode,
+      passageDirection: passage.direction,
+      hasActiveAsn: false,
+      analysesCount: 0,
+      receivedCount: 0,
+      verifyCount: 0,
+      extraCount: 0,
+      hasHighRisk: false,
+      hasVerify: false,
+      rfidEventsCount: rfidEvents.length,
+      sensorsSupported: connectivity?.sensorsSupported,
+      hasSignalDrift: connectivity?.hasSignalDrift,
+    });
     return {
       passage,
       analyses: [],
       exceptions: [],
-      stackLight: isReverse ? 'Red' : 'Green',
-      overallSummary: isReverse
-        ? 'Reverse pallet passage detected (IR-2 before IR-1). Verify dock door clearance.'
-        : rfidEvents.length > 0
-        ? `Receiving live UHF telemetry (${rfidEvents.length} reads). Create or select an ASN to reconcile cartons.`
-        : 'Portal online and listening for live UHF RFID telemetry.',
+      stackLight: health.stackLight,
+      operationalStatus: health.operationalStatus,
+      overallSummary: health.summary,
     };
   }
 
@@ -254,7 +454,11 @@ export function runAiVerificationEngine(
         expectedInAsn,
         status: 'Verify Required',
         category: 'Reverse Passage Hold',
-        confidenceScore: 91,
+        engineType: 'Deterministic Rule Engine',
+        rulesPassed: 1,
+        rulesTotal: 4,
+        ruleCheckSummary: '1/4 Rules Passed (Reverse IR Gate Block)',
+        transitSignalProfile: 'Reverse Gate Hold',
         readCount: totalReadCount,
         uniqueAntennas,
         avgRssiDbm: avgRssi,
@@ -264,13 +468,11 @@ export function runAiVerificationEngine(
         lastSeen,
         withinPassageWindow,
         stationaryPersistenceDetected,
-        passageProbability: 12,
         uncertaintyNote:
           'Pallet direction is Outbound/Reverse. Inbound receipt cannot be confirmed without physical dock check.',
         explanationFactors: factors,
         recommendedAction:
           'Hold receipt and instruct operator to verify pallet direction and re-pass inbound if intended for receiving.',
-        modelLabel: 'Dock-Door Verification Engine',
       });
 
       exceptions.push({
@@ -282,7 +484,7 @@ export function runAiVerificationEngine(
         severity: 'High',
         detectedAt: lastSeen || new Date().toISOString(),
         summary: `Reverse IR passage detected while ${epc} was read at portal.`,
-        aiRecommendation:
+        ruleGuidance:
           'Block WMS commit; verify whether pallet was pulled back out of dock door.',
         resolved: false,
       });
@@ -310,7 +512,11 @@ export function runAiVerificationEngine(
         expectedInAsn: true,
         status: 'Not Observed',
         category: 'Unread vs. Missing Uncertain',
-        confidenceScore: 42,
+        engineType: 'Deterministic Rule Engine',
+        rulesPassed: 0,
+        rulesTotal: 4,
+        ruleCheckSummary: '0/4 Rules Passed (Zero Portal Reads)',
+        transitSignalProfile: 'No Gate Match',
         readCount: 0,
         uniqueAntennas: [],
         avgRssiDbm: null,
@@ -320,13 +526,11 @@ export function runAiVerificationEngine(
         lastSeen: null,
         withinPassageWindow: false,
         stationaryPersistenceDetected: false,
-        passageProbability: 48,
         uncertaintyNote:
           'Absent RFID reads do NOT prove physical absence. Tag occlusion, orientation, or metal/liquid shielding may prevent portal capture.',
         explanationFactors: factors,
         recommendedAction:
           'Perform targeted handheld UHF/barcode rescan on pallet before logging a supplier short-shipment.',
-        modelLabel: 'Dock-Door Verification Engine',
       });
 
       exceptions.push({
@@ -338,7 +542,7 @@ export function runAiVerificationEngine(
         severity: 'High',
         detectedAt: new Date().toISOString(),
         summary: `${epc} expected on ${asn.asnNumber} produced 0 portal reads (Unread vs. Missing uncertain).`,
-        aiRecommendation:
+        ruleGuidance:
           'Do not auto-mark missing. Dispatch operator for handheld rescan or visual carton check.',
         resolved: false,
       });
@@ -363,7 +567,11 @@ export function runAiVerificationEngine(
           expectedInAsn: false,
           status: 'Verify Required',
           category: 'Possible Stray Read (Stationary)',
-          confidenceScore: 86,
+          engineType: 'Deterministic Rule Engine',
+          rulesPassed: 1,
+          rulesTotal: 4,
+          ruleCheckSummary: '1/4 Rules Passed (Stationary Stray Pattern)',
+          transitSignalProfile: 'Stationary Noise Profile',
           readCount: totalReadCount,
           uniqueAntennas,
           avgRssiDbm: avgRssi,
@@ -373,13 +581,11 @@ export function runAiVerificationEngine(
           lastSeen,
           withinPassageWindow,
           stationaryPersistenceDetected: true,
-          passageProbability: 14,
           uncertaintyNote:
-            'Low probability of portal transit; signal geometry matches a stationary carton near the dock read field.',
+            'Signal geometry matches a stationary carton near the dock read field outside the transit window.',
           explanationFactors: factors,
           recommendedAction:
             'Ignore as stray read after confirming adjacent staging area is clear of inbound pallet.',
-          modelLabel: 'Dock-Door Verification Engine',
         });
 
         exceptions.push({
@@ -391,7 +597,7 @@ export function runAiVerificationEngine(
           severity: 'Low',
           detectedAt: lastSeen || new Date().toISOString(),
           summary: `Unlisted ${epc} read weakly (${avgRssi} dBm) on ANT-${uniqueAntennas.join(',')} outside IR passage window.`,
-          aiRecommendation:
+          ruleGuidance:
             'Likely stationary adjacent tag. Operator can dismiss as stray read.',
           resolved: false,
         });
@@ -414,7 +620,11 @@ export function runAiVerificationEngine(
           expectedInAsn: false,
           status: 'Extra',
           category: 'Unexpected Extra Carton',
-          confidenceScore: 93,
+          engineType: 'Deterministic Rule Engine',
+          rulesPassed: 2,
+          rulesTotal: 4,
+          ruleCheckSummary: 'Unlisted EPC Matched Transit Signature',
+          transitSignalProfile: withinPassageWindow ? 'Inbound Aligned' : 'No Gate Match',
           readCount: totalReadCount,
           uniqueAntennas,
           avgRssiDbm: avgRssi,
@@ -424,13 +634,11 @@ export function runAiVerificationEngine(
           lastSeen,
           withinPassageWindow,
           stationaryPersistenceDetected: false,
-          passageProbability: 94,
           uncertaintyNote:
-            'High confidence that this unlisted carton physically transited the portal on the inbound pallet.',
+            'Unlisted carton transited portal read field on the inbound pallet.',
           explanationFactors: factors,
           recommendedAction:
             'Quarantine carton or verify packing slip for supplier overage / mislabeled SKU.',
-          modelLabel: 'Dock-Door Verification Engine',
         });
 
         exceptions.push({
@@ -442,7 +650,7 @@ export function runAiVerificationEngine(
           severity: 'High',
           detectedAt: lastSeen || new Date().toISOString(),
           summary: `Unlisted carton ${epc} transited portal with ${totalReadCount} reads across ${uniqueAntennas.length} antennas.`,
-          aiRecommendation:
+          ruleGuidance:
             'Hold for operator inspection: verify against physical packing slip or quarantine overage.',
           resolved: false,
         });
@@ -471,13 +679,20 @@ export function runAiVerificationEngine(
         factors.push(`Observed on only 1 antenna (ANT-${uniqueAntennas.join(', ')}).`);
       }
 
+      const rulesPassed =
+        1 + (!isWeak ? 1 : 0) + (!isLowCount ? 1 : 0) + (passage.direction === 'Inbound' ? 1 : 0);
+
       analyses.push({
         epc,
         asnNumber: asn.asnNumber,
         expectedInAsn: true,
         status: 'Verify Required',
         category: 'Weak / Intermittent Signal',
-        confidenceScore: 62,
+        engineType: 'Deterministic Rule Engine',
+        rulesPassed,
+        rulesTotal: 4,
+        ruleCheckSummary: `${rulesPassed}/4 Threshold Rules Passed`,
+        transitSignalProfile: withinPassageWindow ? 'Inbound Aligned' : 'No Gate Match',
         readCount: totalReadCount,
         uniqueAntennas,
         avgRssiDbm: avgRssi,
@@ -487,13 +702,11 @@ export function runAiVerificationEngine(
         lastSeen,
         withinPassageWindow,
         stationaryPersistenceDetected,
-        passageProbability: 66,
         uncertaintyNote:
           'Weak or intermittent signal could indicate partial RF occlusion or distant coupling from adjacent staging.',
         explanationFactors: factors,
         recommendedAction:
           'Verify carton presence with handheld scan before final receipt approval.',
-        modelLabel: 'Dock-Door Verification Engine',
       });
 
       exceptions.push({
@@ -505,7 +718,7 @@ export function runAiVerificationEngine(
         severity: 'Medium',
         detectedAt: lastSeen || new Date().toISOString(),
         summary: `${epc} had weak/intermittent reads (${totalReadCount} reads, avg ${avgRssi} dBm).`,
-        aiRecommendation: 'Confirm physical carton via barcode or handheld UHF check.',
+        ruleGuidance: 'Confirm physical carton via barcode or handheld UHF check.',
         resolved: false,
       });
       continue;
@@ -520,7 +733,7 @@ export function runAiVerificationEngine(
     if (passage.direction === 'Inbound' && withinPassageWindow) {
       factors.push('Observations align with IR-1 to IR-2 inbound break-beam passage window.');
     } else if (passage.direction === 'Idle') {
-      factors.push('Note: No IR gate event recorded yet; verification relies on RF reads only.');
+      factors.push('Note: No IR gate event recorded yet; verification awaits optical gate confirmation.');
     }
     if (hasDuplicateBurst) {
       factors.push(
@@ -528,10 +741,7 @@ export function runAiVerificationEngine(
       );
     }
 
-    const confidence =
-      passage.direction === 'Inbound' && withinPassageWindow
-        ? Math.min(99, 86 + uniqueAntennas.length * 3)
-        : 76;
+    const rulesPassed = passage.direction === 'Inbound' ? 4 : 3;
 
     analyses.push({
       epc,
@@ -539,7 +749,15 @@ export function runAiVerificationEngine(
       expectedInAsn: true,
       status: passage.direction === 'Idle' ? 'Verify Required' : 'Received',
       category: 'Confirmed Receipt',
-      confidenceScore: confidence,
+      engineType: 'Deterministic Rule Engine',
+      rulesPassed,
+      rulesTotal: 4,
+      ruleCheckSummary:
+        passage.direction === 'Inbound'
+          ? '4/4 Threshold & IR Gate Rules Passed'
+          : '3/4 Rules Passed (Awaiting IR Gate)',
+      transitSignalProfile:
+        passage.direction === 'Inbound' ? 'Inbound Aligned' : 'No Gate Match',
       readCount: totalReadCount,
       uniqueAntennas,
       avgRssiDbm: avgRssi,
@@ -549,7 +767,6 @@ export function runAiVerificationEngine(
       lastSeen,
       withinPassageWindow,
       stationaryPersistenceDetected: false,
-      passageProbability: passage.direction === 'Inbound' ? 97 : 74,
       uncertaintyNote:
         passage.direction === 'Inbound'
           ? 'Multi-antenna RF capture aligns with optical inbound transit.'
@@ -559,7 +776,6 @@ export function runAiVerificationEngine(
         passage.direction === 'Inbound'
           ? 'Eligible for WMS receiving preview.'
           : 'Confirm IR gate passage before committing receipt.',
-      modelLabel: 'Dock-Door Verification Engine',
     });
 
     if (hasDuplicateBurst) {
@@ -572,7 +788,7 @@ export function runAiVerificationEngine(
         severity: 'Low',
         detectedAt: lastSeen || new Date().toISOString(),
         summary: `${epc} generated ${reads.length} burst events; deduplicated within ${settings.dedupWindowSeconds}s session window.`,
-        aiRecommendation: 'Handled automatically by session deduplication window.',
+        ruleGuidance: 'Handled automatically by session deduplication window.',
         resolved: true,
       });
     }
@@ -586,31 +802,36 @@ export function runAiVerificationEngine(
   );
   const hasVerify = analyses.some((a) => a.status === 'Verify Required');
 
-  let stackLight: 'Green' | 'Amber' | 'Red' = 'Green';
-  if (passage.direction === 'Outbound / Reverse') {
-    stackLight = 'Red';
-  } else if (hasHighRisk || hasVerify || analyses.length === 0) {
-    stackLight = 'Amber';
-  }
-
   const receivedCount = analyses.filter((a) => a.status === 'Received').length;
   const verifyCount = analyses.filter(
     (a) => a.status === 'Verify Required' || a.status === 'Not Observed'
   ).length;
   const extraCount = analyses.filter((a) => a.status === 'Extra').length;
 
-  const overallSummary =
-    stackLight === 'Green'
-      ? `All ${receivedCount}/${asn.expectedCartonCount} expected cartons verified inbound. Ready for WMS receiving commit.`
-      : stackLight === 'Red'
-      ? `Reverse pallet passage detected on ${asn.asnNumber}. Inbound receipt held for operator verification.`
-      : `${receivedCount}/${asn.expectedCartonCount} received · ${verifyCount} require verification · ${extraCount} extra detected.`;
+  const health = evaluateStackLightState({
+    connectionStatus: connectivity?.connectionStatus,
+    operatingMode: connectivity?.operatingMode ?? settings.operatingMode,
+    passageDirection: passage.direction,
+    hasActiveAsn: true,
+    asnNumber: asn.asnNumber,
+    expectedCartonCount: asn.expectedCartonCount,
+    analysesCount: analyses.length,
+    receivedCount,
+    verifyCount,
+    extraCount,
+    hasHighRisk,
+    hasVerify,
+    rfidEventsCount: rfidEvents.length,
+    sensorsSupported: connectivity?.sensorsSupported,
+    hasSignalDrift: connectivity?.hasSignalDrift,
+  });
 
   return {
     passage,
     analyses,
     exceptions,
-    stackLight,
-    overallSummary,
+    stackLight: health.stackLight,
+    operationalStatus: health.operationalStatus,
+    overallSummary: health.summary,
   };
 }

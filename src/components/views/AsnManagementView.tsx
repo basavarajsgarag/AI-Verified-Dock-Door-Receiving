@@ -1,5 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardList,
   Download,
   Edit3,
   Plus,
@@ -8,6 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { useReceiving } from '../../context/ReceivingContext';
 import {
   AsnArrivalStatus,
@@ -15,6 +20,7 @@ import {
   ExpectedCarton,
   PackagingClass,
 } from '../../types/receiving';
+import { ModuleOnboardingCard } from '../ui/CommonPrimitives';
 import {
   ApiConnectionBanner,
   downloadTextFile,
@@ -37,6 +43,8 @@ const ARRIVAL_STATUSES: AsnArrivalStatus[] = [
 ];
 
 export const AsnManagementView: React.FC = () => {
+  const { user, canPerform } = useAuth();
+  const canManageAsn = canPerform('manage_asn');
   const {
     asns,
     activeAsnNumber,
@@ -46,9 +54,12 @@ export const AsnManagementView: React.FC = () => {
     deleteAsn,
     importAsns,
     setActiveNav,
+    settings,
     connectionStatus,
     isLoading,
     refreshAll,
+    visitedModules,
+    markModuleVisited,
   } = useReceiving();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -65,7 +76,8 @@ export const AsnManagementView: React.FC = () => {
   const [dockDoor, setDockDoor] = useState('Dock Door 04');
   const [arrivalStatus, setArrivalStatus] = useState<AsnArrivalStatus>('Expected');
   const [epcsText, setEpcsText] = useState('');
-  const [packagingClass, setPackagingClass] = useState<PackagingClass>('Standard Corrugated');
+  const [packagingClass, setPackagingClass] =
+    useState<PackagingClass>('Standard Corrugated');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -82,6 +94,11 @@ export const AsnManagementView: React.FC = () => {
       );
     });
   }, [asns, searchQuery, statusFilter]);
+
+  const selectedAsn =
+    filteredAsns.find((a) => a.asnNumber === activeAsnNumber) ||
+    asns.find((a) => a.asnNumber === activeAsnNumber) ||
+    filteredAsns[0];
 
   const openCreateModal = () => {
     setEditingAsn(null);
@@ -281,10 +298,36 @@ export const AsnManagementView: React.FC = () => {
     reader.readAsText(file);
   };
 
+  const renderStatusPill = (status: AsnArrivalStatus) => {
+    if (status === 'Verified' || status === 'Committed') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#BCEAD3] bg-[#EAF9F1] text-[#0E834B] text-xs font-semibold whitespace-nowrap">
+          <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+          <span>{status}</span>
+        </span>
+      );
+    }
+    if (status === 'Verification Required') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#FBE2A8] bg-[#FEF7E6] text-[#9A6B00] text-xs font-semibold whitespace-nowrap">
+          <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+          <span>{status}</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#DCD6FF] bg-[#F0EDFF] text-[#5141A8] text-xs font-semibold whitespace-nowrap">
+        <Activity className="w-3 h-3 shrink-0" aria-hidden="true" />
+        <span>{status}</span>
+      </span>
+    );
+  };
+
   return (
     <div className="space-y-5">
       <ApiConnectionBanner
         status={connectionStatus}
+        operatingMode={settings.operatingMode}
         onOpenSettings={() => setActiveNav('settings')}
         onRetry={() => void refreshAll()}
         isLoading={isLoading}
@@ -292,9 +335,11 @@ export const AsnManagementView: React.FC = () => {
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">ASN Management</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Create, edit, search, and upload inbound shipment records via the live API host.
+          <h2 className="text-xl font-bold text-[#252525]">ASN Management</h2>
+          <p className="text-xs text-[#777777] mt-0.5">
+            {canManageAsn
+              ? 'Create, edit, search, and import expected inbound shipment manifests and EPC lists.'
+              : `Read-only manifest access (${user?.role}). Select an ASN and open Verification Matrix to reconcile cartons.`}
           </p>
         </div>
 
@@ -302,198 +347,412 @@ export const AsnManagementView: React.FC = () => {
           <button
             type="button"
             onClick={handleDownloadTemplate}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-medium bg-white border border-[#EBECEF] text-[#252525] hover:bg-[#F7F7F9] whitespace-nowrap cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <Download className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
             <span>CSV Template</span>
           </button>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".csv,.json"
-            onChange={handleFileUpload}
-            className="hidden"
-            id="asn-file-upload"
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Upload CSV / JSON</span>
-          </button>
+          {canManageAsn ? (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,.json"
+                onChange={handleFileUpload}
+                className="hidden"
+                id="asn-file-upload"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-medium bg-white border border-[#EBECEF] text-[#252525] hover:bg-[#F7F7F9] whitespace-nowrap cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
+                <span>Upload CSV / JSON</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 whitespace-nowrap cursor-pointer shadow-xs"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>New ASN</span>
-          </button>
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full text-xs font-semibold bg-[#FF5A1F] text-white hover:bg-[#E54B12] whitespace-nowrap cursor-pointer shadow-xs transition-colors"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>New ASN</span>
+              </button>
+            </>
+          ) : (
+            <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#F7F7F9] border border-[#EBECEF] text-xs font-medium text-[#777777]">
+              Read-Only Manifests
+            </span>
+          )}
         </div>
       </div>
 
+      {(!visitedModules.includes('asn') || asns.length === 0) && (
+        <ModuleOnboardingCard
+          title="ASN Manifest Management"
+          description="Inbound Advance Shipping Notices define expected EPCs for deterministic dock-door reconciliation."
+          isEmptyState={asns.length === 0}
+          steps={[
+            'Create an ASN manually or upload a CSV/JSON manifest with expected EPC identifiers.',
+            'Select any ASN to set it as the active dock-door shipment and inspect expected cartons.',
+            'Select Verify to open the rule-based Verification Matrix against live UHF reads.',
+          ]}
+          actionLabel={asns.length === 0 && canManageAsn ? 'Create First ASN' : undefined}
+          onAction={asns.length === 0 && canManageAsn ? openCreateModal : undefined}
+          onDismiss={
+            visitedModules.includes('asn') ? undefined : () => markModuleVisited('asn')
+          }
+        />
+      )}
+
       {uploadError && (
-        <div className="px-4 py-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+        <div
+          role="alert"
+          className="px-4 py-3 rounded-xl bg-[#FDECEC] border border-[#F8C4C6] text-xs text-[#B92D32]"
+        >
           {uploadError}
         </div>
       )}
 
-      <div className="bg-white border border-slate-200/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search
-              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search ASN number, supplier, BOL reference, or EPC..."
-              className="w-full pl-10 pr-3 py-2 text-xs bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
-            />
-          </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="border border-slate-200 rounded-lg px-3.5 py-2 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600"
-          >
-            <option value="ALL">All Status</option>
-            {ARRIVAL_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {filteredAsns.length === 0 ? (
-          <div className="p-12 text-center text-xs text-slate-500">
-            <div className="font-semibold text-slate-800 text-sm">
-              {connectionStatus.state === 'connected'
-                ? 'No ASN records found'
-                : 'Live API host not connected'}
+      {/* Responsive List + Detail Inspector */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="xl:col-span-8 surface-solid rounded-2xl overflow-hidden">
+          <div className="p-4 border-b border-[#EBECEF] space-y-3">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F7F7F9] border border-[#EBECEF] rounded-full w-fit max-w-full overflow-x-auto">
+              {(['ALL', ...ARRIVAL_STATUSES] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  aria-pressed={statusFilter === st}
+                  className={`min-h-[34px] px-3 py-1 text-xs font-semibold rounded-full transition-colors cursor-pointer whitespace-nowrap ${
+                    statusFilter === st
+                      ? 'bg-[#FF5A1F] text-white shadow-2xs'
+                      : 'text-[#777777] hover:text-[#252525]'
+                  }`}
+                >
+                  {st === 'ALL' ? `All ASNs (${asns.length})` : st}
+                </button>
+              ))}
             </div>
-            <p className="mt-1">
-              {connectionStatus.state === 'connected'
-                ? 'Create a new ASN or upload a CSV/JSON manifest.'
-                : 'Configure your live API host in Settings to load and manage ASNs.'}
-            </p>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1">
+                <Search
+                  className="w-4 h-4 text-[#A0A0A0] absolute left-3.5 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search ASN number, supplier, BOL reference, or EPC..."
+                  className="w-full min-h-[44px] sm:min-h-[38px] pl-10 pr-3 py-2 text-xs bg-[#F7F7F9] border border-[#EBECEF] rounded-xl text-[#252525] placeholder:text-[#A0A0A0] focus:outline-none focus:ring-2 focus:ring-[#5141A8] focus:bg-white"
+                />
+              </div>
+              <span className="text-xs font-mono tabular-nums text-[#777777] whitespace-nowrap">
+                {filteredAsns.length} of {asns.length} ASNs
+              </span>
+            </div>
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 text-slate-500 border-b border-slate-100">
-                <tr>
-                  <th className="py-3.5 px-5 font-semibold">ASN #</th>
-                  <th className="py-3.5 px-4 font-semibold">Supplier</th>
-                  <th className="py-3.5 px-4 font-semibold">Shipment Ref</th>
-                  <th className="py-3.5 px-4 font-semibold text-right">Expected Cartons</th>
-                  <th className="py-3.5 px-4 font-semibold">Expected EPCs</th>
-                  <th className="py-3.5 px-4 font-semibold">Status</th>
-                  <th className="py-3.5 px-5 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+
+          {filteredAsns.length === 0 ? (
+            <div className="p-12 text-center text-xs text-[#777777]">
+              <div className="font-semibold text-[#252525] text-sm">
+                No ASN records found
+              </div>
+              <p className="mt-1">
+                Create a new ASN or upload a CSV/JSON manifest to start verifying inbound cartons.
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Phone Stacked ASN Cards */}
+              <div className="md:hidden divide-y divide-[#EBECEF]">
                 {filteredAsns.map((asn) => {
-                  const isActive = asn.asnNumber === activeAsnNumber;
+                  const isActive = asn.asnNumber === selectedAsn?.asnNumber;
                   return (
-                    <tr
+                    <div
                       key={asn.id}
-                      onClick={() => setActiveAsnNumber(asn.asnNumber)}
-                      className={`hover:bg-slate-50/80 cursor-pointer ${
-                        isActive ? 'bg-blue-50/40' : ''
-                      }`}
+                      className={`p-4 space-y-3 ${isActive ? 'bg-[#FFF0E8]/55' : 'bg-white'}`}
                     >
-                      <td className="py-3.5 px-5 whitespace-nowrap">
-                        <div className="font-mono font-semibold text-slate-900">
-                          {asn.asnNumber}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          {isActive ? 'Active Target · ' : ''}
-                          {asn.dockDoor}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 text-slate-800 font-medium">
-                        <div>{asn.supplier}</div>
-                        <div className="text-[11px] text-slate-400">
-                          {formatUtcTime(asn.scheduledArrival)}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-slate-600 whitespace-nowrap">
-                        {asn.shipmentReference}
-                      </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-right font-semibold text-slate-900">
-                        {asn.expectedCartonCount}
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-slate-700 max-w-xs">
-                        {asn.expectedEpcs.join(', ')}
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap font-semibold text-slate-800">
-                        {asn.arrivalStatus}
-                      </td>
-                      <td
-                        className="py-3.5 px-5 text-right whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="inline-flex items-center gap-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveAsnNumber(asn.asnNumber)}
+                          aria-pressed={isActive}
+                          className="text-left flex-1 min-h-[44px] cursor-pointer"
+                        >
+                          <div className="font-mono font-bold text-sm text-[#252525]">
+                            {asn.asnNumber}
+                            {asn.asnNumber === activeAsnNumber && (
+                              <span className="ml-2 text-xs font-sans text-[#FF5A1F]">
+                                · Active
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-[#777777] mt-0.5">
+                            {asn.supplier} · {asn.shipmentReference}
+                          </div>
+                        </button>
+                        {renderStatusPill(asn.arrivalStatus)}
+                      </div>
+
+                      <div className="text-xs text-[#777777] flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono tabular-nums font-semibold text-[#252525]">
+                          {asn.expectedCartonCount} cartons · {asn.dockDoor}
+                        </span>
+                        <div className="flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => {
                               setActiveAsnNumber(asn.asnNumber);
                               setActiveNav('verification');
                             }}
-                            className="text-blue-600 hover:text-blue-700 font-semibold cursor-pointer"
+                            className="min-h-[40px] px-4 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer"
                           >
                             Verify
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(asn)}
-                            className="p-1.5 text-slate-400 hover:text-slate-800 rounded-md hover:bg-slate-100 cursor-pointer"
-                            aria-label={`Edit ${asn.asnNumber}`}
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void deleteAsn(asn.id)}
-                            className="p-1.5 text-slate-400 hover:text-red-700 rounded-md hover:bg-red-50 cursor-pointer"
-                            aria-label={`Delete ${asn.asnNumber}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {canManageAsn && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(asn)}
+                                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#EBECEF] bg-white text-[#777777] cursor-pointer"
+                                aria-label={`Edit ${asn.asnNumber}`}
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void deleteAsn(asn.id)}
+                                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#EBECEF] bg-white text-[#B92D32] cursor-pointer"
+                                aria-label={`Delete ${asn.asnNumber}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </>
+                          )}
                         </div>
-                      </td>
-                    </tr>
+                      </div>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        )}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+                    <tr>
+                      <th className="py-3 px-5 font-semibold">ASN #</th>
+                      <th className="py-3 px-4 font-semibold">Supplier</th>
+                      <th className="py-3 px-4 font-semibold text-right">Cartons</th>
+                      <th className="py-3 px-4 font-semibold">Status</th>
+                      <th className="py-3 px-5 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EBECEF]">
+                    {filteredAsns.map((asn) => {
+                      const isActive = asn.asnNumber === selectedAsn?.asnNumber;
+                      return (
+                        <tr
+                          key={asn.id}
+                          className={`hover:bg-[#F7F7F9] ${
+                            isActive ? 'bg-[#FFF0E8]/55' : ''
+                          }`}
+                        >
+                          <td className="py-3.5 px-5 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => setActiveAsnNumber(asn.asnNumber)}
+                              aria-pressed={isActive}
+                              className="text-left cursor-pointer group"
+                            >
+                              <div className="font-mono font-semibold text-[#252525] group-hover:text-[#FF5A1F]">
+                                {asn.asnNumber}
+                              </div>
+                              <div className="text-[11px] font-mono text-[#777777]">
+                                {asn.shipmentReference}
+                                {asn.asnNumber === activeAsnNumber ? ' · Active' : ''}
+                              </div>
+                            </button>
+                          </td>
+                          <td className="py-3.5 px-4 text-[#252525] font-medium">
+                            <div>{asn.supplier}</div>
+                            <div className="text-[11px] text-[#777777]">
+                              {asn.dockDoor}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 font-mono tabular-nums text-right font-semibold text-[#252525]">
+                            {asn.expectedCartonCount}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            {renderStatusPill(asn.arrivalStatus)}
+                          </td>
+                          <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveAsnNumber(asn.asnNumber);
+                                  setActiveNav('verification');
+                                }}
+                                className="px-3 py-1 rounded-full bg-[#FF5A1F] text-white hover:bg-[#E54B12] text-[11px] font-semibold cursor-pointer transition-colors"
+                              >
+                                Verify
+                              </button>
+                              {canManageAsn && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditModal(asn)}
+                                    className="p-1.5 text-[#777777] hover:text-[#252525] rounded-lg hover:bg-[#F7F7F9] cursor-pointer"
+                                    aria-label={`Edit ${asn.asnNumber}`}
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void deleteAsn(asn.id)}
+                                    className="p-1.5 text-[#777777] hover:text-[#B92D32] rounded-lg hover:bg-[#FDECEC] cursor-pointer"
+                                    aria-label={`Delete ${asn.asnNumber}`}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Selected ASN Inspector Panel */}
+        <aside
+          aria-label="Selected ASN Detail Inspector"
+          className="xl:col-span-4 surface-solid rounded-2xl p-5 space-y-4 animate-panel-in"
+        >
+          {selectedAsn ? (
+            <>
+              <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#EBECEF]">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5141A8]">
+                    Manifest Inspector
+                  </div>
+                  <h3 className="text-base font-bold font-mono text-[#252525] mt-0.5">
+                    {selectedAsn.asnNumber}
+                  </h3>
+                  <div className="text-xs text-[#777777]">{selectedAsn.supplier}</div>
+                </div>
+                {renderStatusPill(selectedAsn.arrivalStatus)}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-3">
+                <div>
+                  <div className="text-[#777777]">BOL Reference</div>
+                  <div className="font-mono font-semibold text-[#252525] mt-0.5">
+                    {selectedAsn.shipmentReference}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[#777777]">Dock Door</div>
+                  <div className="font-semibold text-[#252525] mt-0.5">
+                    {selectedAsn.dockDoor}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[#777777]">Expected Cartons</div>
+                  <div className="font-mono tabular-nums font-bold text-[#252525] mt-0.5">
+                    {selectedAsn.expectedCartonCount}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[#777777]">Scheduled Arrival</div>
+                  <div className="font-mono text-[11px] text-[#252525] mt-0.5 truncate">
+                    {formatUtcTime(selectedAsn.scheduledArrival)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div className="font-semibold text-[#252525] flex items-center gap-1.5">
+                  <ClipboardList className="w-3.5 h-3.5 text-[#FF5A1F]" aria-hidden="true" />
+                  <span>Expected EPC Manifest ({selectedAsn.expectedEpcs.length})</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedAsn.expectedEpcs.map((epc) => (
+                    <span
+                      key={epc}
+                      className="px-2 py-1 rounded-lg bg-[#F7F7F9] border border-[#EBECEF] font-mono text-[11px] font-medium text-[#252525]"
+                    >
+                      {epc}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {selectedAsn.notes && (
+                <div className="text-xs bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-3">
+                  <div className="font-semibold text-[#252525]">Manifest Notes</div>
+                  <p className="text-[#777777] mt-0.5">{selectedAsn.notes}</p>
+                </div>
+              )}
+
+              <div className="pt-1 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveAsnNumber(selectedAsn.asnNumber);
+                    setActiveNav('verification');
+                  }}
+                  className="flex-1 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-[#FF5A1F] text-white text-xs font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                >
+                  Open Verification Matrix →
+                </button>
+                {canManageAsn && (
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(selectedAsn)}
+                    className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer"
+                  >
+                    Edit ASN
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="py-10 text-center text-xs text-[#777777]">
+              Select an ASN record from the list to inspect expected cartons and EPC identifiers.
+            </div>
+          )}
+        </aside>
       </div>
 
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#252525]/40 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="asn-modal-title"
         >
-          <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full p-6 shadow-xl">
+          <div className="surface-solid rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-              <h3 id="asn-modal-title" className="text-base font-semibold text-slate-900">
+              <h3 id="asn-modal-title" className="text-base font-bold text-[#252525]">
                 {editingAsn ? `Edit ${editingAsn.asnNumber}` : 'Create Inbound ASN'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-[#777777] hover:text-[#252525] hover:bg-[#F7F7F9] cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
@@ -501,7 +760,7 @@ export const AsnManagementView: React.FC = () => {
             </div>
 
             {formError && (
-              <div className="mb-3 px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800">
+              <div className="mb-3 px-3 py-2.5 bg-[#FDECEC] border border-[#F8C4C6] rounded-xl text-xs text-[#B92D32]">
                 {formError}
               </div>
             )}
@@ -509,7 +768,7 @@ export const AsnManagementView: React.FC = () => {
             <form onSubmit={(e) => void handleSaveForm(e)} className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">
+                  <label className="block font-medium text-[#252525] mb-1">
                     ASN Number
                   </label>
                   <input
@@ -517,12 +776,12 @@ export const AsnManagementView: React.FC = () => {
                     value={asnNumber}
                     onChange={(e) => setAsnNumber(e.target.value)}
                     placeholder="ASN-1001"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">
+                  <label className="block font-medium text-[#252525] mb-1">
                     Shipment Reference (BOL)
                   </label>
                   <input
@@ -530,39 +789,39 @@ export const AsnManagementView: React.FC = () => {
                     value={shipmentReference}
                     onChange={(e) => setShipmentReference(e.target.value)}
                     placeholder="BOL-2026-001"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
+                <label className="block font-medium text-[#252525] mb-1">
                   Supplier Name
                 </label>
                 <input
                   type="text"
                   value={supplier}
                   onChange={(e) => setSupplier(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">
+                  <label className="block font-medium text-[#252525] mb-1">
                     Dock Door
                   </label>
                   <input
                     type="text"
                     value={dockDoor}
                     onChange={(e) => setDockDoor(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">
+                  <label className="block font-medium text-[#252525] mb-1">
                     Arrival Status
                   </label>
                   <select
@@ -570,7 +829,7 @@ export const AsnManagementView: React.FC = () => {
                     onChange={(e) =>
                       setArrivalStatus(e.target.value as AsnArrivalStatus)
                     }
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                   >
                     {ARRIVAL_STATUSES.map((s) => (
                       <option key={s} value={s}>
@@ -582,21 +841,21 @@ export const AsnManagementView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
+                <label className="block font-medium text-[#252525] mb-1">
                   Expected EPC Identifiers (comma or space separated)
                 </label>
                 <textarea
                   rows={2}
                   value={epcsText}
                   onChange={(e) => setEpcsText(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full px-3 py-2 border border-[#EBECEF] rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                   placeholder="EPC001, EPC002, EPC003"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
+                <label className="block font-medium text-[#252525] mb-1">
                   Default Packaging Profile
                 </label>
                 <select
@@ -604,7 +863,7 @@ export const AsnManagementView: React.FC = () => {
                   onChange={(e) =>
                     setPackagingClass(e.target.value as PackagingClass)
                   }
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                 >
                   {PACKAGING_CLASSES.map((p) => (
                     <option key={p} value={p}>
@@ -615,14 +874,14 @@ export const AsnManagementView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
+                <label className="block font-medium text-[#252525] mb-1">
                   Notes
                 </label>
                 <input
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
                 />
               </div>
 
@@ -630,14 +889,14 @@ export const AsnManagementView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl border border-[#EBECEF] text-[#252525] hover:bg-[#F7F7F9] font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-semibold cursor-pointer disabled:opacity-60"
+                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-[#FF5A1F] text-white hover:bg-[#E54B12] font-semibold cursor-pointer disabled:opacity-60"
                 >
                   {submitting
                     ? 'Saving...'

@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -14,36 +15,57 @@ import {
   LiveTelemetryPayload,
 } from '../adapters/liveApiClient';
 import {
+  buildOverrideRecords,
+  computeSensorAndSignalDrift,
+  DEFAULT_ALERT_RULES,
+  evaluateSystemAlerts,
+  SensorDriftSummary,
+} from '../engine/monitoringEngine';
+import {
   deduplicateRfidEvents,
+  evaluateStackLightState,
   PassageInference,
   runAiVerificationEngine,
+  SystemHealthState,
 } from '../engine/verificationEngine';
 import {
+  AiImageVerificationResult,
+  AlertRuleConfig,
   ApiConnectionStatus,
   AsnRecord,
   AuditLogEntry,
   EpcVerificationAnalysis,
+  ExceptionsSubTab,
   IrSensorEvent,
   NavSection,
+  OperatorDecision,
   OperatorInspectionRecord,
+  OperatorOverrideRecord,
   ReceivingException,
   RfidReadEvent,
+  SystemAlert,
   VerificationSettings,
+  VerificationSubTab,
   WmsReceipt,
   WmsReceiptLine,
 } from '../types/receiving';
+import { useAuth } from './AuthContext';
 
 const SETTINGS_STORAGE_KEY = 'aperture_dock_live_settings_v2';
 const USER_ASNS_KEY = 'aperture_dock_user_asns_v1';
 const USER_INSPECTIONS_KEY = 'aperture_dock_user_inspections_v1';
 const USER_RECEIPTS_KEY = 'aperture_dock_user_receipts_v1';
 const USER_AUDIT_KEY = 'aperture_dock_user_audit_v1';
+const USER_AI_VISION_KEY = 'aperture_dock_ai_vision_v1';
+const USER_ALERT_RULES_KEY = 'aperture_dock_alert_rules_v1';
+const USER_VISITED_MODULES_KEY = 'aperture_dock_visited_modules_v1';
 
 const ENV_API_HOST =
   (import.meta as { env?: Record<string, string> }).env?.VITE_API_HOST?.trim() ||
   DEFAULT_GATEWAY_HOST;
 
 export const DEFAULT_SETTINGS: VerificationSettings = {
+  operatingMode: 'live',
   apiHost: ENV_API_HOST,
   rfidLatestUrl: `${ENV_API_HOST.replace(/\/+$/, '')}${DEFAULT_RFID_LATEST_PATH}`,
   rfidHistoryUrl: `${ENV_API_HOST.replace(/\/+$/, '')}${DEFAULT_RFID_HISTORY_PATH}`,
@@ -53,7 +75,6 @@ export const DEFAULT_SETTINGS: VerificationSettings = {
   weakRssiThresholdDbm: -68,
   minReadCountThreshold: 3,
   stationaryPersistenceSeconds: 12,
-  autoAcceptConfidenceThreshold: 85,
   activeSessionId: '',
   readerId: 'UHF-GATEWAY',
   dockDoorId: 'Dock Door 04',
@@ -93,6 +114,10 @@ function loadSavedSettings(): VerificationSettings {
 interface ReceivingContextValue {
   activeNav: NavSection;
   setActiveNav: (nav: NavSection) => void;
+  verificationSubTab: VerificationSubTab;
+  setVerificationSubTab: (tab: VerificationSubTab) => void;
+  exceptionsSubTab: ExceptionsSubTab;
+  setExceptionsSubTab: (tab: ExceptionsSubTab) => void;
   asns: AsnRecord[];
   activeAsnNumber: string;
   setActiveAsnNumber: (asnNumber: string) => void;
@@ -112,9 +137,26 @@ interface ReceivingContextValue {
   exceptions: ReceivingException[];
   stackLight: 'Green' | 'Amber' | 'Red';
   overallSummary: string;
+  systemHealth: SystemHealthState;
   inspections: OperatorInspectionRecord[];
   wmsReceipts: WmsReceipt[];
   auditLogs: AuditLogEntry[];
+  aiAnalyses: AiImageVerificationResult[];
+  addAiAnalysis: (entry: AiImageVerificationResult) => void;
+  clearAiAnalyses: () => void;
+  recordAiOverride: (
+    analysisId: string,
+    payload: { decision: OperatorDecision; reason: string; finalOutcome: string }
+  ) => void;
+  alertRules: AlertRuleConfig;
+  updateAlertRules: (next: AlertRuleConfig) => void;
+  sensorDrift: SensorDriftSummary;
+  overrides: OperatorOverrideRecord[];
+  alerts: SystemAlert[];
+  acknowledgeAlert: (alertId: string) => void;
+  clearAcknowledgedAlerts: () => void;
+  visitedModules: NavSection[];
+  markModuleVisited: (nav: NavSection) => void;
   settings: VerificationSettings;
   connectionStatus: ApiConnectionStatus;
   isLoading: boolean;
@@ -152,6 +194,7 @@ interface ReceivingContextValue {
   updateSettings: (next: VerificationSettings) => void;
   selectedInspectionEpc: string | null;
   setSelectedInspectionEpc: (epc: string | null) => void;
+  openInspectionForEpc: (epc: string) => void;
 }
 
 const ReceivingContext = createContext<ReceivingContextValue | null>(null);
@@ -159,7 +202,14 @@ const ReceivingContext = createContext<ReceivingContextValue | null>(null);
 export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const { user } = useAuth();
+  const actorLabel = user ? `${user.displayName} (${user.role})` : 'Operator';
+
   const [activeNav, setActiveNav] = useState<NavSection>('overview');
+  const [verificationSubTab, setVerificationSubTab] =
+    useState<VerificationSubTab>('matrix');
+  const [exceptionsSubTab, setExceptionsSubTab] =
+    useState<ExceptionsSubTab>('exceptions');
   const [settings, setSettings] = useState<VerificationSettings>(loadSavedSettings);
   const [asns, setAsns] = useState<AsnRecord[]>(() =>
     loadJsonStorage<AsnRecord[]>(USER_ASNS_KEY, [])
@@ -197,6 +247,17 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() =>
     loadJsonStorage<AuditLogEntry[]>(USER_AUDIT_KEY, [])
   );
+  const [aiAnalyses, setAiAnalyses] = useState<AiImageVerificationResult[]>(() =>
+    loadJsonStorage<AiImageVerificationResult[]>(USER_AI_VISION_KEY, [])
+  );
+  const [alertRules, setAlertRules] = useState<AlertRuleConfig>(() => ({
+    ...DEFAULT_ALERT_RULES,
+    ...loadJsonStorage<Partial<AlertRuleConfig>>(USER_ALERT_RULES_KEY, {}),
+  }));
+  const [acknowledgedAlertIds, setAcknowledgedAlertIds] = useState<string[]>([]);
+  const [visitedModules, setVisitedModules] = useState<NavSection[]>(() =>
+    loadJsonStorage<NavSection[]>(USER_VISITED_MODULES_KEY, [])
+  );
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [selectedInspectionEpc, setSelectedInspectionEpc] = useState<string | null>(null);
   const [lastNotification, setLastNotification] = useState<{
@@ -205,7 +266,17 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
   } | null>(null);
 
   const [connectionStatus, setConnectionStatus] = useState<ApiConnectionStatus>(() =>
-    settings.apiHost.trim() || settings.rfidLatestUrl.trim() || settings.rfidHistoryUrl.trim()
+    settings.operatingMode === 'demo'
+      ? {
+          state: 'unconfigured',
+          message:
+            'Simulated Mode is active. Live hardware telemetry polling is paused; ASN manifests and inspections run locally.',
+          lastSyncedAt: null,
+          latencyMs: null,
+        }
+      : settings.apiHost.trim() ||
+        settings.rfidLatestUrl.trim() ||
+        settings.rfidHistoryUrl.trim()
       ? {
           state: 'connecting',
           message: `Connecting to ${settings.apiHost.trim() || settings.rfidLatestUrl.trim()}...`,
@@ -219,6 +290,8 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
           latencyMs: null,
         }
   );
+
+  const refreshSeqRef = useRef(0);
 
   const apiClient = useMemo(
     () =>
@@ -237,6 +310,25 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       // Ignore storage quota errors
     }
   }, [settings]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(USER_ALERT_RULES_KEY, JSON.stringify(alertRules));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [alertRules]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        USER_VISITED_MODULES_KEY,
+        JSON.stringify(visitedModules)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [visitedModules]);
 
   useEffect(() => {
     if (!endpointSupport.asns) {
@@ -278,6 +370,19 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [auditLogs, endpointSupport.auditLogs]);
 
+  useEffect(() => {
+    try {
+      const compact = aiAnalyses.slice(0, 12).map((item) => ({
+        ...item,
+        imagePreviewUrl:
+          item.imagePreviewUrl.length > 150000 ? '' : item.imagePreviewUrl,
+      }));
+      window.localStorage.setItem(USER_AI_VISION_KEY, JSON.stringify(compact));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [aiAnalyses]);
+
   const appendLocalAudit = useCallback(
     (entry: Omit<AuditLogEntry, 'id' | 'timestamp'>) => {
       setAuditLogs((prev) => [
@@ -293,7 +398,37 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const refreshAll = useCallback(async () => {
+    if (settings.operatingMode === 'demo') {
+      refreshSeqRef.current += 1;
+      setIsLoading(false);
+      setLiveRfidEvents([]);
+      setIrEvents([]);
+      setLatestBatchReceivedAt(null);
+      setLatestBatchCount(0);
+      setHistoryBatchCount(0);
+      setReaderSerial(null);
+      setEndpointSupport({
+        rfidLatest: false,
+        rfidHistory: false,
+        asns: false,
+        sensors: false,
+        inspections: false,
+        wms: false,
+        auditLogs: false,
+      });
+      setConnectionStatus({
+        state: 'unconfigured',
+        message:
+          'Simulated Mode is active. Live hardware telemetry polling is paused; ASN manifests and inspections run locally.',
+        lastSyncedAt: null,
+        latencyMs: null,
+      });
+      return;
+    }
+
     if (!apiClient.isConfigured()) {
+      refreshSeqRef.current += 1;
+      setIsLoading(false);
       setLiveRfidEvents([]);
       setIrEvents([]);
       setLatestBatchReceivedAt(null);
@@ -309,10 +444,22 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       return;
     }
 
+    const seq = ++refreshSeqRef.current;
     setIsLoading(true);
+    setConnectionStatus((prev) =>
+      prev.state === 'connected'
+        ? prev
+        : {
+            state: 'connecting',
+            message: `Connecting to ${apiClient.getBaseUrl()}...`,
+            lastSyncedAt: prev.lastSyncedAt,
+            latencyMs: prev.latencyMs,
+          }
+    );
     const started = performance.now();
     try {
       const payload = await apiClient.fetchAll();
+      if (seq !== refreshSeqRef.current) return;
       const latencyMs = Math.round(performance.now() - started);
 
       setEndpointSupport(payload.endpointSupport);
@@ -354,6 +501,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         latencyMs,
       });
     } catch (err) {
+      if (seq !== refreshSeqRef.current) return;
       const msg =
         err instanceof Error
           ? err.message
@@ -365,22 +513,36 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         latencyMs: null,
       });
     } finally {
-      setIsLoading(false);
+      if (seq === refreshSeqRef.current) {
+        setIsLoading(false);
+      }
     }
-  }, [apiClient]);
+  }, [apiClient, settings.operatingMode]);
 
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
 
   useEffect(() => {
-    if (!apiClient.isConfigured() || !settings.autoPoll) return;
+    if (
+      settings.operatingMode !== 'live' ||
+      !apiClient.isConfigured() ||
+      !settings.autoPoll
+    ) {
+      return;
+    }
     const ms = Math.max(1000, settings.pollingIntervalMs || 3000);
     const id = window.setInterval(() => {
       void refreshAll();
     }, ms);
     return () => window.clearInterval(id);
-  }, [apiClient, settings.autoPoll, settings.pollingIntervalMs, refreshAll]);
+  }, [
+    settings.operatingMode,
+    apiClient,
+    settings.autoPoll,
+    settings.pollingIntervalMs,
+    refreshAll,
+  ]);
 
   const testApiHost = async (
     hostUrl: string,
@@ -422,8 +584,21 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const verification = useMemo(
-    () => runAiVerificationEngine(activeAsn, rfidEvents, irEvents, effectiveSettings),
-    [activeAsn, rfidEvents, irEvents, effectiveSettings]
+    () =>
+      runAiVerificationEngine(activeAsn, rfidEvents, irEvents, effectiveSettings, {
+        connectionStatus,
+        operatingMode: effectiveSettings.operatingMode,
+        sensorsSupported:
+          connectionStatus.state === 'connected' ? endpointSupport.sensors : undefined,
+      }),
+    [
+      activeAsn,
+      rfidEvents,
+      irEvents,
+      effectiveSettings,
+      connectionStatus,
+      endpointSupport.sensors,
+    ]
   );
 
   const mergedExceptions = useMemo(() => {
@@ -460,6 +635,111 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   }, [verification.exceptions, dismissedExceptionEpcs, inspections]);
 
+  const sensorDrift = useMemo(
+    () =>
+      computeSensorAndSignalDrift({
+        rfidEvents,
+        irEvents,
+        aiAnalyses,
+        rules: alertRules,
+      }),
+    [rfidEvents, irEvents, aiAnalyses, alertRules]
+  );
+
+  const overrides = useMemo(
+    () => buildOverrideRecords(inspections, aiAnalyses),
+    [inspections, aiAnalyses]
+  );
+
+  const alerts = useMemo(
+    () =>
+      evaluateSystemAlerts({
+        operatingMode: effectiveSettings.operatingMode,
+        connectionStatus,
+        passage: verification.passage,
+        drift: sensorDrift,
+        aiAnalyses,
+        overrides,
+        rules: alertRules,
+        acknowledgedAlertIds,
+      }),
+    [
+      effectiveSettings.operatingMode,
+      connectionStatus,
+      verification.passage,
+      sensorDrift,
+      aiAnalyses,
+      overrides,
+      alertRules,
+      acknowledgedAlertIds,
+    ]
+  );
+
+  const hasSignalDrift =
+    sensorDrift.rssiDriftStatus === 'Drift Warning' ||
+    sensorDrift.rssiDriftStatus === 'Critical Drift';
+
+  const systemHealth = useMemo<SystemHealthState>(() => {
+    const isResolvedByOperator = (epc: string) =>
+      mergedExceptions.some(
+        (exc) => exc.epc === epc && (exc.resolved || exc.status === 'Received')
+      );
+
+    const receivedCount = verification.analyses.filter(
+      (a) => a.status === 'Received' || isResolvedByOperator(a.epc)
+    ).length;
+    const verifyCount = verification.analyses.filter(
+      (a) =>
+        (a.status === 'Verify Required' || a.status === 'Not Observed') &&
+        !isResolvedByOperator(a.epc)
+    ).length;
+    const extraCount = verification.analyses.filter(
+      (a) => a.status === 'Extra' && !isResolvedByOperator(a.epc)
+    ).length;
+    const hasHighRisk = verification.analyses.some(
+      (a) =>
+        a.category === 'Reverse Passage Hold' ||
+        ((a.status === 'Not Observed' || a.status === 'Extra') &&
+          !isResolvedByOperator(a.epc))
+    );
+    const hasVerify = verification.analyses.some(
+      (a) => a.status === 'Verify Required' && !isResolvedByOperator(a.epc)
+    );
+    const unresolvedHoldCount = mergedExceptions.filter(
+      (e) => !e.resolved && e.status !== 'Received'
+    ).length;
+
+    return evaluateStackLightState({
+      connectionStatus,
+      operatingMode: effectiveSettings.operatingMode,
+      passageDirection: verification.passage.direction,
+      hasActiveAsn: Boolean(activeAsn),
+      asnNumber: activeAsn?.asnNumber,
+      expectedCartonCount: activeAsn?.expectedCartonCount,
+      analysesCount: verification.analyses.length,
+      receivedCount,
+      verifyCount,
+      extraCount,
+      hasHighRisk,
+      hasVerify,
+      unresolvedHoldCount,
+      rfidEventsCount: rfidEvents.length,
+      sensorsSupported:
+        connectionStatus.state === 'connected' ? endpointSupport.sensors : undefined,
+      hasSignalDrift,
+    });
+  }, [
+    connectionStatus,
+    effectiveSettings.operatingMode,
+    verification.passage.direction,
+    verification.analyses,
+    activeAsn,
+    mergedExceptions,
+    rfidEvents.length,
+    endpointSupport.sensors,
+    hasSignalDrift,
+  ]);
+
   const addAsn = async (asnInput: Omit<AsnRecord, 'id'>) => {
     if (endpointSupport.asns && apiClient.isConfigured()) {
       try {
@@ -487,7 +767,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     setAsns((prev) => [created, ...prev]);
     setActiveAsnNumber(created.asnNumber);
     appendLocalAudit({
-      actor: 'Operator',
+      actor: actorLabel,
       action: 'Created ASN',
       target: created.asnNumber,
       details: `${created.expectedCartonCount} expected EPC(s) saved for verification against live UHF stream.`,
@@ -520,7 +800,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
 
     setAsns((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
     appendLocalAudit({
-      actor: 'Operator',
+      actor: actorLabel,
       action: 'Updated ASN',
       target: updated.asnNumber,
       details: `Updated expected EPC list (${updated.expectedCartonCount} cartons).`,
@@ -557,7 +837,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     });
     if (target && !endpointSupport.asns) {
       appendLocalAudit({
-        actor: 'Operator',
+        actor: actorLabel,
         action: 'Deleted ASN',
         target: target.asnNumber,
         details: 'Removed ASN manifest.',
@@ -596,7 +876,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     setAsns((prev) => [...created, ...prev]);
     if (created[0]) setActiveAsnNumber(created[0].asnNumber);
     appendLocalAudit({
-      actor: 'Operator',
+      actor: actorLabel,
       action: 'Imported ASNs',
       target: `${created.length} ASN(s)`,
       details: created.map((c) => c.asnNumber).join(', '),
@@ -631,12 +911,13 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
 
     const saved: OperatorInspectionRecord = {
       ...record,
+      operatorName: record.operatorName || actorLabel,
       id: `insp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       inspectedAt: new Date().toISOString(),
     };
     setInspections((prev) => [saved, ...prev]);
     appendLocalAudit({
-      actor: saved.operatorName || 'Operator',
+      actor: saved.operatorName,
       action: `Inspection ${saved.decision}`,
       target: `${saved.asnNumber} / ${saved.epc}`,
       details: `${saved.physicalResult} · ${saved.correctiveAction}`,
@@ -668,7 +949,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     const key = `${asnNumber}:${epc}`;
     setDismissedExceptionEpcs((prev) => Array.from(new Set([...prev, key])));
     appendLocalAudit({
-      actor: 'Operator',
+      actor: actorLabel,
       action: 'Dismissed Stray Read',
       target: `${asnNumber} / ${epc}`,
       details: reason,
@@ -722,7 +1003,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       supplier: targetAsn?.supplier || 'Unspecified Supplier',
       shipmentReference: targetAsn?.shipmentReference || '—',
       committedAt: new Date().toISOString(),
-      approvedBy: payload.approvedBy,
+      approvedBy: payload.approvedBy || actorLabel,
       palletDirection: verification.passage.direction,
       lines: payload.lines,
       notes: payload.notes,
@@ -736,7 +1017,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       )
     );
     appendLocalAudit({
-      actor: payload.approvedBy,
+      actor: receipt.approvedBy,
       action: 'Committed WMS Receipt',
       target: `${receipt.receiptNumber} (${payload.asnNumber})`,
       details: `${payload.lines.length} carton(s) verified and committed.`,
@@ -750,6 +1031,13 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const updateSettings = (next: VerificationSettings) => {
     setSettings(next);
+    appendLocalAudit({
+      actor: actorLabel,
+      action: 'Updated System Settings',
+      target: next.operatingMode === 'demo' ? 'Simulated Mode' : next.apiHost || 'Live Mode',
+      details: `Mode: ${next.operatingMode} · Weak RSSI: ${next.weakRssiThresholdDbm} dBm`,
+      category: 'Settings',
+    });
     setLastNotification({
       type: 'success',
       text: next.apiHost.trim()
@@ -770,11 +1058,108 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   }, []);
 
+  const addAiAnalysis = useCallback(
+    (entry: AiImageVerificationResult) => {
+      setAiAnalyses((prev) => [entry, ...prev]);
+      appendLocalAudit({
+        actor: actorLabel,
+        action: `AI Visual Inspection (${entry.conditionStatus})`,
+        target: entry.asnNumber || entry.fileName,
+        details: `${entry.visibleCartonEstimate} visible carton(s) · ${entry.confidenceCategory} (${entry.calibratedConfidencePct}% calibrated)${
+          entry.abstained ? ' · Abstained' : ''
+        }`,
+        category: 'AI',
+      });
+    },
+    [appendLocalAudit, actorLabel]
+  );
+
+  const clearAiAnalyses = useCallback(() => {
+    setAiAnalyses([]);
+  }, []);
+
+  const recordAiOverride = useCallback(
+    (
+      analysisId: string,
+      payload: { decision: OperatorDecision; reason: string; finalOutcome: string }
+    ) => {
+      const overriddenAt = new Date().toISOString();
+      setAiAnalyses((prev) =>
+        prev.map((item) =>
+          item.id === analysisId
+            ? {
+                ...item,
+                operatorOverride: {
+                  decision: payload.decision,
+                  reason: payload.reason,
+                  finalOutcome: payload.finalOutcome,
+                  operatorName: actorLabel,
+                  overriddenAt,
+                },
+              }
+            : item
+        )
+      );
+      appendLocalAudit({
+        actor: actorLabel,
+        action: `AI Decision Override (${payload.decision})`,
+        target: analysisId,
+        details: `${payload.reason} → ${payload.finalOutcome}`,
+        category: 'AI',
+      });
+      setLastNotification({
+        type: 'info',
+        text: `Logged operator override (${payload.decision}) for AI inspection.`,
+      });
+    },
+    [actorLabel, appendLocalAudit]
+  );
+
+  const updateAlertRules = useCallback(
+    (next: AlertRuleConfig) => {
+      setAlertRules(next);
+      appendLocalAudit({
+        actor: actorLabel,
+        action: 'Updated Monitoring Alert Rules',
+        target: 'Alert Thresholds',
+        details: `RSSI Drift ≥ ${next.rssiDriftThresholdDbm} dBm · Low AI Conf < ${next.lowConfidenceAlertPct}%`,
+        category: 'Settings',
+      });
+      setLastNotification({
+        type: 'success',
+        text: 'Monitoring alert thresholds updated.',
+      });
+    },
+    [actorLabel, appendLocalAudit]
+  );
+
+  const acknowledgeAlert = useCallback((alertId: string) => {
+    setAcknowledgedAlertIds((prev) => Array.from(new Set([...prev, alertId])));
+  }, []);
+
+  const clearAcknowledgedAlerts = useCallback(() => {
+    setAcknowledgedAlertIds([]);
+  }, []);
+
+  const markModuleVisited = useCallback((nav: NavSection) => {
+    setVisitedModules((prev) => (prev.includes(nav) ? prev : [...prev, nav]));
+  }, []);
+
+  const openInspectionForEpc = useCallback((epc: string) => {
+    setSelectedInspectionEpc(epc);
+    setExceptionsSubTab('inspection');
+    setActiveNav('exceptions');
+  }, []);
+
   return (
     <ReceivingContext.Provider
       value={{
         activeNav,
         setActiveNav,
+        verificationSubTab,
+        setVerificationSubTab,
+        exceptionsSubTab,
+        setExceptionsSubTab,
         asns,
         activeAsnNumber,
         setActiveAsnNumber,
@@ -792,11 +1177,25 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         passage: verification.passage,
         analyses: verification.analyses,
         exceptions: mergedExceptions,
-        stackLight: verification.stackLight,
-        overallSummary: verification.overallSummary,
+        stackLight: systemHealth.stackLight,
+        overallSummary: systemHealth.summary,
+        systemHealth,
         inspections,
         wmsReceipts,
         auditLogs,
+        aiAnalyses,
+        addAiAnalysis,
+        clearAiAnalyses,
+        recordAiOverride,
+        alertRules,
+        updateAlertRules,
+        sensorDrift,
+        overrides,
+        alerts,
+        acknowledgeAlert,
+        clearAcknowledgedAlerts,
+        visitedModules,
+        markModuleVisited,
         settings: effectiveSettings,
         connectionStatus,
         isLoading,
@@ -816,6 +1215,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         updateSettings,
         selectedInspectionEpc,
         setSelectedInspectionEpc,
+        openInspectionForEpc,
       }}
     >
       {children}

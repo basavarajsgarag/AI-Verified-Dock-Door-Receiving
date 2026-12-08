@@ -6,19 +6,154 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --ws-bg-main: #FFFFFF;
+  --ws-bg-content: #F7F7F9;
+  --ws-bg-card: #FFFFFF;
+  --ws-orange: #FF5A1F;
+  --ws-orange-hover: #E54B12;
+  --ws-orange-light: #FFF0E8;
+  --ws-purple: #5141A8;
+  --ws-purple-hover: #423390;
+  --ws-purple-light: #F0EDFF;
+  --ws-text-primary: #252525;
+  --ws-text-secondary: #777777;
+  --ws-text-muted: #A0A0A0;
+  --ws-border: #EBECEF;
+  --ws-green: #16B86A;
+  --ws-amber: #F2A900;
+  --ws-red: #E5484D;
+  --ws-blue: #3678E8;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #f4f7fb;
-    color: #0f172a;
+    background-color: var(--ws-bg-content);
+    color: var(--ws-text-primary);
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--ws-bg-content);
+    overflow-x: clip;
+    color: var(--ws-text-primary);
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+    color: var(--ws-text-primary);
   }
+}
+
+/* Clean Warehouse SaaS Card Surface */
+.surface-solid {
+  background-color: #FFFFFF;
+  border: 1px solid #EBECEF;
+  box-shadow: 0 1px 3px rgba(37, 37, 37, 0.04);
+}
+
+/* Shell & Highlight Surface */
+.surface-glass {
+  background-color: #FFFFFF;
+  border: 1px solid #EBECEF;
+  box-shadow: 0 1px 3px rgba(37, 37, 37, 0.04);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes confirmPop {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.72;
+  }
+  55% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(-14px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeInFast {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-confirm-pop {
+  animation: confirmPop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-fast {
+  animation: fadeInFast 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-panel-in {
+  animation: panelReveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Prevent iOS auto-zoom on form controls below tablet width */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-confirm-pop,
+  .animate-drawer-in,
+  .animate-fade-fast,
+  .animate-panel-in {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
 }
