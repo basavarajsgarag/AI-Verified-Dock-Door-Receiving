@@ -73,14 +73,6 @@ const SIDEBAR_NAV_ITEMS: NavItem[] = [
     placement: 'main',
   },
   {
-    id: 'ai-verification',
-    label: 'AI Verification',
-    shortLabel: 'AI Verify',
-    description: 'Analyze cargo condition images with calibrated confidence and evidence.',
-    icon: ScanSearch,
-    placement: 'main',
-  },
-  {
     id: 'exceptions',
     label: 'Exceptions & Inspection',
     shortLabel: 'Inspect',
@@ -126,9 +118,6 @@ const FLAT_NAV_META: Array<{ id: NavSection; label: string; description: string;
 function isSidebarItemActive(itemId: NavSection, activeNav: NavSection): boolean {
   if (itemId === 'verification') {
     return activeNav === 'verification' || activeNav === 'sensors' || activeNav === 'wms';
-  }
-  if (itemId === 'ai-verification') {
-    return activeNav === 'ai-verification' || activeNav === 'model-performance';
   }
   if (itemId === 'exceptions') {
     return activeNav === 'exceptions' || activeNav === 'inspection';
@@ -265,7 +254,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     }
 
     for (const view of FLAT_NAV_META) {
-      if (canAccessNav(view.id) && view.label.toLowerCase().includes(q)) {
+      if (
+        view.id !== 'ai-verification' &&
+        canAccessNav(view.id) &&
+        view.label.toLowerCase().includes(q)
+      ) {
         results.push({
           id: `view-${view.id}`,
           title: view.label,
@@ -348,10 +341,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     );
 
     return (
-      <div className="flex-1 flex flex-col justify-between gap-3">
-        <div className="space-y-0.5">{mainItems.map(renderNavButton)}</div>
+      <div className="flex-1 flex flex-col justify-between gap-4">
+        <div className="space-y-1">{mainItems.map(renderNavButton)}</div>
         {bottomItems.length > 0 && (
-          <div className="pt-2.5 border-t border-[#EBECEF] space-y-0.5">
+          <div className="pt-3 border-t border-[#EBECEF] space-y-1">
             {bottomItems.map(renderNavButton)}
           </div>
         )}
@@ -398,10 +391,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     };
 
     return (
-      <div className="h-full flex flex-col justify-between gap-2">
-        <div className="space-y-1">{mainItems.map(renderCompactButton)}</div>
+      <div className="h-full flex flex-col justify-between gap-3">
+        <div className="space-y-1.5">{mainItems.map(renderCompactButton)}</div>
         {bottomItems.length > 0 && (
-          <div className="pt-2 border-t border-[#EBECEF] space-y-1">
+          <div className="pt-2.5 border-t border-[#EBECEF] space-y-1.5">
             {bottomItems.map(renderCompactButton)}
           </div>
         )}
