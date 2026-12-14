@@ -33,7 +33,7 @@ export const SystemStatusBadge: React.FC<{
     },
     DEGRADED: {
       bg: 'bg-[#FEF7E6]',
-      text: 'text-[#9A6B00]',
+      text: 'text-[#855800]',
       border: 'border-[#FBE2A8]',
       icon: AlertTriangle,
     },
@@ -44,16 +44,16 @@ export const SystemStatusBadge: React.FC<{
       icon: WifiOff,
     },
     SIMULATED: {
-      bg: 'bg-[#F0EDFF]',
-      text: 'text-[#5141A8]',
-      border: 'border-[#DCD6FF]',
+      bg: 'bg-[#EBF3FF]',
+      text: 'text-[#1D56B8]',
+      border: 'border-[#C5DAFA]',
       icon: FlaskConical,
     },
   };
 
   const cfg = styles[status];
   const Icon = cfg.icon;
-  const padClass = size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1 text-xs';
+  const padClass = size === 'sm' ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1 text-xs';
 
   return (
     <span
@@ -82,43 +82,24 @@ export const SimulatedDataWatermark: React.FC<{
 }> = ({ visible, label = 'SIMULATED DATA' }) => {
   if (!visible) return null;
   return (
-    <>
-      <div
-        role="region"
-        aria-label="Simulated Data Notice"
-        className="mb-4 rounded-xl border border-dashed border-[#F2A900] bg-[#FEF7E6] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#252525]"
-      >
-        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-          <FlaskConical className="w-4 h-4 text-[#9A6B00] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-          <div className="min-w-0">
-            <span className="font-bold tracking-wider uppercase mr-2 text-[#9A6B00]">{label}</span>
-            <span className="text-[#777777]">
-              Demo / Local simulation mode is active. Telemetry, pallet events, and receipts shown below are not live warehouse production reads.
-            </span>
-          </div>
-        </div>
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-[#FBE2A8] text-[#9A6B00] font-mono text-[11px] font-bold tracking-wider uppercase shrink-0">
-          <FlaskConical className="w-3 h-3" aria-hidden="true" />
-          <span>SIMULATED</span>
-        </span>
-      </div>
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-10 overflow-hidden select-none opacity-[0.03]"
-      >
-        <div className="grid grid-cols-3 gap-24 -rotate-12 scale-125 py-24">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div
-              key={i}
-              className="text-2xl font-black tracking-[0.3em] text-[#252525] uppercase text-center whitespace-nowrap"
-            >
-              {label}
-            </div>
-          ))}
+    <div
+      role="region"
+      aria-label="Simulated Data Notice"
+      className="mb-5 rounded-2xl border border-[#FBE2A8] bg-[#FEF7E6] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#0F172A]"
+    >
+      <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+        <FlaskConical className="w-4 h-4 text-[#855800] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+        <div className="min-w-0">
+          <span className="font-bold tracking-wider uppercase mr-2 text-[#855800]">{label}</span>
+          <span className="text-[#475569]">
+            Demo / Local simulation mode is active. Telemetry, pallet events, and receipts shown below are not live warehouse production reads.
+          </span>
         </div>
       </div>
-    </>
+      <span className="text-[12px] font-mono font-semibold text-[#855800] shrink-0">
+        Local Session
+      </span>
+    </div>
   );
 };
 
@@ -142,32 +123,38 @@ export const ModuleOnboardingCard: React.FC<{
   return (
     <section
       aria-label={`Onboarding: ${title}`}
-      className={`rounded-2xl border px-4 sm:px-5 py-4 mb-5 ${
+      className={`rounded-2xl border px-5 py-4.5 mb-5 ${
         isEmptyState
-          ? 'bg-[#FFF0E8]/60 border-[#FFD6C4] text-[#252525]'
-          : 'surface-solid text-[#252525]'
+          ? 'bg-[#EBF3FF] border-[#B9D3F7] text-[#0F172A]'
+          : 'surface-solid text-[#0F172A]'
       }`}
     >
-      <div className="flex items-start justify-between gap-3 sm:gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[#FFF0E8] text-[#FF5A1F] flex items-center justify-center shrink-0 mt-0.5">
-            <Info className="w-4 h-4" aria-hidden="true" />
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+          <div className="w-9 h-9 rounded-xl bg-[#DCEBFF] text-[#0B398C] flex items-center justify-center shrink-0 mt-0.5">
+            <Info className="w-4.5 h-4.5" aria-hidden="true" />
           </div>
-          <div className="space-y-2.5 min-w-0">
+          <div className="space-y-3 min-w-0 flex-1">
             <div>
-              <h2 className="text-sm font-bold text-[#252525]">{title}</h2>
-              <p className="text-xs text-[#777777] mt-0.5 leading-relaxed">{description}</p>
+              <h2 className="text-sm font-bold text-[#0F172A]">{title}</h2>
+              <p className="text-xs text-[#475569] mt-0.5 leading-relaxed">{description}</p>
             </div>
-            <ol className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs text-[#252525]">
+            <ol className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#D6E3F3] border-t border-[#D6E3F3] pt-3 text-xs text-[#0F172A]">
               {steps.map((step, idx) => (
                 <li
                   key={idx}
-                  className="bg-[#F7F7F9] border border-[#EBECEF] rounded-xl px-3 py-2 flex items-start gap-2"
+                  className={`flex items-start gap-2.5 ${
+                    idx === 0
+                      ? 'pb-2.5 md:pb-0 md:pr-4'
+                      : idx === 1
+                      ? 'py-2.5 md:py-0 md:px-4'
+                      : 'pt-2.5 md:pt-0 md:pl-4'
+                  }`}
                 >
-                  <span className="font-mono font-bold text-[#FF5A1F] shrink-0">
-                    {idx + 1}.
+                  <span className="w-5 h-5 rounded-full bg-[#DCEBFF] text-[#0B398C] font-mono text-[12px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    {idx + 1}
                   </span>
-                  <span className="text-[#777777]">{step}</span>
+                  <span className="text-[#334155] leading-relaxed">{step}</span>
                 </li>
               ))}
             </ol>
@@ -176,7 +163,7 @@ export const ModuleOnboardingCard: React.FC<{
                 <button
                   type="button"
                   onClick={onAction}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-xl bg-[#FF5A1F] text-white text-xs font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
                 >
                   {actionLabel}
                 </button>
@@ -188,7 +175,7 @@ export const ModuleOnboardingCard: React.FC<{
           <button
             type="button"
             onClick={onDismiss}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center rounded-xl text-[#777777] hover:text-[#252525] hover:bg-[#F7F7F9] cursor-pointer shrink-0"
+            className="min-h-[40px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center rounded-xl text-[#475569] hover:text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer shrink-0 transition-colors"
             aria-label={`Dismiss ${title} guide`}
           >
             <X className="w-4 h-4" />
@@ -216,36 +203,36 @@ export const KpiMetricCard: React.FC<{
   value,
   subtext,
   unavailableReason = 'Waiting for supporting live telemetry or ASN data.',
-  valueColorClass = 'text-[#252525]',
+  valueColorClass = 'text-[#0F172A]',
   icon: Icon,
   sparkBars,
   accentTone = 'orange',
 }) => {
   const iconToneMap = {
-    orange: 'bg-[#FFF0E8] text-[#FF5A1F]',
-    purple: 'bg-[#F0EDFF] text-[#5141A8]',
+    orange: 'bg-[#DCEBFF] text-[#0B398C]',
+    purple: 'bg-[#EBF3FF] text-[#1D56B8]',
     green: 'bg-[#EAF9F1] text-[#16B86A]',
-    blue: 'bg-[#EDF3FD] text-[#3678E8]',
+    blue: 'bg-[#EBF3FF] text-[#1D56B8]',
   };
   const barColorMap = {
-    orange: 'bg-[#FF5A1F]',
-    purple: 'bg-[#5141A8]',
+    orange: 'bg-[#0B398C]',
+    purple: 'bg-[#1D56B8]',
     green: 'bg-[#16B86A]',
-    blue: 'bg-[#3678E8]',
+    blue: 'bg-[#1D56B8]',
   };
 
   if (!available) {
     return (
-      <div className="bg-white rounded-2xl border border-dashed border-[#EBECEF] px-5 py-4 shadow-[0_1px_3px_rgba(37,37,37,0.03)]">
+      <div className="bg-white rounded-2xl border border-dashed border-[#D6E3F3] px-5 py-4 shadow-[0_1px_3px_rgba(11,57,140,0.04)]">
         <div className="flex items-center justify-between gap-2">
-          <div className="text-xs font-medium text-[#777777]">{label}</div>
-          {Icon && <Icon className="w-4 h-4 text-[#A0A0A0] shrink-0" aria-hidden="true" />}
+          <div className="text-xs font-medium text-[#475569]">{label}</div>
+          {Icon && <Icon className="w-4 h-4 text-[#64748B] shrink-0" aria-hidden="true" />}
         </div>
-        <div className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#252525]">
-          <HelpCircle className="w-3.5 h-3.5 text-[#777777] shrink-0" aria-hidden="true" />
+        <div className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A]">
+          <HelpCircle className="w-3.5 h-3.5 text-[#475569] shrink-0" aria-hidden="true" />
           <span>Metric Unavailable</span>
         </div>
-        <p className="text-[11px] text-[#777777] mt-1.5 leading-snug">
+        <p className="text-[13px] text-[#475569] mt-1.5 leading-snug">
           {unavailableReason}
         </p>
       </div>
@@ -253,27 +240,27 @@ export const KpiMetricCard: React.FC<{
   }
 
   return (
-    <div className="surface-solid rounded-2xl px-5 py-4 flex flex-col justify-between">
+    <div className="surface-solid rounded-2xl px-5 py-4.5 flex flex-col justify-between transition-colors hover:border-[#B9D3F7]">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           {Icon && (
-            <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${iconToneMap[accentTone]}`}>
-              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${iconToneMap[accentTone]}`}>
+              <Icon className="w-4 h-4" aria-hidden="true" />
             </div>
           )}
-          <div className="text-xs font-medium text-[#777777] truncate">{label}</div>
+          <div className="text-xs font-semibold text-[#475569] truncate">{label}</div>
         </div>
       </div>
 
       <div className="mt-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <div
-            className={`text-2xl sm:text-[26px] font-bold tabular-nums tracking-tight leading-none ${valueColorClass}`}
+            className={`text-2xl sm:text-[30px] font-bold tabular-nums tracking-tight leading-none ${valueColorClass}`}
           >
             {value}
           </div>
           {subtext && (
-            <div className="text-[11px] text-[#777777] mt-2 leading-snug truncate">
+            <div className="text-[13px] text-[#475569] mt-2 leading-snug truncate">
               {subtext}
             </div>
           )}
@@ -304,8 +291,8 @@ export const ConfidenceBadge: React.FC<{
 }> = ({ category, calibratedPct, abstained = false }) => {
   const styleMap: Record<ConfidenceCategory, string> = {
     High: 'bg-[#EAF9F1] text-[#0E834B] border-[#BCEAD3]',
-    Medium: 'bg-[#EDF3FD] text-[#285BB5] border-[#C5D9FA]',
-    'Needs Check': 'bg-[#FEF7E6] text-[#9A6B00] border-[#FBE2A8]',
+    Medium: 'bg-[#EBF3FF] text-[#1D56B8] border-[#C5DAFA]',
+    'Needs Check': 'bg-[#FEF7E6] text-[#855800] border-[#FBE2A8]',
   };
 
   return (

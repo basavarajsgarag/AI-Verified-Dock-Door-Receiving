@@ -98,15 +98,15 @@ function getConditionTone(status: AiConditionStatus): {
   }
   if (status === 'Attention Required') {
     return {
-      text: 'text-[#9A6B00]',
+      text: 'text-[#855800]',
       bg: 'bg-[#FEF7E6]',
       border: 'border-[#FBE2A8]',
     };
   }
   return {
-    text: 'text-[#252525]',
-    bg: 'bg-[#F7F7F9]',
-    border: 'border-[#EBECEF]',
+    text: 'text-[#0F172A]',
+    bg: 'bg-[#EFF5FC]',
+    border: 'border-[#D6E3F3]',
   };
 }
 
@@ -349,10 +349,10 @@ export const AiVerificationView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#252525]">
+          <h2 className="text-xl font-bold text-[#0F172A]">
             AI Visual Inspection
           </h2>
-          <p className="text-xs text-[#777777] mt-0.5">
+          <p className="text-xs text-[#475569] mt-0.5">
             Multimodal vision inspection with temperature-scaled confidence calibration, abstention gating, and supporting evidence. Separate from deterministic RFID/ASN rules.
           </p>
         </div>
@@ -362,7 +362,7 @@ export const AiVerificationView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveNav('model-performance')}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#DCD6FF] bg-[#F0EDFF] text-xs font-semibold text-[#5141A8] hover:bg-[#E4DFFF] cursor-pointer whitespace-nowrap transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#C5DAFA] bg-[#EBF3FF] text-xs font-semibold text-[#1D56B8] hover:bg-[#DCEBFF] cursor-pointer whitespace-nowrap transition-colors"
             >
               <span>Model Performance →</span>
             </button>
@@ -378,9 +378,9 @@ export const AiVerificationView: React.FC = () => {
                     'text/markdown;charset=utf-8'
                   )
                 }
-                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer whitespace-nowrap transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap transition-colors"
               >
-                <Download className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-[#475569]" aria-hidden="true" />
                 <span>Export .md</span>
               </button>
               <button
@@ -393,17 +393,17 @@ export const AiVerificationView: React.FC = () => {
                     'application/json'
                   );
                 }}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer whitespace-nowrap transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap transition-colors"
               >
-                <FileJson className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
+                <FileJson className="w-3.5 h-3.5 text-[#475569]" aria-hidden="true" />
                 <span>Export JSON</span>
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer whitespace-nowrap transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap transition-colors"
               >
-                <Printer className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
+                <Printer className="w-3.5 h-3.5 text-[#475569]" aria-hidden="true" />
                 <span>Print</span>
               </button>
             </>
@@ -415,12 +415,12 @@ export const AiVerificationView: React.FC = () => {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Image Preview & Upload */}
         <section className="xl:col-span-5 surface-solid rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#EBECEF] pb-3 gap-2">
+          <div className="flex items-center justify-between border-b border-[#D6E3F3] pb-3 gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-[#252525]">
+              <h3 className="text-sm font-semibold text-[#0F172A]">
                 Inspection Image &amp; Zoom
               </h3>
-              <p className="text-xs text-[#777777] mt-0.5">
+              <p className="text-xs text-[#475569] mt-0.5">
                 Upload pallet, carton, or label photo (PNG, JPEG, WebP)
               </p>
             </div>
@@ -428,7 +428,7 @@ export const AiVerificationView: React.FC = () => {
               <button
                 type="button"
                 onClick={clearSelectedImage}
-                className="min-h-[36px] px-2.5 text-xs font-medium text-[#777777] hover:text-[#252525] inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[36px] px-2.5 text-xs font-medium text-[#475569] hover:text-[#0F172A] inline-flex items-center gap-1 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Clear</span>
@@ -452,7 +452,7 @@ export const AiVerificationView: React.FC = () => {
                 handleFileSelected(e.dataTransfer.files?.[0]);
               }}
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-[#EBECEF] hover:border-[#FF5A1F] bg-[#F7F7F9] rounded-2xl p-8 text-center cursor-pointer transition-colors space-y-3"
+              className="border-2 border-dashed border-[#D6E3F3] hover:border-[#0B398C] bg-[#EFF5FC] rounded-2xl p-8 text-center cursor-pointer transition-colors space-y-3"
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
@@ -461,21 +461,21 @@ export const AiVerificationView: React.FC = () => {
                 }
               }}
             >
-              <div className="w-11 h-11 rounded-xl bg-[#F0EDFF] text-[#5141A8] flex items-center justify-center mx-auto">
+              <div className="w-11 h-11 rounded-xl bg-[#EBF3FF] text-[#1D56B8] flex items-center justify-center mx-auto">
                 <ImagePlus className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-xs font-semibold text-[#252525]">
+                <div className="text-xs font-semibold text-[#0F172A]">
                   Click to upload or drag &amp; drop an inspection photo
                 </div>
-                <p className="text-[11px] text-[#777777] mt-1">
+                <p className="text-[13px] text-[#475569] mt-1">
                   Supports PNG, JPEG, WebP up to 10 MB
                 </p>
               </div>
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="relative rounded-2xl overflow-auto border border-[#EBECEF] bg-[#F7F7F9] max-h-80">
+              <div className="relative rounded-2xl overflow-auto border border-[#D6E3F3] bg-[#EFF5FC] max-h-80">
                 <img
                   src={displayedPreviewUrl}
                   alt={`Preview of ${displayedFileName}`}
@@ -488,17 +488,17 @@ export const AiVerificationView: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="inline-flex items-center gap-1 p-1 bg-[#F7F7F9] border border-[#EBECEF] rounded-full">
+                <div className="inline-flex items-center gap-1 p-1 bg-[#EFF5FC] border border-[#D6E3F3] rounded-full">
                   {([1, 1.5, 2] as const).map((z) => (
                     <button
                       key={z}
                       type="button"
                       onClick={() => setZoomLevel(z)}
                       aria-pressed={zoomLevel === z}
-                      className={`min-h-[34px] px-2.5 rounded-full text-[11px] font-mono font-semibold cursor-pointer ${
+                      className={`min-h-[34px] px-2.5 rounded-full text-[13px] font-mono font-semibold cursor-pointer ${
                         zoomLevel === z
-                          ? 'bg-[#FF5A1F] text-white shadow-2xs'
-                          : 'text-[#777777] hover:text-[#252525]'
+                          ? 'bg-[#0B398C] text-white shadow-2xs'
+                          : 'text-[#475569] hover:text-[#0F172A]'
                       }`}
                     >
                       {z}x
@@ -507,7 +507,7 @@ export const AiVerificationView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setZoomModalOpen(true)}
-                    className="min-h-[34px] px-2.5 rounded-full text-[11px] font-semibold text-[#252525] hover:bg-white inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[34px] px-2.5 rounded-full text-[13px] font-semibold text-[#0F172A] hover:bg-white inline-flex items-center gap-1 cursor-pointer"
                     aria-label="Open enlarged image preview"
                   >
                     <Maximize2 className="w-3 h-3" aria-hidden="true" />
@@ -517,12 +517,12 @@ export const AiVerificationView: React.FC = () => {
 
                 <div className="flex items-center gap-2">
                   {imageSizeLabel && (
-                    <span className="font-mono text-[#777777]">{imageSizeLabel}</span>
+                    <span className="font-mono text-[#475569]">{imageSizeLabel}</span>
                   )}
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="min-h-[36px] px-2.5 text-[#FF5A1F] hover:text-[#E54B12] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[36px] px-2.5 text-[#0B398C] hover:text-[#082C6E] font-semibold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Upload Photo</span>
@@ -532,17 +532,17 @@ export const AiVerificationView: React.FC = () => {
             </div>
           )}
 
-          <div className="space-y-3 pt-2 border-t border-[#EBECEF] text-xs">
-            <div className="grid grid-cols-2 gap-3 bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-3">
+          <div className="space-y-3 pt-2 border-t border-[#D6E3F3] text-xs">
+            <div className="grid grid-cols-2 gap-3 bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3">
               <div>
-                <div className="text-[#777777]">Linked ASN</div>
-                <div className="font-mono font-semibold text-[#252525] mt-0.5">
+                <div className="text-[#475569]">Linked ASN</div>
+                <div className="font-mono font-semibold text-[#0F172A] mt-0.5">
                   {activeAsn?.asnNumber || 'None selected'}
                 </div>
               </div>
               <div>
-                <div className="text-[#777777]">Dock Door</div>
-                <div className="font-semibold text-[#252525] mt-0.5">
+                <div className="text-[#475569]">Dock Door</div>
+                <div className="font-semibold text-[#0F172A] mt-0.5">
                   {settings.dockDoorId}
                 </div>
               </div>
@@ -551,7 +551,7 @@ export const AiVerificationView: React.FC = () => {
             <div>
               <label
                 htmlFor="ai-inspection-focus"
-                className="block font-semibold text-[#252525] mb-1.5"
+                className="block font-semibold text-[#0F172A] mb-1.5"
               >
                 Inspection Focus (Optional)
               </label>
@@ -561,7 +561,7 @@ export const AiVerificationView: React.FC = () => {
                 value={inspectionFocus}
                 onChange={(e) => setInspectionFocus(e.target.value)}
                 placeholder="e.g., Check corner crush damage, pallet wrap, or shipping label"
-                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#D6E3F3] rounded-xl text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
               />
             </div>
 
@@ -579,7 +579,7 @@ export const AiVerificationView: React.FC = () => {
               type="button"
               disabled={!imagePreviewUrl || analyzing}
               onClick={() => void handleRunAnalysis()}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#0B398C] text-white font-semibold hover:bg-[#082C6E] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {analyzing ? (
                 <>
@@ -600,15 +600,15 @@ export const AiVerificationView: React.FC = () => {
         <section className="xl:col-span-7 surface-solid rounded-2xl p-5 space-y-5">
           {!activeResult ? (
             <div className="py-16 text-center space-y-3 max-w-md mx-auto">
-              <div className="w-11 h-11 rounded-xl bg-[#F0EDFF] text-[#5141A8] flex items-center justify-center mx-auto">
+              <div className="w-11 h-11 rounded-xl bg-[#EBF3FF] text-[#1D56B8] flex items-center justify-center mx-auto">
                 <ScanSearch className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div className="text-sm font-semibold text-[#252525]">
+              <div className="text-sm font-semibold text-[#0F172A]">
                 No AI Visual Inspection Run Yet
               </div>
-              <p className="text-xs text-[#777777] leading-relaxed">
+              <p className="text-xs text-[#475569] leading-relaxed">
                 Upload a photo of a pallet, shipping label, or carton and click{' '}
-                <strong className="text-[#252525]">Run AI Visual Inspection</strong>{' '}
+                <strong className="text-[#0F172A]">Run AI Visual Inspection</strong>{' '}
                 to generate calibrated probabilities, abstention checks, supporting evidence, and an exportable report.
               </p>
             </div>
@@ -617,13 +617,13 @@ export const AiVerificationView: React.FC = () => {
               {(() => {
                 const tone = getConditionTone(activeResult.conditionStatus);
                 return (
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#EBECEF]">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#D6E3F3]">
                     <div>
-                      <div className="text-xs text-[#777777]">
+                      <div className="text-xs text-[#475569]">
                         Model: <span className="font-mono">{activeResult.model}</span> ·{' '}
                         {formatUtcTime(activeResult.analyzedAt)}
                       </div>
-                      <h3 className="text-base font-bold text-[#252525] mt-0.5">
+                      <h3 className="text-base font-bold text-[#0F172A] mt-0.5">
                         Inspection Report — {activeResult.fileName}
                       </h3>
                     </div>
@@ -651,14 +651,14 @@ export const AiVerificationView: React.FC = () => {
               {activeResult.abstained && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-[#FBE2A8] bg-[#FEF7E6] px-4 py-3 text-xs text-[#9A6B00] flex items-start gap-2.5"
+                  className="rounded-xl border border-[#FBE2A8] bg-[#FEF7E6] px-4 py-3 text-xs text-[#855800] flex items-start gap-2.5"
                 >
                   <ShieldAlert className="w-4 h-4 text-[#F2A900] shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
                     <div className="font-bold">
                       Automated Abstention Triggered — Needs Operator Check
                     </div>
-                    <p className="mt-0.5 text-[#9A6B00]">
+                    <p className="mt-0.5 text-[#855800]">
                       {activeResult.abstentionReason ||
                         'Model confidence or top-two class margin did not meet the automated pass gate.'}
                     </p>
@@ -695,12 +695,12 @@ export const AiVerificationView: React.FC = () => {
               </div>
 
               {activeResult.classProbabilities && (
-                <div className="bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-4 space-y-2.5">
+                <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#252525]">
+                    <span className="font-semibold text-[#0F172A]">
                       Calibrated Class Probability Distribution
                     </span>
-                    <span className="font-mono text-[11px] text-[#777777] tabular-nums">
+                    <span className="font-mono text-[13px] text-[#475569] tabular-nums">
                       {activeResult.telemetryMetrics?.entropy !== undefined
                         ? `Entropy ${activeResult.telemetryMetrics.entropy} bits`
                         : ''}
@@ -714,12 +714,12 @@ export const AiVerificationView: React.FC = () => {
                       return (
                         <div key={cls} className="space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span className="font-medium text-[#252525]">{cls}</span>
-                            <span className="font-mono tabular-nums font-semibold text-[#252525]">
+                            <span className="font-medium text-[#0F172A]">{cls}</span>
+                            <span className="font-mono tabular-nums font-semibold text-[#0F172A]">
                               {pct}%
                             </span>
                           </div>
-                          <div className="h-2 rounded-full bg-[#EBECEF] overflow-hidden">
+                          <div className="h-2 rounded-full bg-[#D6E3F3] overflow-hidden">
                             <div
                               className={`h-full rounded-full ${
                                 cls === 'Pass'
@@ -728,7 +728,7 @@ export const AiVerificationView: React.FC = () => {
                                   ? 'bg-[#E5484D]'
                                   : cls === 'Attention Required'
                                   ? 'bg-[#F2A900]'
-                                  : 'bg-[#777777]'
+                                  : 'bg-[#475569]'
                               }`}
                               style={{ width: `${pct}%` }}
                             />
@@ -741,27 +741,27 @@ export const AiVerificationView: React.FC = () => {
               )}
 
               <div className="space-y-2 text-xs">
-                <h4 className="font-semibold text-[#252525]">Visual Summary</h4>
-                <p className="text-[#777777] leading-relaxed">{activeResult.summary}</p>
+                <h4 className="font-semibold text-[#0F172A]">Visual Summary</h4>
+                <p className="text-[#475569] leading-relaxed">{activeResult.summary}</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div className="bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-3.5 space-y-1.5">
-                  <h4 className="font-semibold text-[#252525]">Decision Reasons</h4>
+                <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3.5 space-y-1.5">
+                  <h4 className="font-semibold text-[#0F172A]">Decision Reasons</h4>
                   {activeResult.decisionReasons.length > 0 ? (
-                    <ul className="list-disc pl-4 space-y-1 text-[#777777]">
+                    <ul className="list-disc pl-4 space-y-1 text-[#475569]">
                       {activeResult.decisionReasons.map((r, i) => (
                         <li key={i}>{r}</li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-[#777777]">Derived from itemized findings below.</p>
+                    <p className="text-[#475569]">Derived from itemized findings below.</p>
                   )}
                 </div>
 
-                <div className="bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-3.5 space-y-1.5">
-                  <h4 className="font-semibold text-[#252525]">Supporting Evidence</h4>
-                  <ul className="list-disc pl-4 space-y-1 text-[#777777]">
+                <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3.5 space-y-1.5">
+                  <h4 className="font-semibold text-[#0F172A]">Supporting Evidence</h4>
+                  <ul className="list-disc pl-4 space-y-1 text-[#475569]">
                     {activeResult.supportingEvidence.map((ev, i) => (
                       <li key={i}>{ev}</li>
                     ))}
@@ -770,7 +770,7 @@ export const AiVerificationView: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold text-[#252525]">
+                <h4 className="text-xs font-semibold text-[#0F172A]">
                   Itemized Vision Findings ({activeResult.findings.length})
                 </h4>
                 {/* Mobile Findings Cards */}
@@ -778,10 +778,10 @@ export const AiVerificationView: React.FC = () => {
                   {activeResult.findings.map((finding, idx) => (
                     <div
                       key={idx}
-                      className="border border-[#EBECEF] rounded-xl p-3 text-xs space-y-1 bg-[#F7F7F9]"
+                      className="border border-[#D6E3F3] rounded-xl p-3 text-xs space-y-1 bg-[#EFF5FC]"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#252525]">
+                        <span className="font-semibold text-[#0F172A]">
                           {finding.category}
                         </span>
                         <span
@@ -789,23 +789,23 @@ export const AiVerificationView: React.FC = () => {
                             finding.severity === 'Critical'
                               ? 'text-[#B92D32]'
                               : finding.severity === 'Warning'
-                              ? 'text-[#9A6B00]'
-                              : 'text-[#777777]'
+                              ? 'text-[#855800]'
+                              : 'text-[#475569]'
                           }`}
                         >
                           {finding.severity}
                         </span>
                       </div>
-                      <p className="text-[#252525]">{finding.observation}</p>
-                      <p className="text-[#777777] text-[11px]">{finding.supportingSignal}</p>
+                      <p className="text-[#0F172A]">{finding.observation}</p>
+                      <p className="text-[#475569] text-[13px]">{finding.supportingSignal}</p>
                     </div>
                   ))}
                 </div>
 
                 {/* Desktop Findings Table */}
-                <div className="hidden md:block border border-[#EBECEF] rounded-xl overflow-hidden">
+                <div className="hidden md:block border border-[#D6E3F3] rounded-xl overflow-hidden">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+                    <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
                       <tr>
                         <th className="py-2.5 px-3.5 font-semibold">Category</th>
                         <th className="py-2.5 px-3.5 font-semibold">Observation</th>
@@ -813,16 +813,16 @@ export const AiVerificationView: React.FC = () => {
                         <th className="py-2.5 px-3.5 font-semibold">Severity</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#EBECEF]">
+                    <tbody className="divide-y divide-[#D6E3F3]">
                       {activeResult.findings.map((finding, idx) => (
                         <tr key={idx} className="align-top">
-                          <td className="py-2.5 px-3.5 font-semibold text-[#252525] whitespace-nowrap">
+                          <td className="py-2.5 px-3.5 font-semibold text-[#0F172A] whitespace-nowrap">
                             {finding.category}
                           </td>
-                          <td className="py-2.5 px-3.5 text-[#777777] leading-relaxed">
+                          <td className="py-2.5 px-3.5 text-[#475569] leading-relaxed">
                             {finding.observation}
                           </td>
-                          <td className="py-2.5 px-3.5 text-[#777777]">
+                          <td className="py-2.5 px-3.5 text-[#475569]">
                             {finding.supportingSignal}
                           </td>
                           <td
@@ -830,8 +830,8 @@ export const AiVerificationView: React.FC = () => {
                               finding.severity === 'Critical'
                                 ? 'text-[#B92D32]'
                                 : finding.severity === 'Warning'
-                                ? 'text-[#9A6B00]'
-                                : 'text-[#777777]'
+                                ? 'text-[#855800]'
+                                : 'text-[#475569]'
                             }`}
                           >
                             {finding.severity}
@@ -844,11 +844,11 @@ export const AiVerificationView: React.FC = () => {
               </div>
 
               {activeResult.recommendedActions.length > 0 && (
-                <div className="bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-3.5 text-xs space-y-1.5">
-                  <div className="font-semibold text-[#252525]">
+                <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3.5 text-xs space-y-1.5">
+                  <div className="font-semibold text-[#0F172A]">
                     Recommended Operator Actions
                   </div>
-                  <ul className="list-disc pl-4 space-y-1 text-[#777777]">
+                  <ul className="list-disc pl-4 space-y-1 text-[#475569]">
                     {activeResult.recommendedActions.map((act, idx) => (
                       <li key={idx}>{act}</li>
                     ))}
@@ -857,19 +857,19 @@ export const AiVerificationView: React.FC = () => {
               )}
 
               {canPerform('override_ai_decision') && (
-                <div className="border-t border-[#EBECEF] pt-4 space-y-3 text-xs">
+                <div className="border-t border-[#D6E3F3] pt-4 space-y-3 text-xs">
                   <div className="flex items-center justify-between">
-                    <h4 className="font-bold text-[#252525]">
+                    <h4 className="font-bold text-[#0F172A]">
                       Operator Disposition / Override Audit
                     </h4>
                     {activeResult.operatorOverride && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#F0EDFF] border border-[#DCD6FF] text-[#5141A8] font-semibold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#EBF3FF] border border-[#C5DAFA] text-[#1D56B8] font-semibold">
                         Logged: {activeResult.operatorOverride.decision}
                       </span>
                     )}
                   </div>
                   {activeResult.operatorOverride ? (
-                    <div className="bg-[#F0EDFF] border border-[#DCD6FF] rounded-xl p-3 space-y-1 text-[#252525]">
+                    <div className="bg-[#EBF3FF] border border-[#C5DAFA] rounded-xl p-3 space-y-1 text-[#0F172A]">
                       <div>
                         <strong>Decision:</strong> {activeResult.operatorOverride.decision} by{' '}
                         {activeResult.operatorOverride.operatorName}
@@ -884,12 +884,12 @@ export const AiVerificationView: React.FC = () => {
                   ) : (
                     <form
                       onSubmit={handleLogOverride}
-                      className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-3.5"
+                      className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3.5"
                     >
                       <div>
                         <label
                           htmlFor="ai-override-decision"
-                          className="block font-semibold text-[#252525] mb-1"
+                          className="block font-semibold text-[#0F172A] mb-1"
                         >
                           Operator Decision
                         </label>
@@ -899,7 +899,7 @@ export const AiVerificationView: React.FC = () => {
                           onChange={(e) =>
                             setOverrideDecision(e.target.value as OperatorDecision)
                           }
-                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-[#EBECEF] bg-white px-2.5 py-1.5 text-xs text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-[#D6E3F3] bg-white px-2.5 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                         >
                           <option value="Approved">Approve / Release Pallet</option>
                           <option value="Rejected">Reject / Hold for Claim</option>
@@ -908,7 +908,7 @@ export const AiVerificationView: React.FC = () => {
                       <div>
                         <label
                           htmlFor="ai-override-reason"
-                          className="block font-semibold text-[#252525] mb-1"
+                          className="block font-semibold text-[#0F172A] mb-1"
                         >
                           Override / Verification Reason
                         </label>
@@ -919,14 +919,14 @@ export const AiVerificationView: React.FC = () => {
                           value={overrideReason}
                           onChange={(e) => setOverrideReason(e.target.value)}
                           placeholder="e.g., Wrap intact on reverse side"
-                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-[#EBECEF] bg-white px-2.5 py-1.5 text-xs text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-[#D6E3F3] bg-white px-2.5 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                         />
                       </div>
                       <div className="flex flex-col justify-between gap-2">
                         <div>
                           <label
                             htmlFor="ai-override-outcome"
-                            className="block font-semibold text-[#252525] mb-1"
+                            className="block font-semibold text-[#0F172A] mb-1"
                           >
                             Final Outcome
                           </label>
@@ -935,12 +935,12 @@ export const AiVerificationView: React.FC = () => {
                             type="text"
                             value={overrideOutcome}
                             onChange={(e) => setOverrideOutcome(e.target.value)}
-                            className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-[#EBECEF] bg-white px-2.5 py-1.5 text-xs text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                            className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-[#D6E3F3] bg-white px-2.5 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                           />
                         </div>
                         <button
                           type="submit"
-                          className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-full bg-[#252525] text-white font-semibold hover:bg-black cursor-pointer"
+                          className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-full bg-[#0F172A] text-white font-semibold hover:bg-black cursor-pointer"
                         >
                           Record Decision in Audit
                         </button>
@@ -973,14 +973,14 @@ export const AiVerificationView: React.FC = () => {
       {/* Priority 2 (Last): Inspection History */}
       {aiAnalyses.length > 0 && (
         <section className="surface-solid rounded-2xl overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#EBECEF] flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[#252525]">
+          <div className="px-5 py-3.5 border-b border-[#D6E3F3] flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[#0F172A]">
               AI Visual Inspection History ({aiAnalyses.length})
             </h3>
             <button
               type="button"
               onClick={clearAiAnalyses}
-              className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-medium text-[#777777] hover:text-[#B92D32] cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-medium text-[#475569] hover:text-[#B92D32] cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Clear History</span>
@@ -988,7 +988,7 @@ export const AiVerificationView: React.FC = () => {
           </div>
 
           {/* Mobile History Cards */}
-          <div className="md:hidden divide-y divide-[#EBECEF]">
+          <div className="md:hidden divide-y divide-[#D6E3F3]">
             {aiAnalyses.map((item) => {
               const isSelected = activeResult?.id === item.id;
               return (
@@ -998,11 +998,11 @@ export const AiVerificationView: React.FC = () => {
                   onClick={() => setActiveResultId(item.id)}
                   aria-pressed={isSelected}
                   className={`w-full text-left p-4 space-y-2 text-xs cursor-pointer ${
-                    isSelected ? 'bg-[#FFF0E8]/60' : 'bg-white'
+                    isSelected ? 'bg-[#DCEBFF]/60' : 'bg-white'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-semibold text-[#252525] truncate">
+                    <span className="font-mono font-semibold text-[#0F172A] truncate">
                       {item.fileName}
                     </span>
                     <ConfidenceBadge
@@ -1013,7 +1013,7 @@ export const AiVerificationView: React.FC = () => {
                       abstained={item.abstained}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[#777777]">
+                  <div className="flex items-center justify-between text-[#475569]">
                     <span>{item.conditionStatus}</span>
                     <span className="font-mono">{item.asnNumber || '—'}</span>
                   </div>
@@ -1025,7 +1025,7 @@ export const AiVerificationView: React.FC = () => {
           {/* Desktop History Table */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+              <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
                 <tr>
                   <th className="py-2.5 px-5 font-semibold">Analyzed At</th>
                   <th className="py-2.5 px-4 font-semibold">Image</th>
@@ -1037,17 +1037,17 @@ export const AiVerificationView: React.FC = () => {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EBECEF]">
+              <tbody className="divide-y divide-[#D6E3F3]">
                 {aiAnalyses.map((item) => {
                   const isSelected = activeResult?.id === item.id;
                   return (
                     <tr
                       key={item.id}
-                      className={`hover:bg-[#F7F7F9]/70 ${
-                        isSelected ? 'bg-[#FFF0E8]/60' : ''
+                      className={`hover:bg-[#EFF5FC]/70 ${
+                        isSelected ? 'bg-[#DCEBFF]/60' : ''
                       }`}
                     >
-                      <td className="py-2.5 px-5 font-mono tabular-nums text-[#777777] whitespace-nowrap">
+                      <td className="py-2.5 px-5 font-mono tabular-nums text-[#475569] whitespace-nowrap">
                         {formatUtcTime(item.analyzedAt)}
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap">
@@ -1055,15 +1055,15 @@ export const AiVerificationView: React.FC = () => {
                           type="button"
                           onClick={() => setActiveResultId(item.id)}
                           aria-pressed={isSelected}
-                          className="font-mono font-semibold text-[#252525] hover:text-[#FF5A1F] truncate max-w-[200px] cursor-pointer text-left"
+                          className="font-mono font-semibold text-[#0F172A] hover:text-[#0B398C] truncate max-w-[200px] cursor-pointer text-left"
                         >
                           {item.fileName}
                         </button>
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-[#777777] whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-mono text-[#475569] whitespace-nowrap">
                         {item.asnNumber || '—'}
                       </td>
-                      <td className="py-2.5 px-4 font-semibold text-[#252525] whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-semibold text-[#0F172A] whitespace-nowrap">
                         {item.conditionStatus}
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap">
@@ -1075,7 +1075,7 @@ export const AiVerificationView: React.FC = () => {
                           abstained={item.abstained}
                         />
                       </td>
-                      <td className="py-2.5 px-5 font-mono tabular-nums text-right font-semibold text-[#252525]">
+                      <td className="py-2.5 px-5 font-mono tabular-nums text-right font-semibold text-[#0F172A]">
                         {item.calibratedConfidencePct ?? item.overallConfidencePct}%
                       </td>
                     </tr>
@@ -1090,14 +1090,14 @@ export const AiVerificationView: React.FC = () => {
       {/* Fullscreen Image Zoom Modal */}
       {zoomModalOpen && displayedPreviewUrl && (
         <div
-          className="fixed inset-0 z-50 bg-[#252525]/75 flex flex-col items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/75 flex flex-col items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Zoomed Inspection Photo"
         >
           <div className="surface-solid rounded-2xl max-w-4xl w-full p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-semibold text-[#252525] truncate">
+              <span className="font-mono text-xs font-semibold text-[#0F172A] truncate">
                 {displayedFileName}
               </span>
               <div className="flex items-center gap-2">
@@ -1106,7 +1106,7 @@ export const AiVerificationView: React.FC = () => {
                   onClick={() =>
                     setZoomLevel((z) => (z === 2 ? 1.5 : z === 1.5 ? 1 : 1))
                   }
-                  className="min-h-[38px] px-3 rounded-full border border-[#EBECEF] text-xs font-medium text-[#252525] inline-flex items-center gap-1 cursor-pointer hover:bg-[#F7F7F9]"
+                  className="min-h-[38px] px-3 rounded-full border border-[#D6E3F3] text-xs font-medium text-[#0F172A] inline-flex items-center gap-1 cursor-pointer hover:bg-[#EFF5FC]"
                 >
                   <ZoomOut className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Out</span>
@@ -1116,7 +1116,7 @@ export const AiVerificationView: React.FC = () => {
                   onClick={() =>
                     setZoomLevel((z) => (z === 1 ? 1.5 : z === 1.5 ? 2 : 2))
                   }
-                  className="min-h-[38px] px-3 rounded-full border border-[#EBECEF] text-xs font-medium text-[#252525] inline-flex items-center gap-1 cursor-pointer hover:bg-[#F7F7F9]"
+                  className="min-h-[38px] px-3 rounded-full border border-[#D6E3F3] text-xs font-medium text-[#0F172A] inline-flex items-center gap-1 cursor-pointer hover:bg-[#EFF5FC]"
                 >
                   <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>In ({zoomLevel}x)</span>
@@ -1124,14 +1124,14 @@ export const AiVerificationView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setZoomModalOpen(false)}
-                  className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full bg-[#252525] text-white cursor-pointer"
+                  className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full bg-[#0F172A] text-white cursor-pointer"
                   aria-label="Close zoom preview"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
-            <div className="overflow-auto max-h-[75vh] rounded-xl bg-[#F7F7F9] border border-[#EBECEF] p-2">
+            <div className="overflow-auto max-h-[75vh] rounded-xl bg-[#EFF5FC] border border-[#D6E3F3] p-2">
               <img
                 src={displayedPreviewUrl}
                 alt={`Zoomed preview of ${displayedFileName}`}

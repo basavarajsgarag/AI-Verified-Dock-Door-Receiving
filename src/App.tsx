@@ -63,8 +63,8 @@ const AuthenticatedGate: React.FC = () => {
 
   if (isAuthChecking) {
     return (
-      <div className="min-h-screen bg-[#F7F7F9] flex items-center justify-center p-4">
-        <div className="bg-white border border-[#EBECEF] rounded-2xl px-6 py-4 text-xs text-[#777777] shadow-[0_1px_3px_rgba(37,37,37,0.04)]">
+      <div className="min-h-screen bg-[#EFF5FC] flex items-center justify-center p-4">
+        <div className="bg-white border border-[#D6E3F3] rounded-2xl px-6 py-4 text-xs text-[#475569] shadow-[0_1px_3px_rgba(11,57,140,0.05)]">
           Checking Aperture Venture workspace session...
         </div>
       </div>

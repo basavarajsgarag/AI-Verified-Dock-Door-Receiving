@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   EyeOff,
+  HelpCircle,
   ShieldAlert,
 } from 'lucide-react';
 import { useReceiving } from '../../context/ReceivingContext';
@@ -72,15 +73,15 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold text-[#252525]">Receiving Exceptions</h2>
-              <p className="text-xs text-[#777777] mt-0.5">
+              <h2 className="text-xl font-bold text-[#0F172A]">Receiving Exceptions</h2>
+              <p className="text-xs text-[#475569] mt-0.5">
                 Expected-unread, unexpected extra, weak/intermittent, duplicate burst, stray, and reverse-passage holds.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setActiveNav('inspection')}
-              className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-full bg-[#FF5A1F] text-white text-xs font-semibold hover:bg-[#E54B12] cursor-pointer self-start sm:self-auto transition-colors"
+              className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer self-start sm:self-auto transition-colors"
             >
               Open Operator Inspection →
             </button>
@@ -110,7 +111,7 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
 
       {/* Filter Bar */}
       <div className="surface-solid rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F7F7F9] border border-[#EBECEF] rounded-full">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#EFF5FC] border border-[#D6E3F3] rounded-full">
           {(
             [
               { id: 'ALL', label: `All (${counts.all})` },
@@ -119,29 +120,45 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
               { id: 'Extra', label: `Extra (${counts.extra})` },
               { id: 'Received', label: `Received (${counts.received})` },
             ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setStatusFilter(tab.id)}
-              aria-pressed={statusFilter === tab.id}
-              className={`min-h-[34px] px-3 py-1 text-xs font-semibold rounded-full transition-colors cursor-pointer whitespace-nowrap ${
-                statusFilter === tab.id
-                  ? 'bg-[#FF5A1F] text-white shadow-2xs'
-                  : 'text-[#777777] hover:text-[#252525]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ).map((tab) => {
+            const isActive = statusFilter === tab.id;
+            const isNotObserved = tab.id === 'Not Observed';
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                aria-pressed={isActive}
+                className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B398C] focus-visible:ring-offset-1 ${
+                  isNotObserved
+                    ? isActive
+                      ? 'bg-[#8F5B00] text-white font-bold border border-[#734800] shadow-sm ring-2 ring-[#F2A900]/45'
+                      : 'bg-[#FEF7E6] text-[#855800] font-bold border border-[#F2A900] shadow-[0_1px_3px_rgba(181,123,0,0.16)] ring-1 ring-[#F2A900]/30 hover:bg-[#FDECC8] hover:border-[#D99100]'
+                    : isActive
+                    ? 'bg-[#0B398C] text-white font-semibold shadow-2xs'
+                    : 'text-[#475569] font-semibold hover:text-[#0F172A]'
+                }`}
+              >
+                {isNotObserved && (
+                  <HelpCircle
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isActive ? 'text-[#FDE68A]' : 'text-[#D99100]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="tabular-nums">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <label className="inline-flex items-center gap-2 text-xs text-[#252525] cursor-pointer min-h-[38px]">
+        <label className="inline-flex items-center gap-2 text-xs text-[#0F172A] cursor-pointer min-h-[38px]">
           <input
             type="checkbox"
             checked={showResolved}
             onChange={(e) => setShowResolved(e.target.checked)}
-            className="w-4 h-4 rounded border-[#EBECEF] accent-[#FF5A1F]"
+            className="w-4 h-4 rounded border-[#D6E3F3] accent-[#0B398C]"
           />
           <span>Show resolved / deduplicated items</span>
         </label>
@@ -151,8 +168,8 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <div className="xl:col-span-7 surface-solid rounded-2xl overflow-hidden">
           {filtered.length === 0 ? (
-            <div className="p-10 text-center text-xs text-[#777777]">
-              <div className="text-sm font-semibold text-[#252525]">
+            <div className="p-10 text-center text-xs text-[#475569]">
+              <div className="text-sm font-semibold text-[#0F172A]">
                 {activeAsn
                   ? `No exceptions in this filter for ${activeAsn.asnNumber}`
                   : 'No exceptions available'}
@@ -164,14 +181,14 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
           ) : (
             <>
               {/* Phone Stacked Queue Cards */}
-              <div className="md:hidden divide-y divide-[#EBECEF]">
+              <div className="md:hidden divide-y divide-[#D6E3F3]">
                 {filtered.map((exc) => {
                   const isSelected = selectedException?.id === exc.id;
                   return (
                     <div
                       key={exc.id}
                       className={`p-4 space-y-2.5 text-xs ${
-                        isSelected ? 'bg-[#FFF0E8]/55' : 'bg-white'
+                        isSelected ? 'bg-[#DCEBFF]/55' : 'bg-white'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -181,18 +198,18 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                           aria-pressed={isSelected}
                           className="text-left flex-1 min-h-[44px] cursor-pointer"
                         >
-                          <div className="font-mono font-bold text-sm text-[#252525]">
+                          <div className="font-mono font-bold text-sm text-[#0F172A]">
                             {exc.epc}
                           </div>
-                          <div className="text-xs font-semibold text-[#777777] mt-0.5">
+                          <div className="text-xs font-semibold text-[#475569] mt-0.5">
                             {exc.type} · {exc.asnNumber}
                           </div>
                         </button>
                         <VerificationStatusText status={exc.status} />
                       </div>
-                      <p className="text-[#777777]">{exc.summary}</p>
+                      <p className="text-[#475569]">{exc.summary}</p>
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <span className="font-mono text-[11px] text-[#777777]">
+                        <span className="font-mono text-[13px] text-[#475569]">
                           {formatShortTime(exc.detectedAt)}
                         </span>
                         <div className="flex items-center gap-2">
@@ -206,7 +223,7 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                                   'Operator confirmed tag belongs to adjacent stationary staging rack.'
                                 )
                               }
-                              className="min-h-[38px] inline-flex items-center gap-1 px-3 rounded-xl border border-[#EBECEF] bg-white text-[#252525] font-semibold cursor-pointer"
+                              className="min-h-[38px] inline-flex items-center gap-1 px-3 rounded-xl border border-[#D6E3F3] bg-white text-[#0F172A] font-semibold cursor-pointer"
                             >
                               <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Dismiss</span>
@@ -215,7 +232,7 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                           <button
                             type="button"
                             onClick={() => openInspectionForEpc(exc.epc)}
-                            className="min-h-[38px] inline-flex items-center gap-1 px-4 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer"
+                            className="min-h-[38px] inline-flex items-center gap-1 px-4 rounded-full bg-[#0B398C] text-white font-semibold hover:bg-[#082C6E] cursor-pointer"
                           >
                             <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Inspect</span>
@@ -230,7 +247,7 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
               {/* Desktop Queue Table */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+                  <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
                     <tr>
                       <th className="py-3 px-4 font-semibold">EPC ID</th>
                       <th className="py-3 px-4 font-semibold">Reason</th>
@@ -239,7 +256,7 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                       <th className="py-3 px-4 font-semibold text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EBECEF]">
+                  <tbody className="divide-y divide-[#D6E3F3]">
                     {filtered.map((exc) => {
                       const isSelected = selectedException?.id === exc.id;
                       const latestInsp = inspections.find(
@@ -248,8 +265,8 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                       return (
                         <tr
                           key={exc.id}
-                          className={`hover:bg-[#F7F7F9] ${
-                            isSelected ? 'bg-[#FFF0E8]/55' : ''
+                          className={`hover:bg-[#EFF5FC] ${
+                            isSelected ? 'bg-[#DCEBFF]/55' : ''
                           }`}
                         >
                           <td className="py-3 px-4 whitespace-nowrap">
@@ -259,17 +276,17 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                               aria-pressed={isSelected}
                               className="text-left cursor-pointer group"
                             >
-                              <div className="font-mono font-semibold text-[#252525] group-hover:text-[#FF5A1F]">
+                              <div className="font-mono font-semibold text-[#0F172A] group-hover:text-[#0B398C]">
                                 {exc.epc}
                               </div>
-                              <div className="text-[11px] font-mono text-[#777777]">
+                              <div className="text-[13px] font-mono text-[#475569]">
                                 {exc.asnNumber}
                               </div>
                             </button>
                           </td>
-                          <td className="py-3 px-4 font-semibold text-[#252525]">
+                          <td className="py-3 px-4 font-semibold text-[#0F172A]">
                             <div>{exc.type}</div>
-                            <div className="text-[11px] font-normal text-[#777777]">
+                            <div className="text-[13px] font-normal text-[#475569]">
                               {latestInsp
                                 ? `Operator ${latestInsp.decision}`
                                 : exc.resolved
@@ -280,14 +297,14 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                           <td className="py-3 px-4 whitespace-nowrap">
                             <VerificationStatusText status={exc.status} />
                           </td>
-                          <td className="py-3 px-4 font-mono tabular-nums text-[#777777] whitespace-nowrap">
+                          <td className="py-3 px-4 font-mono tabular-nums text-[#475569] whitespace-nowrap">
                             {formatShortTime(exc.detectedAt)}
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => openInspectionForEpc(exc.epc)}
-                              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#0B398C] text-white font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
                             >
                               <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Inspect</span>
@@ -306,39 +323,39 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
         {/* Selected Exception Detail Panel */}
         <aside
           aria-label="Selected Exception Detail"
-          className="xl:col-span-5 surface-solid rounded-2xl p-5 space-y-4 animate-panel-in"
+          className="xl:col-span-5 xl:sticky xl:top-20 surface-solid rounded-2xl p-5 space-y-4 animate-panel-in"
         >
           {selectedException ? (
             <>
-              <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[#EBECEF]">
+              <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[#D6E3F3]">
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5141A8]">
+                  <div className="text-[12px] font-semibold uppercase tracking-wider text-[#1D56B8]">
                     Selected Exception
                   </div>
-                  <h3 className="text-base font-bold font-mono text-[#252525] mt-0.5">
+                  <h3 className="text-base font-bold font-mono text-[#0F172A] mt-0.5">
                     {selectedException.epc} · {selectedException.asnNumber}
                   </h3>
-                  <div className="text-xs font-semibold text-[#FF5A1F] mt-0.5">
+                  <div className="text-xs font-semibold text-[#0B398C] mt-0.5">
                     {selectedException.type}
                   </div>
                 </div>
                 <VerificationStatusText status={selectedException.status} />
               </div>
 
-              <div className="bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-3.5 text-xs space-y-1.5">
-                <div className="font-semibold text-[#252525] flex items-center gap-1.5">
+              <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3.5 text-xs space-y-1.5">
+                <div className="font-semibold text-[#0F172A] flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 text-[#F2A900]" aria-hidden="true" />
                   <span>Discrepancy Summary</span>
                 </div>
-                <p className="text-[#777777] leading-relaxed">{selectedException.summary}</p>
+                <p className="text-[#475569] leading-relaxed">{selectedException.summary}</p>
               </div>
 
-              <div className="bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-3.5 text-xs space-y-1.5">
-                <div className="font-semibold text-[#252525] flex items-center gap-1.5">
-                  <ShieldAlert className="w-3.5 h-3.5 text-[#5141A8]" aria-hidden="true" />
+              <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3.5 text-xs space-y-1.5">
+                <div className="font-semibold text-[#0F172A] flex items-center gap-1.5">
+                  <ShieldAlert className="w-3.5 h-3.5 text-[#1D56B8]" aria-hidden="true" />
                   <span>Deterministic Rule Guidance</span>
                 </div>
-                <p className="text-[#777777] leading-relaxed">
+                <p className="text-[#475569] leading-relaxed">
                   {selectedException.ruleGuidance}
                 </p>
               </div>
@@ -357,7 +374,7 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                 <button
                   type="button"
                   onClick={() => openInspectionForEpc(selectedException.epc)}
-                  className="flex-1 min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#FF5A1F] text-white text-xs font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                  className="flex-1 min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
                 >
                   <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
                   <span>Open Operator Inspection</span>
@@ -373,7 +390,7 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                           'Operator confirmed tag belongs to adjacent stationary staging rack.'
                         )
                       }
-                      className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer"
                     >
                       <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Dismiss Stray Read</span>
@@ -382,7 +399,7 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
               </div>
             </>
           ) : (
-            <div className="py-10 text-center text-xs text-[#777777]">
+            <div className="py-10 text-center text-xs text-[#475569]">
               Select an exception item from the queue to review rule guidance and resolve.
             </div>
           )}

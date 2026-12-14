@@ -730,8 +730,13 @@ export function runAiVerificationEngine(
       )}).`
     );
     factors.push(`Healthy mean signal strength (${avgRssi} dBm, peak ${maxRssi} dBm).`);
+    const gatewayNoIrEndpoint = connectivity?.sensorsSupported === false;
+    const isInboundOrNoIr = passage.direction === 'Inbound' || (passage.direction === 'Idle' && gatewayNoIrEndpoint);
+
     if (passage.direction === 'Inbound' && withinPassageWindow) {
       factors.push('Observations align with IR-1 to IR-2 inbound break-beam passage window.');
+    } else if (passage.direction === 'Idle' && gatewayNoIrEndpoint) {
+      factors.push('Live gateway does not expose an optical IR gate endpoint; verified via multi-threshold UHF portal rules.');
     } else if (passage.direction === 'Idle') {
       factors.push('Note: No IR gate event recorded yet; verification awaits optical gate confirmation.');
     }
@@ -741,20 +746,23 @@ export function runAiVerificationEngine(
       );
     }
 
+    const rulesTotal = gatewayNoIrEndpoint && passage.direction === 'Idle' ? 3 : 4;
     const rulesPassed = passage.direction === 'Inbound' ? 4 : 3;
 
     analyses.push({
       epc,
       asnNumber: asn.asnNumber,
       expectedInAsn: true,
-      status: passage.direction === 'Idle' ? 'Verify Required' : 'Received',
+      status: isInboundOrNoIr ? 'Received' : 'Verify Required',
       category: 'Confirmed Receipt',
       engineType: 'Deterministic Rule Engine',
       rulesPassed,
-      rulesTotal: 4,
+      rulesTotal,
       ruleCheckSummary:
         passage.direction === 'Inbound'
           ? '4/4 Threshold & IR Gate Rules Passed'
+          : gatewayNoIrEndpoint
+          ? '3/3 RF Threshold Rules Passed (IR Gate N/A)'
           : '3/4 Rules Passed (Awaiting IR Gate)',
       transitSignalProfile:
         passage.direction === 'Inbound' ? 'Inbound Aligned' : 'No Gate Match',
@@ -770,12 +778,13 @@ export function runAiVerificationEngine(
       uncertaintyNote:
         passage.direction === 'Inbound'
           ? 'Multi-antenna RF capture aligns with optical inbound transit.'
+          : gatewayNoIrEndpoint
+          ? 'Verified against UHF RSSI and read-count thresholds (optical IR endpoint unavailable on gateway).'
           : 'Awaiting optical IR confirmation to finalize inbound transit direction.',
       explanationFactors: factors,
-      recommendedAction:
-        passage.direction === 'Inbound'
-          ? 'Eligible for WMS receiving preview.'
-          : 'Confirm IR gate passage before committing receipt.',
+      recommendedAction: isInboundOrNoIr
+        ? 'Eligible for WMS receiving preview.'
+        : 'Confirm IR gate passage before committing receipt.',
     });
 
     if (hasDuplicateBurst) {

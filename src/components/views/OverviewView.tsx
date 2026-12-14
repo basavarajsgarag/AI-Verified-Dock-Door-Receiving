@@ -27,6 +27,7 @@ export const OverviewView: React.FC = () => {
   const { canAccessNav } = useAuth();
   const {
     asns,
+    asnProgressByNumber,
     activeAsn,
     analyses,
     exceptions,
@@ -163,7 +164,7 @@ export const OverviewView: React.FC = () => {
     if (activitySeries.length === 0) return null;
     const width = 560;
     const height = 160;
-    const padX = 18;
+    const padX = 36;
     const padY = 18;
     const maxVal = Math.max(1, ...activitySeries.map((p) => p.reads));
     const stepX =
@@ -286,23 +287,23 @@ export const OverviewView: React.FC = () => {
   const renderAsnStatusBadge = (status: string) => {
     if (status === 'Verified' || status === 'Committed') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#BCEAD3] bg-[#EAF9F1] text-[#0E834B] text-[11px] font-semibold whitespace-nowrap">
-          <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#BCEAD3] bg-[#EAF9F1] text-[#0E834B] text-[12px] font-semibold whitespace-nowrap">
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{status}</span>
         </span>
       );
     }
     if (status === 'Verification Required') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#FBE2A8] bg-[#FEF7E6] text-[#9A6B00] text-[11px] font-semibold whitespace-nowrap">
-          <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#FBE2A8] bg-[#FEF7E6] text-[#855800] text-[12px] font-semibold whitespace-nowrap">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>Exception</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#DCD6FF] bg-[#F0EDFF] text-[#5141A8] text-[11px] font-semibold whitespace-nowrap">
-        <Activity className="w-3 h-3 shrink-0" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#C5DAFA] bg-[#EBF3FF] text-[#1D56B8] text-[12px] font-semibold whitespace-nowrap">
+        <Activity className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <span>{status}</span>
       </span>
     );
@@ -324,7 +325,7 @@ export const OverviewView: React.FC = () => {
         className="surface-solid relative overflow-hidden rounded-2xl min-h-[148px] flex items-center"
       >
         {/* Background Dock & Truck Photography on the Right */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#FFFFFF] via-[#F7F7F9] to-[#FFF0E8]">
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FFFFFF] via-[#EFF5FC] to-[#DCEBFF]">
           {!bannerImgFailed && (
             <img
               src={BANNER_DOCK_IMG}
@@ -343,23 +344,23 @@ export const OverviewView: React.FC = () => {
 
         <div className="relative z-10 w-full px-5 sm:px-6 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-start gap-3.5 max-w-xl min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-[#FF5A1F] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-[#0B398C] text-white flex items-center justify-center shrink-0 shadow-sm">
               <Warehouse className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="space-y-1 min-w-0">
-              <h2 className="text-lg sm:text-2xl font-bold text-[#252525] tracking-tight">
+              <h2 className="text-lg sm:text-2xl font-bold text-[#0F172A] tracking-tight">
                 AI-Verified Dock-Door Receiving
               </h2>
-              <p className="text-xs sm:text-[13px] text-[#555555] leading-snug">
+              <p className="text-xs sm:text-[15px] text-[#334155] leading-snug">
                 Real-time RFID, AI verification and warehouse visibility ·{' '}
-                <span className="font-semibold text-[#252525]">{settings.dockDoorId}</span>
+                <span className="font-semibold text-[#0F172A]">{settings.dockDoorId}</span>
                 {activeAsn ? ` · ${activeAsn.asnNumber} (${activeAsn.supplier})` : ''}
               </p>
               <div className="pt-1.5 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setActiveNav(nextAction.target)}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-4 py-1.5 rounded-full bg-[#FF5A1F] text-white text-xs font-semibold hover:bg-[#E54B12] transition-colors cursor-pointer shadow-xs whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-4 py-1.5 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] transition-colors cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <span>{nextAction.label}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -368,9 +369,9 @@ export const OverviewView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveNav('monitoring')}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#EBECEF] bg-white/95 text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer transition-colors whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#D6E3F3] bg-white/95 text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer transition-colors whitespace-nowrap"
                   >
-                    <Bell className="w-3.5 h-3.5 text-[#5141A8]" aria-hidden="true" />
+                    <Bell className="w-3.5 h-3.5 text-[#1D56B8]" aria-hidden="true" />
                     <span className="tabular-nums">Alerts ({activeAlertsCount})</span>
                   </button>
                 )}
@@ -462,8 +463,8 @@ export const OverviewView: React.FC = () => {
         <section className="lg:col-span-7 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <Activity className="w-4 h-4 text-[#FF5A1F] shrink-0" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#252525] truncate">
+              <Activity className="w-4 h-4 text-[#0B398C] shrink-0" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-[#0F172A] truncate">
                 Receiving Activity
               </h3>
             </div>
@@ -471,9 +472,9 @@ export const OverviewView: React.FC = () => {
           </div>
 
           {!chartGeometry ? (
-            <div className="py-10 text-center text-xs text-[#777777] space-y-1">
-              <Radio className="w-5 h-5 text-[#A0A0A0] mx-auto" aria-hidden="true" />
-              <div className="font-semibold text-[#252525]">No Telemetry Trend Yet</div>
+            <div className="py-10 text-center text-xs text-[#475569] space-y-1">
+              <Radio className="w-5 h-5 text-[#64748B] mx-auto" aria-hidden="true" />
+              <div className="font-semibold text-[#0F172A]">No Telemetry Trend Yet</div>
               <p>Connect Live API or select an ASN to view receiving read curves.</p>
             </div>
           ) : (
@@ -487,8 +488,8 @@ export const OverviewView: React.FC = () => {
                 >
                   <defs>
                     <linearGradient id="receivingAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#FF5A1F" stopOpacity="0.24" />
-                      <stop offset="100%" stopColor="#FF5A1F" stopOpacity="0.02" />
+                      <stop offset="0%" stopColor="#0B398C" stopOpacity="0.24" />
+                      <stop offset="100%" stopColor="#0B398C" stopOpacity="0.02" />
                     </linearGradient>
                   </defs>
 
@@ -503,7 +504,7 @@ export const OverviewView: React.FC = () => {
                         y1={y}
                         x2={chartGeometry.width - 8}
                         y2={y}
-                        stroke="#EBECEF"
+                        stroke="#D6E3F3"
                         strokeDasharray="3 3"
                       />
                     );
@@ -513,7 +514,7 @@ export const OverviewView: React.FC = () => {
                   <path
                     d={chartGeometry.linePath}
                     fill="none"
-                    stroke="#FF5A1F"
+                    stroke="#0B398C"
                     strokeWidth="2.5"
                     strokeLinecap="round"
                   />
@@ -533,7 +534,7 @@ export const OverviewView: React.FC = () => {
                             y1={pt.y}
                             x2={pt.x}
                             y2={chartGeometry.height - chartGeometry.padY}
-                            stroke="#FF5A1F"
+                            stroke="#0B398C"
                             strokeDasharray="3 3"
                             strokeOpacity="0.45"
                           />
@@ -542,8 +543,8 @@ export const OverviewView: React.FC = () => {
                           cx={pt.x}
                           cy={pt.y}
                           r={isFocused ? 5 : 3}
-                          fill={isFocused ? '#FF5A1F' : '#FFFFFF'}
-                          stroke="#FF5A1F"
+                          fill={isFocused ? '#0B398C' : '#FFFFFF'}
+                          stroke="#0B398C"
                           strokeWidth="2"
                         />
                       </g>
@@ -553,13 +554,13 @@ export const OverviewView: React.FC = () => {
 
                 {/* Active Point Callout */}
                 {chartGeometry.coords[activePointIndex] && (
-                  <div className="mt-1 flex items-center justify-between text-[11px] bg-[#F7F7F9] border border-[#EBECEF] rounded-lg px-3 py-1.5">
-                    <span className="text-[#777777]">
+                  <div className="mt-1 flex items-center justify-between text-[13px] bg-[#EFF5FC] border border-[#D6E3F3] rounded-lg px-3 py-1.5">
+                    <span className="text-[#475569]">
                       {rfidEvents.length > 0 ? 'Cumulative reads' : 'Expected cartons'}
                     </span>
-                    <span className="font-mono font-bold tabular-nums text-[#252525]">
+                    <span className="font-mono font-bold tabular-nums text-[#0F172A]">
                       {chartGeometry.coords[activePointIndex].reads} ·{' '}
-                      <span className="text-[#FF5A1F]">
+                      <span className="text-[#0B398C]">
                         {chartGeometry.coords[activePointIndex].detailTime}
                       </span>
                     </span>
@@ -567,7 +568,7 @@ export const OverviewView: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center justify-between text-[10px] font-mono tabular-nums text-[#777777] pt-2">
+              <div className="flex items-center justify-between text-[12px] font-mono tabular-nums text-[#475569] pt-2">
                 {chartGeometry.coords.map((pt, i) => (
                   <span key={i} className="truncate">
                     {pt.label}
@@ -580,17 +581,17 @@ export const OverviewView: React.FC = () => {
 
         {/* Recent Activity Feed */}
         <section className="lg:col-span-5 surface-solid rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#EBECEF]">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#D6E3F3]">
             <div className="flex items-center gap-2 min-w-0">
-              <Bell className="w-4 h-4 text-[#FF5A1F] shrink-0" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#252525] truncate">
+              <Bell className="w-4 h-4 text-[#0B398C] shrink-0" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-[#0F172A] truncate">
                 Recent Activity Feed
               </h3>
             </div>
             <button
               type="button"
               onClick={() => setActiveNav('rfid')}
-              className="text-xs font-semibold text-[#5141A8] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+              className="text-xs font-semibold text-[#1D56B8] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
             >
               <span>View All</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -598,16 +599,16 @@ export const OverviewView: React.FC = () => {
           </div>
 
           {recentActivity.length === 0 ? (
-            <div className="py-10 text-center text-xs text-[#777777] flex-1 flex flex-col items-center justify-center">
-              <Radio className="w-5 h-5 text-[#A0A0A0] mb-1.5" aria-hidden="true" />
-              <div className="font-semibold text-[#252525]">No recent events</div>
+            <div className="py-10 text-center text-xs text-[#475569] flex-1 flex flex-col items-center justify-center">
+              <Radio className="w-5 h-5 text-[#64748B] mb-1.5" aria-hidden="true" />
+              <div className="font-semibold text-[#0F172A]">No recent events</div>
               <p className="mt-0.5">RFID detections and audits will appear here.</p>
             </div>
           ) : (
             <div className="relative flex-1 pt-3 space-y-3">
               <div
                 aria-hidden="true"
-                className="absolute left-[4px] top-5 bottom-4 w-px bg-[#EBECEF]"
+                className="absolute left-[4px] top-5 bottom-4 w-px bg-[#D6E3F3]"
               />
               {recentActivity.map((item) => (
                 <div key={item.id} className="relative pl-4 flex items-start gap-2.5 text-xs">
@@ -617,17 +618,17 @@ export const OverviewView: React.FC = () => {
                         ? 'bg-[#E5484D]'
                         : item.kind === 'rfid-ok'
                         ? 'bg-[#16B86A]'
-                        : 'bg-[#5141A8]'
+                        : 'bg-[#1D56B8]'
                     }`}
                   />
-                  <span className="font-mono tabular-nums text-[10.5px] text-[#777777] shrink-0 pt-0.5">
+                  <span className="font-mono tabular-nums text-[12px] text-[#475569] shrink-0 pt-0.5">
                     {item.time}
                   </span>
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#252525] truncate">
+                    <div className="font-semibold text-[#0F172A] truncate">
                       {item.title}
                     </div>
-                    <div className="text-[11px] text-[#777777] font-mono truncate">
+                    <div className="text-[13px] text-[#475569] font-mono truncate">
                       {item.detail}
                     </div>
                   </div>
@@ -640,17 +641,17 @@ export const OverviewView: React.FC = () => {
 
       {/* 4. ASN Management */}
       <section className="surface-solid rounded-2xl overflow-hidden flex flex-col">
-          <div className="px-5 py-3.5 border-b border-[#EBECEF] flex items-center justify-between gap-2">
+          <div className="px-5 py-3.5 border-b border-[#D6E3F3] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <ClipboardList className="w-4 h-4 text-[#FF5A1F]" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#252525]">
+              <ClipboardList className="w-4 h-4 text-[#0B398C]" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-[#0F172A]">
                 ASN Management ({asns.length})
               </h3>
             </div>
             <button
               type="button"
               onClick={() => setActiveNav('asn')}
-              className="text-xs font-semibold text-[#5141A8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="text-xs font-semibold text-[#1D56B8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <span>View All</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -658,29 +659,37 @@ export const OverviewView: React.FC = () => {
           </div>
 
           {asns.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#777777]">
+            <div className="p-8 text-center text-xs text-[#475569]">
               No ASNs created yet. Open ASN Management to register inbound shipments.
             </div>
           ) : (
             <>
-              <div className="md:hidden divide-y divide-[#EBECEF]">
-                {asns.slice(0, 4).map((asn) => {
+              <div className="md:hidden divide-y divide-[#D6E3F3] max-h-[340px] overflow-y-auto">
+                {asns.map((asn) => {
                   const isSelected = asn.asnNumber === activeAsn?.asnNumber;
+                  const prog = asnProgressByNumber[asn.asnNumber];
+                  const detectedVal =
+                    prog?.detectedCount ??
+                    (isSelected
+                      ? verifiedCartons
+                      : asn.arrivalStatus === 'Verified' || asn.arrivalStatus === 'Committed'
+                      ? asn.expectedCartonCount
+                      : 0);
                   return (
                     <button
                       key={asn.id}
                       type="button"
                       onClick={() => setActiveAsnNumber(asn.asnNumber)}
                       className={`w-full p-3.5 text-left flex items-center justify-between gap-2 cursor-pointer ${
-                        isSelected ? 'bg-[#FFF0E8]/60' : 'bg-white'
+                        isSelected ? 'bg-[#DCEBFF]/60' : 'bg-white'
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="font-mono font-bold text-xs text-[#252525]">
+                        <div className="font-mono font-bold text-xs text-[#0F172A]">
                           {asn.asnNumber} · {asn.dockDoor}
                         </div>
-                        <div className="text-[11px] text-[#777777] truncate">
-                          {asn.supplier} · {asn.expectedCartonCount} cartons
+                        <div className="text-[13px] text-[#475569] truncate">
+                          {asn.supplier} · {detectedVal}/{asn.expectedCartonCount} arrived
                         </div>
                       </div>
                       {renderAsnStatusBadge(asn.arrivalStatus)}
@@ -689,9 +698,9 @@ export const OverviewView: React.FC = () => {
                 })}
               </div>
 
-              <div className="hidden md:block overflow-x-auto flex-1">
+              <div className="hidden md:block overflow-x-auto max-h-[360px] overflow-y-auto flex-1">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+                  <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3] sticky top-0">
                     <tr>
                       <th className="py-2.5 px-4 font-semibold">ASN ID</th>
                       <th className="py-2.5 px-2.5 font-semibold">Supplier</th>
@@ -701,35 +710,38 @@ export const OverviewView: React.FC = () => {
                       <th className="py-2.5 px-4 font-semibold">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EBECEF]">
-                    {asns.slice(0, 6).map((asn) => {
+                  <tbody className="divide-y divide-[#D6E3F3]">
+                    {asns.map((asn) => {
                       const isSelected = asn.asnNumber === activeAsn?.asnNumber;
-                      const detectedVal = isSelected
-                        ? verifiedCartons
-                        : asn.arrivalStatus === 'Verified' || asn.arrivalStatus === 'Committed'
-                        ? asn.expectedCartonCount
-                        : '—';
+                      const prog = asnProgressByNumber[asn.asnNumber];
+                      const detectedVal =
+                        prog?.detectedCount ??
+                        (isSelected
+                          ? verifiedCartons
+                          : asn.arrivalStatus === 'Verified' || asn.arrivalStatus === 'Committed'
+                          ? asn.expectedCartonCount
+                          : 0);
                       return (
                         <tr
                           key={asn.id}
                           onClick={() => setActiveAsnNumber(asn.asnNumber)}
-                          className={`cursor-pointer transition-colors hover:bg-[#F7F7F9] ${
-                            isSelected ? 'bg-[#FFF0E8]/45' : ''
+                          className={`cursor-pointer transition-colors hover:bg-[#EFF5FC] ${
+                            isSelected ? 'bg-[#DCEBFF]/45' : ''
                           }`}
                         >
-                          <td className="py-2.5 px-4 font-mono font-semibold text-[#252525] whitespace-nowrap">
+                          <td className="py-2.5 px-4 font-mono font-semibold text-[#0F172A] whitespace-nowrap">
                             {asn.asnNumber}
                           </td>
-                          <td className="py-2.5 px-2.5 text-[#555555] truncate max-w-[200px]">
+                          <td className="py-2.5 px-2.5 text-[#334155] truncate max-w-[200px]">
                             {asn.supplier}
                           </td>
-                          <td className="py-2.5 px-2.5 font-mono tabular-nums text-right text-[#252525]">
+                          <td className="py-2.5 px-2.5 font-mono tabular-nums text-right text-[#0F172A]">
                             {asn.expectedCartonCount}
                           </td>
-                          <td className="py-2.5 px-2.5 font-mono tabular-nums text-right font-semibold text-[#252525]">
+                          <td className="py-2.5 px-2.5 font-mono tabular-nums text-right font-semibold text-[#0F172A]">
                             {detectedVal}
                           </td>
-                          <td className="py-2.5 px-2.5 font-mono text-[#777777] whitespace-nowrap">
+                          <td className="py-2.5 px-2.5 font-mono text-[#475569] whitespace-nowrap">
                             {asn.dockDoor.replace('Dock Door ', '')}
                           </td>
                           <td className="py-2.5 px-4 whitespace-nowrap">

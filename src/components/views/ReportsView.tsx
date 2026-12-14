@@ -62,13 +62,13 @@ export const ReportsView: React.FC = () => {
       label: 'Unread / Not Observed',
       count: notObservedCount,
       pct: Math.round((notObservedCount / totalExc) * 100),
-      color: '#FF5A1F',
+      color: '#0B398C',
     },
     {
       label: 'Extra / Unlisted Tag',
       count: extraCount,
       pct: Math.round((extraCount / totalExc) * 100),
-      color: '#5141A8',
+      color: '#1D56B8',
     },
     {
       label: 'Verify / Stray / Hold',
@@ -152,10 +152,10 @@ export const ReportsView: React.FC = () => {
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#252525]">
+          <h2 className="text-xl font-bold text-[#0F172A]">
             Reports &amp; Receiving Analytics
           </h2>
-          <p className="text-xs text-[#777777] mt-0.5">
+          <p className="text-xs text-[#475569] mt-0.5">
             Live session reconciliation for {activeAsn?.asnNumber || 'No Active ASN'} · Generated {formatUtcTime(new Date().toISOString())}
           </p>
         </div>
@@ -165,24 +165,24 @@ export const ReportsView: React.FC = () => {
             type="button"
             onClick={handleExportCsv}
             disabled={analyses.length === 0}
-            className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer disabled:opacity-50 transition-colors"
+            className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer disabled:opacity-50 transition-colors"
           >
-            <Download className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
+            <Download className="w-3.5 h-3.5 text-[#475569]" aria-hidden="true" />
             <span>Export CSV</span>
           </button>
           <button
             type="button"
             onClick={handleExportRunRecordJson}
             disabled={analyses.length === 0}
-            className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer disabled:opacity-50 transition-colors"
+            className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer disabled:opacity-50 transition-colors"
           >
-            <FileJson className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
+            <FileJson className="w-3.5 h-3.5 text-[#475569]" aria-hidden="true" />
             <span>Export JSON</span>
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FF5A1F] text-xs font-semibold text-white hover:bg-[#E54B12] cursor-pointer transition-colors"
+            className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B398C] text-xs font-semibold text-white hover:bg-[#082C6E] cursor-pointer transition-colors"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Print Report</span>
@@ -233,14 +233,14 @@ export const ReportsView: React.FC = () => {
         <section className="lg:col-span-7 surface-solid rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-semibold text-[#252525]">
+              <h3 className="text-sm font-semibold text-[#0F172A]">
                 Portal Antenna Read Distribution
               </h3>
-              <p className="text-xs text-[#777777]">
+              <p className="text-xs text-[#475569]">
                 Directly labeled read volume, share %, and mean RSSI per portal antenna
               </p>
             </div>
-            <span className="text-xs font-mono font-semibold text-[#777777] tabular-nums">
+            <span className="text-xs font-mono font-semibold text-[#475569] tabular-nums">
               {rfidEvents.length} events
             </span>
           </div>
@@ -254,19 +254,19 @@ export const ReportsView: React.FC = () => {
               return (
                 <div key={bar.ant} className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono font-bold text-[#252525]">
+                    <span className="font-mono font-bold text-[#0F172A]">
                       ANT-{bar.ant}
                     </span>
-                    <span className="font-mono tabular-nums text-[#252525] font-semibold">
+                    <span className="font-mono tabular-nums text-[#0F172A] font-semibold">
                       {bar.totalReads} reads ({sharePct}%) ·{' '}
-                      <span className="text-[#777777] font-normal">
+                      <span className="text-[#475569] font-normal">
                         {bar.avgRssi !== null ? `${bar.avgRssi} dBm` : 'No reads'}
                       </span>
                     </span>
                   </div>
-                  <div className="h-3 bg-[#F7F7F9] border border-[#EBECEF] rounded-full overflow-hidden">
+                  <div className="h-3 bg-[#EFF5FC] border border-[#D6E3F3] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-[#FF5A1F] to-[#FF8A54] rounded-full transition-all duration-200"
+                      className="h-full bg-gradient-to-r from-[#0B398C] to-[#2864C7] rounded-full transition-all duration-200"
                       style={{ width: `${barPct}%` }}
                     />
                   </div>
@@ -278,10 +278,10 @@ export const ReportsView: React.FC = () => {
 
         <section className="lg:col-span-5 surface-solid rounded-2xl p-5 flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-[#252525]">
+            <h3 className="text-sm font-semibold text-[#0F172A]">
               Session Exception Breakdown
             </h3>
-            <p className="text-xs text-[#777777] mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               Directly labeled distribution across active ASN evaluation
             </p>
           </div>
@@ -293,7 +293,7 @@ export const ReportsView: React.FC = () => {
                 cy="60"
                 r={radius}
                 fill="none"
-                stroke="#F7F7F9"
+                stroke="#EFF5FC"
                 strokeWidth="18"
               />
               {hasAnyExceptions ? (
@@ -324,7 +324,7 @@ export const ReportsView: React.FC = () => {
                   cy="60"
                   r={radius}
                   fill="none"
-                  stroke={analyses.length > 0 ? '#16B86A' : '#EBECEF'}
+                  stroke={analyses.length > 0 ? '#16B86A' : '#D6E3F3'}
                   strokeWidth="18"
                 />
               )}
@@ -334,7 +334,7 @@ export const ReportsView: React.FC = () => {
                 textAnchor="middle"
                 fontSize="14"
                 fontWeight="700"
-                fill="#252525"
+                fill="#0F172A"
               >
                 {hasAnyExceptions ? notObservedCount + extraCount + verifyCount : 0}
               </text>
@@ -342,7 +342,7 @@ export const ReportsView: React.FC = () => {
 
             <div className="space-y-2.5 text-xs w-full">
               {analyses.length === 0 ? (
-                <div className="text-center text-[#777777]">No active verification data</div>
+                <div className="text-center text-[#475569]">No active verification data</div>
               ) : !hasAnyExceptions ? (
                 <div className="text-center text-[#0E834B] font-semibold">
                   100% Nominal · 0 Active Exceptions
@@ -351,16 +351,16 @@ export const ReportsView: React.FC = () => {
                 excSegments.map((seg) => (
                   <div
                     key={seg.label}
-                    className="flex items-center justify-between gap-4 px-3 py-2 rounded-xl bg-[#F7F7F9] border border-[#EBECEF]"
+                    className="flex items-center justify-between gap-4 px-3 py-2 rounded-xl bg-[#EFF5FC] border border-[#D6E3F3]"
                   >
-                    <span className="flex items-center gap-2 text-[#252525] font-medium">
+                    <span className="flex items-center gap-2 text-[#0F172A] font-medium">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: seg.color }}
                       />
                       <span>{seg.label}</span>
                     </span>
-                    <span className="font-mono tabular-nums font-bold text-[#252525]">
+                    <span className="font-mono tabular-nums font-bold text-[#0F172A]">
                       {seg.pct}% ({seg.count})
                     </span>
                   </div>
@@ -373,27 +373,27 @@ export const ReportsView: React.FC = () => {
 
       {/* Carton-Level Reconciliation Summary */}
       <section className="surface-solid rounded-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#EBECEF]">
-          <h3 className="text-sm font-semibold text-[#252525]">
+        <div className="px-5 py-4 border-b border-[#D6E3F3]">
+          <h3 className="text-sm font-semibold text-[#0F172A]">
             Carton-Level Verification Summary
           </h3>
         </div>
         {analyses.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#777777]">
+          <div className="p-8 text-center text-xs text-[#475569]">
             No verification data available. Connect your live API host to view carton reconciliation.
           </div>
         ) : (
           <>
             {/* Mobile Carton Summary Cards */}
-            <div className="md:hidden divide-y divide-[#EBECEF]">
+            <div className="md:hidden divide-y divide-[#D6E3F3]">
               {analyses.map((a) => (
                 <div key={a.epc} className="p-4 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-bold text-[#252525]">{a.epc}</span>
+                    <span className="font-mono font-bold text-[#0F172A]">{a.epc}</span>
                     <VerificationStatusText status={a.status} />
                   </div>
-                  <div className="text-[#777777]">{a.category}</div>
-                  <div className="flex items-center justify-between font-mono tabular-nums text-[11px] text-[#777777]">
+                  <div className="text-[#475569]">{a.category}</div>
+                  <div className="flex items-center justify-between font-mono tabular-nums text-[13px] text-[#475569]">
                     <span>{a.readCount} reads · {a.avgRssiDbm !== null ? `${a.avgRssiDbm} dBm` : '—'}</span>
                     <span>{a.ruleCheckSummary}</span>
                   </div>
@@ -404,7 +404,7 @@ export const ReportsView: React.FC = () => {
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+                <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
                   <tr>
                     <th className="py-3 px-5 font-semibold">EPC</th>
                     <th className="py-3 px-4 font-semibold">Classification</th>
@@ -414,20 +414,20 @@ export const ReportsView: React.FC = () => {
                     <th className="py-3 px-5 font-semibold">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EBECEF]">
+                <tbody className="divide-y divide-[#D6E3F3]">
                   {analyses.map((a) => (
-                    <tr key={a.epc} className="hover:bg-[#F7F7F9]/70">
-                      <td className="py-3 px-5 font-mono font-semibold text-[#252525]">
+                    <tr key={a.epc} className="hover:bg-[#EFF5FC]/70">
+                      <td className="py-3 px-5 font-mono font-semibold text-[#0F172A]">
                         {a.epc}
                       </td>
-                      <td className="py-3 px-4 text-[#777777]">{a.category}</td>
-                      <td className="py-3 px-4 font-mono tabular-nums text-right text-[#252525]">
+                      <td className="py-3 px-4 text-[#475569]">{a.category}</td>
+                      <td className="py-3 px-4 font-mono tabular-nums text-right text-[#0F172A]">
                         {a.readCount}
                       </td>
-                      <td className="py-3 px-4 font-mono tabular-nums text-right text-[#777777]">
+                      <td className="py-3 px-4 font-mono tabular-nums text-right text-[#475569]">
                         {a.avgRssiDbm !== null ? `${a.avgRssiDbm} dBm` : '—'}
                       </td>
-                      <td className="py-3 px-4 font-mono text-[#777777]">
+                      <td className="py-3 px-4 font-mono text-[#475569]">
                         {a.ruleCheckSummary}
                       </td>
                       <td className="py-3 px-5">

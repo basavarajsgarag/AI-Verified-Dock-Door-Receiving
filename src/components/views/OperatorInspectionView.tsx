@@ -139,22 +139,22 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
       <section className="surface-solid rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#5141A8]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#1D56B8]">
               <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
               <span>Selected Inspection Target</span>
             </span>
-            <span className="text-[#EBECEF]">·</span>
-            <span className="font-mono font-semibold text-[#252525]">
+            <span className="text-[#D6E3F3]">·</span>
+            <span className="font-mono font-semibold text-[#0F172A]">
               {activeAsn?.asnNumber || 'No Active ASN'}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-lg font-bold font-mono text-[#252525]">
+            <h2 className="text-lg font-bold font-mono text-[#0F172A]">
               {epc || 'Select Tag / EPC'}
             </h2>
             {matchedAnalysis && <VerificationStatusText status={matchedAnalysis.status} />}
           </div>
-          <p className="text-xs text-[#777777] leading-relaxed">
+          <p className="text-xs text-[#475569] leading-relaxed">
             {matchedException
               ? `${matchedException.type}: ${matchedException.ruleGuidance}`
               : matchedAnalysis
@@ -166,7 +166,7 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
         <button
           type="button"
           onClick={() => setActiveNav('wms')}
-          className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#FF5A1F] hover:bg-[#FFF0E8] hover:border-[#FFD6C4] cursor-pointer shrink-0 transition-colors"
+          className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0B398C] hover:bg-[#DCEBFF] hover:border-[#B9D3F7] cursor-pointer shrink-0 transition-colors"
         >
           Go to WMS Integration →
         </button>
@@ -195,8 +195,8 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
       {/* Priority 2: Labeled Outcome Controls & Reachable Save Bar */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section className="lg:col-span-6 surface-solid rounded-2xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBECEF] pb-3">
-            <h3 className="text-base font-bold text-[#252525]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D6E3F3] pb-3">
+            <h3 className="text-base font-bold text-[#0F172A]">
               Record Physical Outcome
             </h3>
             {savedNoticeKey > 0 && (
@@ -217,14 +217,14 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
           <div className="space-y-3.5 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-[#252525] mb-1">
+                <label className="block font-semibold text-[#0F172A] mb-1">
                   Target EPC Identifier
                 </label>
                 {candidateEpcs.length > 0 ? (
                   <select
                     value={epc}
                     onChange={(e) => setEpc(e.target.value)}
-                    className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl bg-white text-[#252525] font-mono focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#D6E3F3] rounded-xl bg-white text-[#0F172A] font-mono focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                   >
                     {candidateEpcs.map((item) => (
                       <option key={item} value={item}>
@@ -238,12 +238,12 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
                     value={epc}
                     onChange={(e) => setEpc(e.target.value)}
                     placeholder="EPC001"
-                    className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl text-[#252525] font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#D6E3F3] rounded-xl text-[#0F172A] font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                   />
                 )}
               </div>
               <div>
-                <label className="block font-semibold text-[#252525] mb-1">
+                <label className="block font-semibold text-[#0F172A] mb-1">
                   Operator Name / ID
                 </label>
                 <input
@@ -251,14 +251,14 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
                   value={operatorName}
                   onChange={(e) => setOperatorName(e.target.value)}
                   placeholder="Operator name"
-                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#D6E3F3] rounded-xl text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-[#252525] mb-1">
+                <label className="block font-semibold text-[#0F172A] mb-1">
                   Physical Inspection Result
                 </label>
                 <select
@@ -266,7 +266,7 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
                   onChange={(e) =>
                     setPhysicalResult(e.target.value as PhysicalInspectionOutcome)
                   }
-                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl bg-white text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#D6E3F3] rounded-xl bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                 >
                   {PHYSICAL_OUTCOMES.map((o) => (
                     <option key={o} value={o}>
@@ -277,13 +277,13 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-[#252525] mb-1">
+                <label className="block font-semibold text-[#0F172A] mb-1">
                   Handheld / Portal Rescan Result
                 </label>
                 <select
                   value={rescanResult}
                   onChange={(e) => setRescanResult(e.target.value as RescanOutcome)}
-                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl bg-white text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                  className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#D6E3F3] rounded-xl bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                 >
                   {RESCAN_OUTCOMES.map((r) => (
                     <option key={r} value={r}>
@@ -295,7 +295,7 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-[#252525] mb-1">
+              <label className="block font-semibold text-[#0F172A] mb-1">
                 Barcode / Manual Carton Identification
               </label>
               <input
@@ -303,12 +303,12 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
                 value={manualBarcode}
                 onChange={(e) => setManualBarcode(e.target.value)}
                 placeholder="Enter barcode or SSCC"
-                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl text-[#252525] font-mono focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#D6E3F3] rounded-xl text-[#0F172A] font-mono focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#252525] mb-1">
+              <label className="block font-semibold text-[#0F172A] mb-1">
                 Corrective Action
               </label>
               <input
@@ -316,12 +316,12 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
                 value={correctiveAction}
                 onChange={(e) => setCorrectiveAction(e.target.value)}
                 placeholder="Describe physical audit and corrective action"
-                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#EBECEF] rounded-xl text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 border border-[#D6E3F3] rounded-xl text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#252525] mb-1">
+              <label className="block font-semibold text-[#0F172A] mb-1">
                 Inspection Comments
               </label>
               <textarea
@@ -329,7 +329,7 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
                 value={comments}
                 onChange={(e) => setComments(e.target.value)}
                 placeholder="Optional notes on tag placement, shielding, or supplier discrepancy..."
-                className="w-full px-3 py-2 border border-[#EBECEF] rounded-xl text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                className="w-full px-3 py-2 border border-[#D6E3F3] rounded-xl text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
               />
             </div>
 
@@ -357,15 +357,15 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
         </section>
 
         <section className="lg:col-span-6 surface-solid rounded-2xl overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#EBECEF] flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#252525]">
+          <div className="px-5 py-3.5 border-b border-[#D6E3F3] flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[#0F172A]">
               Recorded Operator Inspections ({inspections.length})
             </h3>
           </div>
 
           {inspections.length === 0 ? (
-            <div className="p-10 text-center text-xs text-[#777777]">
-              <div className="font-semibold text-[#252525] text-sm">
+            <div className="p-10 text-center text-xs text-[#475569]">
+              <div className="font-semibold text-[#0F172A] text-sm">
                 No inspections recorded
               </div>
               <p className="mt-1">
@@ -373,11 +373,11 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#EBECEF] max-h-[540px] overflow-y-auto">
+            <div className="divide-y divide-[#D6E3F3] max-h-[540px] overflow-y-auto">
               {inspections.map((ins) => (
                 <div key={ins.id} className="p-4 text-xs space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-bold text-[#252525]">
+                    <span className="font-mono font-bold text-[#0F172A]">
                       {ins.asnNumber} · {ins.epc}
                     </span>
                     <span
@@ -395,20 +395,20 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
                       <span>{ins.decision}</span>
                     </span>
                   </div>
-                  <div className="text-[#777777]">
-                    Physical: <strong className="text-[#252525]">{ins.physicalResult}</strong> · Rescan:{' '}
-                    <strong className="text-[#252525]">{ins.rescanResult}</strong>
+                  <div className="text-[#475569]">
+                    Physical: <strong className="text-[#0F172A]">{ins.physicalResult}</strong> · Rescan:{' '}
+                    <strong className="text-[#0F172A]">{ins.rescanResult}</strong>
                   </div>
                   {ins.manualBarcode && (
-                    <div className="font-mono text-[#777777]">
+                    <div className="font-mono text-[#475569]">
                       Manual ID: {ins.manualBarcode}
                     </div>
                   )}
-                  <div className="text-[#777777]">Action: {ins.correctiveAction}</div>
+                  <div className="text-[#475569]">Action: {ins.correctiveAction}</div>
                   {ins.comments && (
-                    <div className="text-[#777777] italic">"{ins.comments}"</div>
+                    <div className="text-[#475569] italic">"{ins.comments}"</div>
                   )}
-                  <div className="text-[11px] text-[#A0A0A0] pt-0.5 font-mono">
+                  <div className="text-[13px] text-[#64748B] pt-0.5 font-mono">
                     {ins.operatorName} · {formatUtcTime(ins.inspectedAt)}
                   </div>
                 </div>

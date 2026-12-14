@@ -2,7 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { ChevronDown, ChevronUp, Eye, Radio, RotateCcw } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Eye,
+  Radio,
+  RefreshCw,
+  RotateCcw,
+} from 'lucide-react';
 import { PassageInference } from '../engine/verificationEngine';
 import {
   ApiConnectionStatus,
@@ -12,7 +21,7 @@ import {
   SystemOperationalStatus,
 } from '../types/receiving';
 
-type CameraPreset = 'overview' | 'portal' | 'pallet' | 'top';
+type CameraPreset = 'overview' | 'portal' | 'pallet' | 'top' | 'custom';
 
 export interface DockPortal3DProps {
   dockDoorId: string;
@@ -28,12 +37,15 @@ export interface DockPortal3DProps {
 }
 
 interface LiveSceneSnapshot {
+  dockDoorId: string;
   stackLight: 'Green' | 'Amber' | 'Red';
   passageDirection: PassageInference['direction'];
   ir1Active: boolean;
   ir2Active: boolean;
   antCounts: Record<1 | 2 | 3 | 4, number>;
   showRfCones: boolean;
+  expectedCartonCount: number;
+  observedCartonCount: number;
 }
 
 interface PickedComponentInfo {
@@ -42,16 +54,22 @@ interface PickedComponentInfo {
   detail: string;
 }
 
+// Pre-allocated math helpers outside render loop (zero GC)
+const _presetTargetPos = new THREE.Vector3();
+const _presetTargetLook = new THREE.Vector3();
+const _orbitOffset = new THREE.Vector3();
+const _spherical = new THREE.Spherical();
+
 function createFloorTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#E5E9F0';
+  ctx.fillStyle = '#E6EEF9';
   ctx.fillRect(0, 0, 512, 512);
 
   // Concrete expansion grid lines
-  ctx.strokeStyle = '#CFD7E3';
+  ctx.strokeStyle = '#D6E3F3';
   ctx.lineWidth = 3;
   for (let i = 0; i <= 512; i += 128) {
     ctx.beginPath();
@@ -104,7 +122,7 @@ function createCartonTexture(labelCode: string, maxAnisotropy: number): THREE.Ca
   // White RFID/Shipping barcode label
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(36, 76, 184, 108);
-  ctx.strokeStyle = '#CBD5E1';
+  ctx.strokeStyle = '#D6E3F3';
   ctx.lineWidth = 2;
   ctx.strokeRect(36, 76, 184, 108);
 
@@ -119,7 +137,7 @@ function createCartonTexture(labelCode: string, maxAnisotropy: number): THREE.Ca
   }
 
   // UHF RFID indicator corner
-  ctx.fillStyle = '#2563EB';
+  ctx.fillStyle = '#0B398C';
   ctx.fillRect(178, 86, 30, 16);
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 10px sans-serif';
@@ -131,27 +149,34 @@ function createCartonTexture(labelCode: string, maxAnisotropy: number): THREE.Ca
   return tex;
 }
 
-function createDoorSignTexture(doorName: string, maxAnisotropy: number): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
+function drawDoorSignCanvas(canvas: HTMLCanvasElement, doorName: string) {
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#1E293B';
+  ctx.fillStyle = '#0F172A';
   ctx.fillRect(0, 0, 512, 128);
-  ctx.strokeStyle = '#3B82F6';
+  ctx.strokeStyle = '#1D56B8';
   ctx.lineWidth = 6;
   ctx.strokeRect(8, 8, 496, 112);
 
-  ctx.fillStyle = '#F8FAFC';
+  ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 46px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(doorName.toUpperCase(), 256, 66);
+}
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-  return tex;
+function createDoorSignTexture(
+  doorName: string,
+  maxAnisotropy: number
+): { canvas: HTMLCanvasElement; texture: THREE.CanvasTexture } {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  drawDoorSignCanvas(canvas, doorName);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = maxAnisotropy;
+  return { canvas, texture };
 }
 
 export const DockPortal3D: React.FC<DockPortal3DProps> = ({
@@ -169,8 +194,10 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
   const mountRef = useRef<HTMLDivElement>(null);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
   const [showRfCones, setShowRfCones] = useState<boolean>(true);
+  const [autoSpin, setAutoSpin] = useState<boolean>(false);
   const [controlsCollapsed, setControlsCollapsed] = useState<boolean>(false);
   const [selectedInfo, setSelectedInfo] = useState<PickedComponentInfo | null>(null);
+  const [hoveredName, setHoveredName] = useState<string | null>(null);
   const [webglUnsupported, setWebglUnsupported] = useState<boolean>(false);
 
   const latestIr1 = [...irEvents].reverse().find((e) => e.sensorId === 'IR-1');
@@ -182,29 +209,58 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
   }
 
   const snapshotRef = useRef<LiveSceneSnapshot>({
+    dockDoorId,
     stackLight,
     passageDirection: passage.direction,
     ir1Active: latestIr1?.state === 'Interrupted',
     ir2Active: latestIr2?.state === 'Interrupted',
     antCounts,
     showRfCones,
+    expectedCartonCount,
+    observedCartonCount,
   });
 
   snapshotRef.current = {
+    dockDoorId,
     stackLight,
     passageDirection: passage.direction,
     ir1Active: latestIr1?.state === 'Interrupted',
     ir2Active: latestIr2?.state === 'Interrupted',
     antCounts,
     showRfCones,
+    expectedCartonCount,
+    observedCartonCount,
   };
 
-  const presetTriggerRef = useRef<((preset: CameraPreset) => void) | null>(null);
+  const presetTriggerRef = useRef<((preset: Exclude<CameraPreset, 'custom'>) => void) | null>(
+    null
+  );
   const requestRenderRef = useRef<(() => void) | null>(null);
+  const doorSignUpdaterRef = useRef<((doorName: string) => void) | null>(null);
+  const keyRotateRef = useRef<((dAzimuth: number, dPolar: number) => void) | null>(null);
+  const autoSpinTriggerRef = useRef<((enabled: boolean) => void) | null>(null);
+
+  useEffect(() => {
+    autoSpinTriggerRef.current?.(autoSpin);
+    requestRenderRef.current?.();
+  }, [autoSpin]);
+
+  useEffect(() => {
+    doorSignUpdaterRef.current?.(dockDoorId);
+    requestRenderRef.current?.();
+  }, [dockDoorId]);
 
   useEffect(() => {
     requestRenderRef.current?.();
-  }, [stackLight, passage.direction, irEvents, recentReads, showRfCones]);
+  }, [
+    stackLight,
+    passage.direction,
+    irEvents,
+    recentReads,
+    showRfCones,
+    expectedCartonCount,
+    observedCartonCount,
+  ]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -221,27 +277,37 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
       return;
     }
 
-    const gl = renderer.getContext();
-    const debugInfo = gl?.getExtension('WEBGL_debug_renderer_info');
+    const rawGl = renderer.getContext();
+    const debugInfo = rawGl?.getExtension('WEBGL_debug_renderer_info');
     const rendererStr = debugInfo
-      ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '')
+      ? String(rawGl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '')
       : '';
-    const isSoftwareGl = /SwiftShader|llvmpipe|Software/i.test(rendererStr);
+    const isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(
+      rendererStr
+    );
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSoftwareGl ? 1 : 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(container.clientWidth || 640, container.clientHeight || 360);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.appendChild(renderer.domElement);
+
+    const canvasEl = renderer.domElement;
+    canvasEl.style.display = 'block';
+    canvasEl.style.width = '100%';
+    canvasEl.style.height = '100%';
+    canvasEl.style.touchAction = 'none';
+    canvasEl.style.outline = 'none';
+    canvasEl.style.cursor = 'grab';
+    container.appendChild(canvasEl);
 
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#EEF2F7');
-    scene.fog = new THREE.Fog('#EEF2F7', 16, 42);
+    scene.background = new THREE.Color('#EFF5FC');
+    scene.fog = new THREE.Fog('#EFF5FC', 16, 42);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
@@ -256,12 +322,29 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
     );
     camera.position.set(5.6, 3.8, 6.2);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
-    controls.minDistance = 2.6;
-    controls.maxDistance = 15;
+    const controls = new OrbitControls(camera, canvasEl);
+    controls.enableRotate = true;
+    controls.enableZoom = true;
+    controls.enablePan = true;
+    controls.rotateSpeed = 0.9;
+    controls.zoomSpeed = 0.95;
+    controls.panSpeed = 0.8;
+    controls.screenSpacePanning = true;
+    controls.enableDamping = !isSoftwareGl;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 2.4;
+    controls.maxDistance = 16;
+    controls.minPolarAngle = 0.08;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.PAN,
+    };
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    };
     controls.target.set(0, 1.25, 0);
     controls.update();
 
@@ -304,9 +387,13 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
 
     const registerInteractive = (
       obj: THREE.Object3D,
-      info: PickedComponentInfo
+      info: PickedComponentInfo | (() => PickedComponentInfo)
     ) => {
-      obj.userData.componentInfo = info;
+      if (typeof info === 'function') {
+        obj.userData.getComponentInfo = info;
+      } else {
+        obj.userData.componentInfo = info;
+      }
       interactiveMeshes.push(obj);
     };
 
@@ -342,7 +429,7 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
       scene.add(lane);
     }
 
-    // 2. Warehouse Back Wall + Dock Door 04 Roll-up Bay
+    // 2. Warehouse Back Bay Frame + Dock Door Roll-up Bay (compact flanks for 360 orbit)
     const wallGroup = new THREE.Group();
     const wallMat = trackMat(
       new THREE.MeshStandardMaterial({
@@ -351,13 +438,13 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
         metalness: 0.05,
       })
     );
-    const leftWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.5, 4.4, 0.35)), wallMat);
-    leftWall.position.set(-4.35, 2.2, -2.55);
+    const leftWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.4, 4.4, 0.35)), wallMat);
+    leftWall.position.set(-3.2, 2.2, -2.55);
     leftWall.receiveShadow = true;
     wallGroup.add(leftWall);
 
-    const rightWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.5, 4.4, 0.35)), wallMat);
-    rightWall.position.set(4.35, 2.2, -2.55);
+    const rightWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.4, 4.4, 0.35)), wallMat);
+    rightWall.position.set(3.2, 2.2, -2.55);
     rightWall.receiveShadow = true;
     wallGroup.add(rightWall);
 
@@ -383,8 +470,11 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
       wallGroup.add(slat);
     }
 
-    // Dock Door Sign
-    const doorSignTex = createDoorSignTexture(dockDoorId, maxAniso);
+    // Dock Door Sign (dynamic texture updates without remounting WebGL)
+    const { canvas: doorSignCanvas, texture: doorSignTex } = createDoorSignTexture(
+      snapshotRef.current.dockDoorId,
+      maxAniso
+    );
     textures.push(doorSignTex);
     const signMesh = new THREE.Mesh(
       trackGeo(new THREE.BoxGeometry(1.75, 0.42, 0.08)),
@@ -397,13 +487,18 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
       )
     );
     signMesh.position.set(0, 3.82, -2.33);
-    registerInteractive(signMesh, {
-      name: dockDoorId,
+    registerInteractive(signMesh, () => ({
+      name: snapshotRef.current.dockDoorId,
       role: 'Dock Bay Boundary',
       detail: 'Primary inbound receiving bay door equipped with UHF portal & IR optical gates.',
-    });
+    }));
     wallGroup.add(signMesh);
     scene.add(wallGroup);
+
+    doorSignUpdaterRef.current = (doorName: string) => {
+      drawDoorSignCanvas(doorSignCanvas, doorName);
+      doorSignTex.needsUpdate = true;
+    };
 
     // 3. 4-Antenna UHF RFID Portal Arch + Controller Enclosure
     const portalGroup = new THREE.Group();
@@ -693,10 +788,13 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
       box.position.set(...slot.pos);
       box.castShadow = true;
       box.receiveShadow = true;
-      registerInteractive(box, {
-        name: `Carton (${slot.label})`,
-        role: 'UHF-Tagged Shipment Unit',
-        detail: `Observed ${observedCartonCount}/${expectedCartonCount} expected cartons · Direction: ${passage.direction}.`,
+      registerInteractive(box, () => {
+        const s = snapshotRef.current;
+        return {
+          name: `Carton (${slot.label})`,
+          role: 'UHF-Tagged Shipment Unit',
+          detail: `Observed ${s.observedCartonCount}/${s.expectedCartonCount} expected cartons · Direction: ${s.passageDirection}.`,
+        };
       });
       palletGroup.add(box);
     });
@@ -704,7 +802,7 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
     // Pallet Jack Handle & Forks
     const jackMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xea580c,
+        color: 0x0b398c,
         roughness: 0.35,
         metalness: 0.45,
       })
@@ -728,55 +826,358 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
     palletGroup.position.set(0, 0, 0.3);
     scene.add(palletGroup);
 
-    // Camera Presets
-    const applyPreset = (preset: CameraPreset) => {
-      if (preset === 'overview') {
-        camera.position.set(5.6, 3.8, 6.2);
-        controls.target.set(0, 1.25, 0);
-      } else if (preset === 'portal') {
-        camera.position.set(0.35, 2.1, 4.9);
-        controls.target.set(0, 1.45, -0.35);
-      } else if (preset === 'pallet') {
-        camera.position.set(2.5, 1.65, 2.75);
-        controls.target.set(0, 0.65, palletGroup.position.z);
-      } else {
-        camera.position.set(0, 7.6, 2.1);
-        controls.target.set(0, 0.6, -0.2);
+    // Pre-warm shaders on GPU devices
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
+
+    // Demand-render & software-WebGL pacing
+    let frameId = 0;
+    let renderBusy = false;
+    let renderDirty = false;
+    let isDisposed = false;
+    let lastTime = performance.now();
+    let transitionActive = false;
+    let pendingAzimuthDelta = 0;
+    let pendingPolarDelta = 0;
+
+    autoSpinTriggerRef.current = (enabled: boolean) => {
+      controls.autoRotate = !isSoftwareGl && enabled;
+      controls.autoRotateSpeed = 2.4;
+      if (controls.autoRotate) {
+        transitionActive = false;
       }
-      controls.update();
+    };
+
+    const afterDraw = (cb: () => void) => {
+      const gl2 = renderer.getContext() as WebGL2RenderingContext;
+      if (typeof gl2?.fenceSync !== 'function') {
+        frameId = window.setTimeout(cb, 80);
+        return;
+      }
+      const sync = gl2.fenceSync(gl2.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (!sync) {
+        frameId = window.setTimeout(cb, 80);
+        return;
+      }
+      gl2.flush();
+      const poll = () => {
+        if (isDisposed) {
+          gl2.deleteSync(sync);
+          return;
+        }
+        const state = gl2.getSyncParameter(sync, gl2.SYNC_STATUS);
+        if (state === gl2.UNSIGNALED) {
+          frameId = window.setTimeout(poll, 5);
+        } else {
+          gl2.deleteSync(sync);
+          frameId = window.setTimeout(cb, 80);
+        }
+      };
+      frameId = window.setTimeout(poll, 5);
+    };
+
+    const requestRender = () => {
+      if (isDisposed) return;
+      if (renderBusy) {
+        renderDirty = true;
+        return;
+      }
+      renderBusy = true;
+      frameId = requestAnimationFrame((now) => {
+        if (isDisposed) return;
+        renderDirty = false;
+        const dt = Math.min(0.1, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
+        const snap = snapshotRef.current;
+
+        // Stack light beacon intensities
+        redBeaconMat.emissiveIntensity = snap.stackLight === 'Red' ? 2.4 : 0.08;
+        amberBeaconMat.emissiveIntensity = snap.stackLight === 'Amber' ? 2.2 : 0.08;
+        greenBeaconMat.emissiveIntensity = snap.stackLight === 'Green' ? 2.3 : 0.08;
+
+        // IR beam color & opacity
+        irBeam1Mat.color.setHex(snap.ir1Active ? 0xef4444 : 0x0ea5e9);
+        irBeam1Mat.opacity = snap.ir1Active ? 0.92 : 0.5;
+        irBeam2Mat.color.setHex(snap.ir2Active ? 0xef4444 : 0x0ea5e9);
+        irBeam2Mat.opacity = snap.ir2Active ? 0.92 : 0.5;
+
+        // RF cone visibility & read activity scaling
+        for (const coneObj of rfConeMeshes) {
+          coneObj.mesh.visible = snap.showRfCones;
+          const count = snap.antCounts[coneObj.id] || 0;
+          const activeBoost = count > 0 ? Math.min(0.32, 0.14 + count * 0.015) : 0.07;
+          coneObj.mat.opacity = activeBoost;
+          coneObj.mat.color.setHex(count > 0 ? 0x2563eb : 0x94a3b8);
+        }
+
+        // Smoothly damp pallet Z-position based on IR passage direction
+        const targetZ =
+          snap.passageDirection === 'Inbound'
+            ? -1.25
+            : snap.passageDirection === 'Outbound / Reverse'
+            ? 1.15
+            : snap.passageDirection === 'Indeterminate'
+            ? -0.25
+            : 0.35;
+
+        palletGroup.position.z = isSoftwareGl
+          ? targetZ
+          : THREE.MathUtils.damp(palletGroup.position.z, targetZ, 4.5, dt);
+        const palletMoving = Math.abs(palletGroup.position.z - targetZ) > 0.005;
+
+        // Smoothly damp click/keyboard spherical 360-degree orbit steps
+        let orbitGliding = false;
+        if (
+          Math.abs(pendingAzimuthDelta) > 0.0008 ||
+          Math.abs(pendingPolarDelta) > 0.0008
+        ) {
+          const factor = isSoftwareGl ? 1 : 1 - Math.exp(-9.5 * dt);
+          const stepAzimuth = pendingAzimuthDelta * factor;
+          const stepPolar = pendingPolarDelta * factor;
+          pendingAzimuthDelta -= stepAzimuth;
+          pendingPolarDelta -= stepPolar;
+
+          _orbitOffset.copy(camera.position).sub(controls.target);
+          _spherical.setFromVector3(_orbitOffset);
+          _spherical.theta += stepAzimuth;
+          _spherical.phi = THREE.MathUtils.clamp(
+            _spherical.phi + stepPolar,
+            controls.minPolarAngle,
+            controls.maxPolarAngle
+          );
+          _orbitOffset.setFromSpherical(_spherical);
+          camera.position.copy(controls.target).add(_orbitOffset);
+
+          if (
+            Math.abs(pendingAzimuthDelta) > 0.0008 ||
+            Math.abs(pendingPolarDelta) > 0.0008
+          ) {
+            orbitGliding = true;
+          } else {
+            pendingAzimuthDelta = 0;
+            pendingPolarDelta = 0;
+          }
+        }
+
+        // Smoothly damp preset camera transitions (cancelled on user OrbitControls 'start')
+        let cameraGliding = false;
+        if (transitionActive) {
+          if (isSoftwareGl) {
+            camera.position.copy(_presetTargetPos);
+            controls.target.copy(_presetTargetLook);
+            transitionActive = false;
+          } else {
+            camera.position.x = THREE.MathUtils.damp(
+              camera.position.x,
+              _presetTargetPos.x,
+              8.0,
+              dt
+            );
+            camera.position.y = THREE.MathUtils.damp(
+              camera.position.y,
+              _presetTargetPos.y,
+              8.0,
+              dt
+            );
+            camera.position.z = THREE.MathUtils.damp(
+              camera.position.z,
+              _presetTargetPos.z,
+              8.0,
+              dt
+            );
+            controls.target.x = THREE.MathUtils.damp(
+              controls.target.x,
+              _presetTargetLook.x,
+              8.0,
+              dt
+            );
+            controls.target.y = THREE.MathUtils.damp(
+              controls.target.y,
+              _presetTargetLook.y,
+              8.0,
+              dt
+            );
+            controls.target.z = THREE.MathUtils.damp(
+              controls.target.z,
+              _presetTargetLook.z,
+              8.0,
+              dt
+            );
+
+            const posDist = camera.position.distanceTo(_presetTargetPos);
+            const lookDist = controls.target.distanceTo(_presetTargetLook);
+            if (posDist < 0.015 && lookDist < 0.015) {
+              camera.position.copy(_presetTargetPos);
+              controls.target.copy(_presetTargetLook);
+              transitionActive = false;
+            } else {
+              cameraGliding = true;
+            }
+          }
+        }
+
+        const controlsActive = controls.update();
+        renderer.render(scene, camera);
+
+        const done = () => {
+          if (isDisposed) return;
+          renderBusy = false;
+          if (
+            renderDirty ||
+            palletMoving ||
+            orbitGliding ||
+            cameraGliding ||
+            controlsActive ||
+            controls.autoRotate
+          ) {
+            requestRender();
+          }
+        };
+        if (isSoftwareGl) {
+          afterDraw(done);
+        } else {
+          done();
+        }
+      });
+    };
+    requestRenderRef.current = requestRender;
+
+    // Camera Presets (smooth exponential transition)
+    const applyPreset = (preset: Exclude<CameraPreset, 'custom'>) => {
+      pendingAzimuthDelta = 0;
+      pendingPolarDelta = 0;
+      if (preset === 'overview') {
+        _presetTargetPos.set(5.6, 3.8, 6.2);
+        _presetTargetLook.set(0, 1.25, 0);
+      } else if (preset === 'portal') {
+        _presetTargetPos.set(0.35, 2.1, 4.9);
+        _presetTargetLook.set(0, 1.45, -0.35);
+      } else if (preset === 'pallet') {
+        _presetTargetPos.set(2.5, 1.65, 2.75);
+        _presetTargetLook.set(0, 0.65, palletGroup.position.z);
+      } else {
+        _presetTargetPos.set(0, 7.6, 2.1);
+        _presetTargetLook.set(0, 0.6, -0.2);
+      }
+      transitionActive = true;
+      lastTime = performance.now();
       requestRender();
     };
     presetTriggerRef.current = applyPreset;
 
-    // Raycaster for click inspection
+    // Smooth spherical 360-degree step rotation (used by screen clicks, dock buttons & arrow keys)
+    keyRotateRef.current = (dAzimuth: number, dPolar: number) => {
+      transitionActive = false;
+      pendingAzimuthDelta += dAzimuth;
+      pendingPolarDelta += dPolar;
+      setCameraPreset('custom');
+      lastTime = performance.now();
+      requestRender();
+    };
+
+    // Raycaster for click inspection & throttled hover cursor feedback
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
+    let isPointerDragging = false;
+    let lastHoverRaycast = 0;
+
+    const getComponentDetails = (obj: THREE.Object3D): PickedComponentInfo | undefined => {
+      const builder = obj.userData.getComponentInfo as (() => PickedComponentInfo) | undefined;
+      if (builder) return builder();
+      return obj.userData.componentInfo as PickedComponentInfo | undefined;
+    };
 
     const onPointerDown = (e: PointerEvent) => {
       pointerDownPos = { x: e.clientX, y: e.clientY };
+      isPointerDragging = true;
+      canvasEl.style.cursor = 'grabbing';
     };
 
-    const onPointerUp = (e: PointerEvent) => {
-      const dx = e.clientX - pointerDownPos.x;
-      const dy = e.clientY - pointerDownPos.y;
-      if (Math.hypot(dx, dy) > 6) return;
+    const onPointerMove = (e: PointerEvent) => {
+      if (isPointerDragging) {
+        canvasEl.style.cursor = 'grabbing';
+        return;
+      }
+      const now = performance.now();
+      if (now - lastHoverRaycast < 50) return;
+      lastHoverRaycast = now;
 
-      const rect = renderer.domElement.getBoundingClientRect();
+      const rect = canvasEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(interactiveMeshes, false);
       if (hits.length > 0) {
-        const info = hits[0].object.userData.componentInfo as PickedComponentInfo | undefined;
-        if (info) setSelectedInfo(info);
+        const info = getComponentDetails(hits[0].object);
+        canvasEl.style.cursor = 'pointer';
+        setHoveredName(info?.name ?? null);
       } else {
-        setSelectedInfo(null);
+        canvasEl.style.cursor = 'grab';
+        setHoveredName(null);
       }
     };
 
-    renderer.domElement.addEventListener('pointerdown', onPointerDown);
-    renderer.domElement.addEventListener('pointerup', onPointerUp);
+    const onPointerUp = (e: PointerEvent) => {
+      const wasDragging = isPointerDragging;
+      isPointerDragging = false;
+      canvasEl.style.cursor = 'grab';
+      if (!wasDragging) return;
+
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      if (Math.hypot(dx, dy) > 6) return;
+
+      const rect = canvasEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0) {
+        const info = getComponentDetails(hits[0].object);
+        if (info) setSelectedInfo(info);
+      } else {
+        setSelectedInfo(null);
+        // Click left / right / top / bottom on screen to smoothly rotate 360°
+        if (pointer.x < -0.15) {
+          keyRotateRef.current?.(-Math.PI / 5, 0);
+        } else if (pointer.x > 0.15) {
+          keyRotateRef.current?.(Math.PI / 5, 0);
+        } else if (pointer.y > 0.25) {
+          keyRotateRef.current?.(0, -Math.PI / 12);
+        } else if (pointer.y < -0.25) {
+          keyRotateRef.current?.(0, Math.PI / 12);
+        }
+      }
+    };
+
+    const onPointerLeave = () => {
+      isPointerDragging = false;
+      canvasEl.style.cursor = 'grab';
+      setHoveredName(null);
+    };
+
+    canvasEl.addEventListener('pointerdown', onPointerDown);
+    canvasEl.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    canvasEl.addEventListener('pointerleave', onPointerLeave);
+
+    const onControlStart = () => {
+      transitionActive = false;
+      pendingAzimuthDelta = 0;
+      pendingPolarDelta = 0;
+      setCameraPreset('custom');
+      requestRender();
+    };
+    const onControlChange = () => {
+      requestRender();
+    };
+    controls.addEventListener('start', onControlStart);
+    controls.addEventListener('change', onControlChange);
 
     // ResizeObserver
     const resizeObserver = new ResizeObserver((entries) => {
@@ -791,80 +1192,22 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
     });
     resizeObserver.observe(container);
 
-    // Animation / Demand-Render Loop
-    let animFrame = 0;
-    let lastTime = performance.now();
-    let dirty = true;
-
-    const requestRender = () => {
-      dirty = true;
-    };
-    requestRenderRef.current = requestRender;
-
-    const onControlChange = () => {
-      requestRender();
-    };
-    controls.addEventListener('change', onControlChange);
-
-    const tick = (now: number) => {
-      animFrame = requestAnimationFrame(tick);
-      const dt = Math.min(0.1, (now - lastTime) / 1000);
-      lastTime = now;
-
-      const snap = snapshotRef.current;
-
-      // Stack light beacon intensities
-      redBeaconMat.emissiveIntensity = snap.stackLight === 'Red' ? 2.4 : 0.08;
-      amberBeaconMat.emissiveIntensity = snap.stackLight === 'Amber' ? 2.2 : 0.08;
-      greenBeaconMat.emissiveIntensity = snap.stackLight === 'Green' ? 2.3 : 0.08;
-
-      // IR beam color & opacity
-      irBeam1Mat.color.setHex(snap.ir1Active ? 0xef4444 : 0x0ea5e9);
-      irBeam1Mat.opacity = snap.ir1Active ? 0.92 : 0.5;
-      irBeam2Mat.color.setHex(snap.ir2Active ? 0xef4444 : 0x0ea5e9);
-      irBeam2Mat.opacity = snap.ir2Active ? 0.92 : 0.5;
-
-      // RF cone visibility & read activity scaling
-      for (const coneObj of rfConeMeshes) {
-        coneObj.mesh.visible = snap.showRfCones;
-        const count = snap.antCounts[coneObj.id] || 0;
-        const activeBoost = count > 0 ? Math.min(0.32, 0.14 + count * 0.015) : 0.07;
-        coneObj.mat.opacity = activeBoost;
-        coneObj.mat.color.setHex(count > 0 ? 0x2563eb : 0x94a3b8);
-      }
-
-      // Smoothly damp pallet Z-position based on IR passage direction
-      const targetZ =
-        snap.passageDirection === 'Inbound'
-          ? -1.25
-          : snap.passageDirection === 'Outbound / Reverse'
-          ? 1.15
-          : snap.passageDirection === 'Indeterminate'
-          ? -0.25
-          : 0.35;
-
-      const prevZ = palletGroup.position.z;
-      palletGroup.position.z = THREE.MathUtils.damp(prevZ, targetZ, 4.5, dt);
-      const moving = Math.abs(palletGroup.position.z - targetZ) > 0.005;
-
-      const controlsUpdated = controls.update();
-      if (dirty || moving || controlsUpdated || !isSoftwareGl) {
-        renderer.render(scene, camera);
-        dirty = false;
-      }
-    };
-
-    // Initial synchronous draw for immediate frame readiness
+    // Initial render + schedule first damped update
     renderer.render(scene, camera);
-    animFrame = requestAnimationFrame(tick);
+    requestRender();
 
     return () => {
-      cancelAnimationFrame(animFrame);
+      isDisposed = true;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
       resizeObserver.disconnect();
+      controls.removeEventListener('start', onControlStart);
       controls.removeEventListener('change', onControlChange);
       controls.dispose();
-      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
-      renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      canvasEl.removeEventListener('pointerdown', onPointerDown);
+      canvasEl.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      canvasEl.removeEventListener('pointerleave', onPointerLeave);
 
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
@@ -874,30 +1217,51 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
       pmremGenerator.dispose();
       renderer.dispose();
 
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
+      if (canvasEl.parentNode === container) {
+        container.removeChild(canvasEl);
       }
     };
-  }, [dockDoorId, expectedCartonCount, observedCartonCount, passage.direction]);
+  }, []);
 
-  const handlePresetClick = (preset: CameraPreset) => {
+  const handlePresetClick = (preset: Exclude<CameraPreset, 'custom'>) => {
+    setAutoSpin(false);
     setCameraPreset(preset);
     presetTriggerRef.current?.(preset);
   };
 
+  const handleViewportKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 0.2 : 0.1;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      keyRotateRef.current?.(-step, 0);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      keyRotateRef.current?.(step, 0);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      keyRotateRef.current?.(0, -step);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      keyRotateRef.current?.(0, step);
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      handlePresetClick('overview');
+    }
+  };
+
   if (webglUnsupported) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-600">
+      <div className="rounded-xl border border-[#D6E3F3] bg-[#EFF5FC] p-6 text-center text-xs text-[#475569]">
         3D WebGL context is unavailable in this browser environment. Telemetry status: {operationalStatus} · Stack Light: {stackLight}.
       </div>
     );
   }
 
   return (
-    <div className="relative rounded-2xl border border-[#EBECEF] bg-[#F7F7F9] overflow-hidden shadow-2xs">
+    <div className="relative rounded-2xl border border-[#D6E3F3] bg-[#EFF5FC] overflow-hidden shadow-2xs">
       {/* Top-Left Compact 3D Telemetry Readout */}
       <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2 pointer-events-none pr-3">
-        <span className="px-2.5 py-1 rounded-xl bg-white/95 border border-[#EBECEF] text-[11px] font-semibold text-[#252525] shadow-2xs">
+        <span className="px-2.5 py-1 rounded-xl bg-white/95 border border-[#D6E3F3] text-[13px] font-semibold text-[#0F172A] shadow-2xs">
           {dockDoorId} · Stack Light:{' '}
           <strong
             className={
@@ -905,15 +1269,20 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
                 ? 'text-[#0E834B]'
                 : stackLight === 'Red'
                 ? 'text-[#B92D32]'
-                : 'text-[#9A6B00]'
+                : 'text-[#855800]'
             }
           >
             {stackLight}
           </strong>
         </span>
-        <span className="px-2.5 py-1 rounded-xl bg-white/95 border border-[#EBECEF] text-[11px] font-mono text-[#777777] shadow-2xs">
+        <span className="px-2.5 py-1 rounded-xl bg-white/95 border border-[#D6E3F3] text-[13px] font-mono text-[#475569] shadow-2xs">
           {operationalStatus} · {passage.direction}
         </span>
+        {hoveredName && !selectedInfo && (
+          <span className="px-2.5 py-1 rounded-xl bg-[#0B398C] text-white text-[13px] font-semibold shadow-2xs">
+            {hoveredName}
+          </span>
+        )}
       </div>
 
       {/* Top-Right Selected Component Card */}
@@ -921,22 +1290,22 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
         <div
           role="region"
           aria-label="Selected 3D Component Details"
-          className="absolute top-14 sm:top-3 right-3 z-10 max-w-xs bg-white border border-[#EBECEF] rounded-xl p-3 shadow-sm text-xs space-y-1"
+          className="absolute top-14 sm:top-3 right-3 z-10 max-w-xs bg-white border border-[#D6E3F3] rounded-xl p-3.5 shadow-sm text-xs space-y-1.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-bold text-[#252525]">{selectedInfo.name}</span>
+            <span className="font-bold text-[#0F172A]">{selectedInfo.name}</span>
             <button
               type="button"
               onClick={() => setSelectedInfo(null)}
-              className="text-[#777777] hover:text-[#252525] cursor-pointer text-[11px] font-semibold px-2 py-1"
+              className="text-[#475569] hover:text-[#0F172A] cursor-pointer text-[13px] font-semibold px-2 py-1"
             >
               Close
             </button>
           </div>
-          <div className="text-[11px] font-semibold text-[#FF5A1F]">
+          <div className="text-[13px] font-semibold text-[#0B398C]">
             {selectedInfo.role}
           </div>
-          <p className="text-[11px] text-[#777777] leading-snug">
+          <p className="text-[13px] text-[#475569] leading-snug">
             {selectedInfo.detail}
           </p>
         </div>
@@ -945,18 +1314,20 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
       {/* Three.js Canvas Mount */}
       <div
         ref={mountRef}
-        className="w-full h-[290px] sm:h-[400px] cursor-grab active:cursor-grabbing"
-        aria-label="Interactive 3D warehouse dock-door RFID portal model"
+        tabIndex={0}
+        onKeyDown={handleViewportKeyDown}
+        className="w-full h-[290px] sm:h-[400px] cursor-grab active:cursor-grabbing touch-none select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D56B8] focus-visible:ring-inset"
+        aria-label="Interactive 3D warehouse dock-door RFID portal model. Drag with cursor or use arrow keys to rotate, scroll to zoom, right-drag to pan."
       />
 
       {/* Collapsible Bottom Control Dock (solid bg) */}
-      <div className="border-t border-[#EBECEF] bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 text-[#777777]">
-          <Eye className="w-3.5 h-3.5 text-[#777777] shrink-0" aria-hidden="true" />
-          <span className="font-semibold text-[#252525]">3D Dock Portal View</span>
+      <div className="border-t border-[#D6E3F3] bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2 text-[#475569]">
+          <Eye className="w-4 h-4 text-[#0B398C] shrink-0" aria-hidden="true" />
+          <span className="font-semibold text-[#0F172A]">3D Dock Portal View</span>
           {!controlsCollapsed && (
-            <span className="text-[11px] text-[#777777] hidden md:inline">
-              · Drag to orbit, scroll to zoom, click any component to inspect
+            <span className="text-[13px] text-[#475569] hidden md:inline">
+              · Click left/right or drag anywhere to rotate 360°, scroll to zoom
             </span>
           )}
         </div>
@@ -964,6 +1335,49 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
         <div className="flex flex-wrap items-center gap-1.5">
           {!controlsCollapsed && (
             <>
+              {cameraPreset === 'custom' && (
+                <span className="px-2.5 py-1 rounded-full border border-[#C5DAFA] bg-[#EBF3FF] text-[#1D56B8] text-[12px] font-semibold">
+                  Free Orbit
+                </span>
+              )}
+
+              <div className="inline-flex items-center rounded-full border border-[#D6E3F3] bg-[#EFF5FC] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => keyRotateRef.current?.(-Math.PI / 4, 0)}
+                  className="min-h-[34px] sm:min-h-[30px] inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full text-[12px] font-semibold text-[#0F172A] hover:bg-white cursor-pointer transition-colors"
+                  aria-label="Rotate 3D view left"
+                  title="Rotate left 45°"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Left</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAutoSpin((v) => !v)}
+                  className={`min-h-[34px] sm:min-h-[30px] inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-semibold cursor-pointer transition-colors ${
+                    autoSpin
+                      ? 'bg-[#0B398C] text-white'
+                      : 'text-[#0F172A] hover:bg-white'
+                  }`}
+                  aria-label="Toggle 360 degree continuous rotation"
+                  title="Toggle 360° continuous spin"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>360°</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => keyRotateRef.current?.(Math.PI / 4, 0)}
+                  className="min-h-[34px] sm:min-h-[30px] inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full text-[12px] font-semibold text-[#0F172A] hover:bg-white cursor-pointer transition-colors"
+                  aria-label="Rotate 3D view right"
+                  title="Rotate right 45°"
+                >
+                  <span className="hidden sm:inline">Right</span>
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
               {(
                 [
                   { id: 'overview', label: 'Overview' },
@@ -976,10 +1390,10 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
                   key={preset.id}
                   type="button"
                   onClick={() => handlePresetClick(preset.id)}
-                  className={`min-h-[38px] sm:min-h-[30px] px-3 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors ${
+                  className={`min-h-[38px] sm:min-h-[30px] px-3 py-1 rounded-full border text-[12px] font-semibold cursor-pointer transition-colors ${
                     cameraPreset === preset.id
-                      ? 'bg-[#FFF0E8] border-[#FFD6C4] text-[#FF5A1F]'
-                      : 'bg-white border-[#EBECEF] text-[#252525] hover:bg-[#F7F7F9]'
+                      ? 'bg-[#DCEBFF] border-[#B9D3F7] text-[#0B398C]'
+                      : 'bg-white border-[#D6E3F3] text-[#0F172A] hover:bg-[#EFF5FC]'
                   }`}
                 >
                   {preset.label}
@@ -989,23 +1403,26 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
               <button
                 type="button"
                 onClick={() => setShowRfCones((v) => !v)}
-                className={`min-h-[38px] sm:min-h-[30px] inline-flex items-center gap-1 px-3 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors ${
+                className={`min-h-[38px] sm:min-h-[30px] inline-flex items-center gap-1 px-3 py-1 rounded-full border text-[12px] font-semibold cursor-pointer transition-colors ${
                   showRfCones
-                    ? 'bg-[#FF5A1F] border-[#FF5A1F] text-white'
-                    : 'bg-white border-[#EBECEF] text-[#252525] hover:bg-[#F7F7F9]'
+                    ? 'bg-[#0B398C] border-[#0B398C] text-white'
+                    : 'bg-white border-[#D6E3F3] text-[#0F172A] hover:bg-[#EFF5FC]'
                 }`}
               >
-                <Radio className="w-3 h-3" aria-hidden="true" />
+                <Radio className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>RF Beams</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => handlePresetClick('overview')}
-                className="min-h-[38px] sm:min-h-[30px] min-w-[38px] sm:min-w-[30px] inline-flex items-center justify-center px-2 py-1 rounded-full border border-[#EBECEF] bg-white text-[11px] font-medium text-[#777777] hover:bg-[#F7F7F9] cursor-pointer"
+                onClick={() => {
+                  setAutoSpin(false);
+                  handlePresetClick('overview');
+                }}
+                className="min-h-[38px] sm:min-h-[30px] min-w-[38px] sm:min-w-[30px] inline-flex items-center justify-center px-2 py-1 rounded-full border border-[#D6E3F3] bg-white text-[12px] font-medium text-[#475569] hover:bg-[#EFF5FC] cursor-pointer"
                 aria-label="Reset 3D camera"
               >
-                <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </>
           )}
@@ -1013,7 +1430,7 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
           <button
             type="button"
             onClick={() => setControlsCollapsed((v) => !v)}
-            className="min-h-[38px] sm:min-h-[30px] inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#EBECEF] bg-[#F7F7F9] text-[11px] font-semibold text-[#252525] hover:bg-[#EBECEF] cursor-pointer"
+            className="min-h-[38px] sm:min-h-[30px] inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#D6E3F3] bg-[#EFF5FC] text-[12px] font-semibold text-[#0F172A] hover:bg-[#D6E3F3] cursor-pointer"
           >
             {controlsCollapsed ? (
               <>
@@ -1032,7 +1449,7 @@ export const DockPortal3D: React.FC<DockPortal3DProps> = ({
 
       {/* Explicit disconnected notice strip when offline in live mode */}
       {operatingMode === 'live' && connectionStatus.state === 'error' && (
-        <div className="bg-[#FDECEC] border-t border-[#F8C4C6] px-4 py-1.5 text-[11px] font-semibold text-[#B92D32]">
+        <div className="bg-[#FDECEC] border-t border-[#F8C4C6] px-4 py-1.5 text-[13px] font-semibold text-[#B92D32]">
           3D Stack Light set to Red Fault: {connectionStatus.message}
         </div>
       )}

@@ -15,6 +15,10 @@ import {
   LiveTelemetryPayload,
 } from '../adapters/liveApiClient';
 import {
+  AsnLiveProgress,
+  deriveAsnProgressAndStatus,
+} from '../engine/asnStatusEngine';
+import {
   buildOverrideRecords,
   computeSensorAndSignalDrift,
   DEFAULT_ALERT_RULES,
@@ -29,6 +33,7 @@ import {
   SystemHealthState,
 } from '../engine/verificationEngine';
 import {
+  ActivityNotification,
   AiImageVerificationResult,
   AlertRuleConfig,
   ApiConnectionStatus,
@@ -59,6 +64,7 @@ const USER_AUDIT_KEY = 'aperture_dock_user_audit_v1';
 const USER_AI_VISION_KEY = 'aperture_dock_ai_vision_v1';
 const USER_ALERT_RULES_KEY = 'aperture_dock_alert_rules_v1';
 const USER_VISITED_MODULES_KEY = 'aperture_dock_visited_modules_v1';
+const USER_NOTIFICATIONS_KEY = 'aperture_dock_notifications_v1';
 
 const ENV_API_HOST =
   (import.meta as { env?: Record<string, string> }).env?.VITE_API_HOST?.trim() ||
@@ -119,6 +125,7 @@ interface ReceivingContextValue {
   exceptionsSubTab: ExceptionsSubTab;
   setExceptionsSubTab: (tab: ExceptionsSubTab) => void;
   asns: AsnRecord[];
+  asnProgressByNumber: Record<string, AsnLiveProgress>;
   activeAsnNumber: string;
   setActiveAsnNumber: (asnNumber: string) => void;
   activeAsn: AsnRecord | undefined;
@@ -162,6 +169,9 @@ interface ReceivingContextValue {
   isLoading: boolean;
   lastNotification: { type: 'info' | 'success' | 'warning' | 'error'; text: string } | null;
   clearNotification: () => void;
+  activityNotifications: ActivityNotification[];
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
   refreshAll: () => Promise<void>;
   testApiHost: (
     hostUrl: string,
@@ -211,7 +221,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
   const [exceptionsSubTab, setExceptionsSubTab] =
     useState<ExceptionsSubTab>('exceptions');
   const [settings, setSettings] = useState<VerificationSettings>(loadSavedSettings);
-  const [asns, setAsns] = useState<AsnRecord[]>(() =>
+  const [rawAsns, setRawAsns] = useState<AsnRecord[]>(() =>
     loadJsonStorage<AsnRecord[]>(USER_ASNS_KEY, [])
   );
   const [activeAsnNumber, setActiveAsnNumber] = useState<string>(() => {
@@ -264,6 +274,10 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     type: 'info' | 'success' | 'warning' | 'error';
     text: string;
   } | null>(null);
+  const [activityNotifications, setActivityNotifications] = useState<ActivityNotification[]>(() =>
+    loadJsonStorage<ActivityNotification[]>(USER_NOTIFICATIONS_KEY, [])
+  );
+  const prevConnStateRef = useRef<ApiConnectionStatus['state'] | null>(null);
 
   const [connectionStatus, setConnectionStatus] = useState<ApiConnectionStatus>(() =>
     settings.operatingMode === 'demo'
@@ -333,12 +347,12 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     if (!endpointSupport.asns) {
       try {
-        window.localStorage.setItem(USER_ASNS_KEY, JSON.stringify(asns));
+        window.localStorage.setItem(USER_ASNS_KEY, JSON.stringify(rawAsns));
       } catch {
         // Ignore storage quota errors
       }
     }
-  }, [asns, endpointSupport.asns]);
+  }, [rawAsns, endpointSupport.asns]);
 
   useEffect(() => {
     if (!endpointSupport.inspections) {
@@ -382,6 +396,64 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       // Ignore storage quota errors
     }
   }, [aiAnalyses]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        USER_NOTIFICATIONS_KEY,
+        JSON.stringify(activityNotifications.slice(0, 25))
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [activityNotifications]);
+
+  const pushNotification = useCallback(
+    (payload: {
+      type: 'info' | 'success' | 'warning' | 'error';
+      text: string;
+      title?: string;
+      nav?: NavSection;
+      showBanner?: boolean;
+    }) => {
+      if (payload.showBanner !== false) {
+        setLastNotification({ type: payload.type, text: payload.text });
+      }
+      const defaultTitle =
+        payload.type === 'error'
+          ? 'System Error'
+          : payload.type === 'warning'
+          ? 'Attention Required'
+          : payload.type === 'success'
+          ? 'Operation Complete'
+          : 'Workspace Update';
+      setActivityNotifications((prev) =>
+        [
+          {
+            id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            type: payload.type,
+            title: payload.title || defaultTitle,
+            message: payload.text,
+            timestamp: new Date().toISOString(),
+            read: false,
+            nav: payload.nav,
+          },
+          ...prev,
+        ].slice(0, 25)
+      );
+    },
+    []
+  );
+
+  const markNotificationRead = useCallback((id: string) => {
+    setActivityNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    );
+  }, []);
+
+  const markAllNotificationsRead = useCallback(() => {
+    setActivityNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, []);
 
   const appendLocalAudit = useCallback(
     (entry: Omit<AuditLogEntry, 'id' | 'timestamp'>) => {
@@ -470,7 +542,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       setReaderSerial(payload.readerSerial);
 
       if (payload.endpointSupport.asns) {
-        setAsns(payload.asns);
+        setRawAsns(payload.asns);
         setActiveAsnNumber((prev) => {
           if (prev && payload.asns.some((a) => a.asnNumber === prev)) {
             return prev;
@@ -494,6 +566,16 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       }
 
       const serialSuffix = payload.readerSerial ? ` · Reader ${payload.readerSerial}` : '';
+      if (prevConnStateRef.current !== 'connected') {
+        pushNotification({
+          type: 'success',
+          title: 'Live API Connected',
+          text: `Connected to ${apiClient.getBaseUrl()}${serialSuffix} (${payload.rfidEvents.length} RFID event(s)).`,
+          nav: 'rfid',
+          showBanner: false,
+        });
+      }
+      prevConnStateRef.current = 'connected';
       setConnectionStatus({
         state: 'connected',
         message: `Connected to ${apiClient.getBaseUrl()}${serialSuffix}`,
@@ -506,6 +588,16 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         err instanceof Error
           ? err.message
           : 'Failed to fetch data from live API host.';
+      if (prevConnStateRef.current !== 'error') {
+        pushNotification({
+          type: 'error',
+          title: 'Gateway Connection Error',
+          text: `Live API error (${apiClient.getBaseUrl()}): ${msg}`,
+          nav: 'settings',
+          showBanner: false,
+        });
+      }
+      prevConnStateRef.current = 'error';
       setConnectionStatus({
         state: 'error',
         message: `Live API error (${apiClient.getBaseUrl()}): ${msg}`,
@@ -517,7 +609,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         setIsLoading(false);
       }
     }
-  }, [apiClient, settings.operatingMode]);
+  }, [apiClient, settings.operatingMode, pushNotification]);
 
   useEffect(() => {
     void refreshAll();
@@ -573,6 +665,52 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     );
   }, [liveRfidEvents, clearedBeforeMs]);
 
+  const selectedRawAsn = useMemo(
+    () => rawAsns.find((a) => a.asnNumber === activeAsnNumber) || rawAsns[0],
+    [rawAsns, activeAsnNumber]
+  );
+
+  const { asns, asnProgressByNumber } = useMemo(() => {
+    const progressMap: Record<string, AsnLiveProgress> = {};
+    const sensorsSupportedFlag =
+      connectionStatus.state === 'connected' ? endpointSupport.sensors : undefined;
+
+    const derivedList = rawAsns.map((asn) => {
+      const progress = deriveAsnProgressAndStatus({
+        asn,
+        isActiveAsn: asn.asnNumber === selectedRawAsn?.asnNumber,
+        rfidEvents,
+        irEvents,
+        inspections,
+        dismissedExceptionEpcs,
+        wmsReceipts,
+        settings: effectiveSettings,
+        sensorsSupported: sensorsSupportedFlag,
+      });
+      progressMap[asn.asnNumber] = progress;
+      return {
+        ...asn,
+        arrivalStatus: progress.derivedStatus,
+      };
+    });
+
+    return {
+      asns: derivedList,
+      asnProgressByNumber: progressMap,
+    };
+  }, [
+    rawAsns,
+    selectedRawAsn,
+    rfidEvents,
+    irEvents,
+    inspections,
+    dismissedExceptionEpcs,
+    wmsReceipts,
+    effectiveSettings,
+    connectionStatus.state,
+    endpointSupport.sensors,
+  ]);
+
   const activeAsn = useMemo(
     () => asns.find((a) => a.asnNumber === activeAsnNumber) || asns[0],
     [asns, activeAsnNumber]
@@ -600,6 +738,41 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       endpointSupport.sensors,
     ]
   );
+
+  const mergedAnalyses = useMemo(() => {
+    if (!activeAsn) return verification.analyses;
+    return verification.analyses.map((analysis) => {
+      const key = `${analysis.asnNumber}:${analysis.epc}`;
+      if (dismissedExceptionEpcs.includes(key)) {
+        return {
+          ...analysis,
+          status: 'Received' as const,
+          ruleCheckSummary: 'Operator Dismissed Stray Exception',
+        };
+      }
+      const matchingInspection = inspections.find(
+        (ins) =>
+          ins.asnNumber === analysis.asnNumber &&
+          ins.epc === analysis.epc &&
+          ins.decision !== 'Pending'
+      );
+      if (matchingInspection) {
+        if (matchingInspection.decision === 'Approved') {
+          return {
+            ...analysis,
+            status: 'Received' as const,
+            ruleCheckSummary: `Operator Approved (${matchingInspection.physicalResult})`,
+          };
+        }
+        return {
+          ...analysis,
+          status: 'Verify Required' as const,
+          ruleCheckSummary: `Operator Rejected (${matchingInspection.physicalResult})`,
+        };
+      }
+      return analysis;
+    });
+  }, [activeAsn, verification.analyses, dismissedExceptionEpcs, inspections]);
 
   const mergedExceptions = useMemo(() => {
     return verification.exceptions.map((exc) => {
@@ -685,24 +858,24 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         (exc) => exc.epc === epc && (exc.resolved || exc.status === 'Received')
       );
 
-    const receivedCount = verification.analyses.filter(
+    const receivedCount = mergedAnalyses.filter(
       (a) => a.status === 'Received' || isResolvedByOperator(a.epc)
     ).length;
-    const verifyCount = verification.analyses.filter(
+    const verifyCount = mergedAnalyses.filter(
       (a) =>
         (a.status === 'Verify Required' || a.status === 'Not Observed') &&
         !isResolvedByOperator(a.epc)
     ).length;
-    const extraCount = verification.analyses.filter(
+    const extraCount = mergedAnalyses.filter(
       (a) => a.status === 'Extra' && !isResolvedByOperator(a.epc)
     ).length;
-    const hasHighRisk = verification.analyses.some(
+    const hasHighRisk = mergedAnalyses.some(
       (a) =>
         a.category === 'Reverse Passage Hold' ||
         ((a.status === 'Not Observed' || a.status === 'Extra') &&
           !isResolvedByOperator(a.epc))
     );
-    const hasVerify = verification.analyses.some(
+    const hasVerify = mergedAnalyses.some(
       (a) => a.status === 'Verify Required' && !isResolvedByOperator(a.epc)
     );
     const unresolvedHoldCount = mergedExceptions.filter(
@@ -716,7 +889,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       hasActiveAsn: Boolean(activeAsn),
       asnNumber: activeAsn?.asnNumber,
       expectedCartonCount: activeAsn?.expectedCartonCount,
-      analysesCount: verification.analyses.length,
+      analysesCount: mergedAnalyses.length,
       receivedCount,
       verifyCount,
       extraCount,
@@ -732,7 +905,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     connectionStatus,
     effectiveSettings.operatingMode,
     verification.passage.direction,
-    verification.analyses,
+    mergedAnalyses,
     activeAsn,
     mergedExceptions,
     rfidEvents.length,
@@ -744,17 +917,21 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     if (endpointSupport.asns && apiClient.isConfigured()) {
       try {
         const created = await apiClient.createAsn(asnInput);
-        setAsns((prev) => [created, ...prev]);
+        setRawAsns((prev) => [created, ...prev]);
         setActiveAsnNumber(created.asnNumber);
-        setLastNotification({
+        pushNotification({
           type: 'success',
+          title: 'ASN Created',
           text: `Created ${created.asnNumber} on live API host.`,
+          nav: 'asn',
         });
         return;
       } catch (err) {
-        setLastNotification({
+        pushNotification({
           type: 'error',
+          title: 'ASN Create Failed',
           text: err instanceof Error ? err.message : 'Failed to create ASN.',
+          nav: 'asn',
         });
         throw err;
       }
@@ -764,7 +941,13 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       ...asnInput,
       id: `asn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     };
-    setAsns((prev) => [created, ...prev]);
+    setRawAsns((prev) => {
+      const existing = prev.find((a) => a.asnNumber === created.asnNumber);
+      if (existing) {
+        return [{ ...created, id: existing.id }, ...prev.filter((a) => a.asnNumber !== created.asnNumber)];
+      }
+      return [created, ...prev];
+    });
     setActiveAsnNumber(created.asnNumber);
     appendLocalAudit({
       actor: actorLabel,
@@ -773,9 +956,11 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       details: `${created.expectedCartonCount} expected EPC(s) saved for verification against live UHF stream.`,
       category: 'ASN',
     });
-    setLastNotification({
+    pushNotification({
       type: 'success',
-      text: `Created ${created.asnNumber} (${created.expectedCartonCount} EPCs) for live verification.`,
+      title: 'ASN Saved',
+      text: `Saved ${created.asnNumber} (${created.expectedCartonCount} EPCs) for live verification.`,
+      nav: 'asn',
     });
   };
 
@@ -783,22 +968,26 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     if (endpointSupport.asns && apiClient.isConfigured()) {
       try {
         const saved = await apiClient.updateAsn(updated);
-        setAsns((prev) => prev.map((a) => (a.id === saved.id ? saved : a)));
-        setLastNotification({
+        setRawAsns((prev) => prev.map((a) => (a.id === saved.id ? saved : a)));
+        pushNotification({
           type: 'success',
+          title: 'ASN Updated',
           text: `Updated ${saved.asnNumber} on live API host.`,
+          nav: 'asn',
         });
         return;
       } catch (err) {
-        setLastNotification({
+        pushNotification({
           type: 'error',
+          title: 'ASN Update Failed',
           text: err instanceof Error ? err.message : 'Failed to update ASN.',
+          nav: 'asn',
         });
         throw err;
       }
     }
 
-    setAsns((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    setRawAsns((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
     appendLocalAudit({
       actor: actorLabel,
       action: 'Updated ASN',
@@ -806,27 +995,31 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       details: `Updated expected EPC list (${updated.expectedCartonCount} cartons).`,
       category: 'ASN',
     });
-    setLastNotification({
+    pushNotification({
       type: 'success',
+      title: 'ASN Updated',
       text: `Updated ${updated.asnNumber}.`,
+      nav: 'asn',
     });
   };
 
   const deleteAsn = async (id: string) => {
-    const target = asns.find((a) => a.id === id);
+    const target = rawAsns.find((a) => a.id === id);
     if (endpointSupport.asns && apiClient.isConfigured()) {
       try {
         await apiClient.deleteAsn(id);
       } catch (err) {
-        setLastNotification({
+        pushNotification({
           type: 'error',
+          title: 'ASN Delete Failed',
           text: err instanceof Error ? err.message : 'Failed to delete ASN.',
+          nav: 'asn',
         });
         return;
       }
     }
 
-    setAsns((prev) => {
+    setRawAsns((prev) => {
       const remaining = prev.filter((a) => a.id !== id);
       setActiveAsnNumber((curr) =>
         remaining.some((r) => r.asnNumber === curr)
@@ -844,26 +1037,46 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         category: 'ASN',
       });
     }
-    setLastNotification({
+    pushNotification({
       type: 'info',
+      title: 'ASN Removed',
       text: `Deleted ${target?.asnNumber || 'ASN record'}.`,
+      nav: 'asn',
     });
   };
 
   const importAsns = async (records: Omit<AsnRecord, 'id'>[]) => {
+    const mergeByAsnNumber = (incoming: AsnRecord[], existing: AsnRecord[]): AsnRecord[] => {
+      const incomingByNum = new Map<string, AsnRecord>();
+      for (const item of incoming) {
+        incomingByNum.set(item.asnNumber, item);
+      }
+      const dedupedIncoming = Array.from(incomingByNum.values()).map((item) => {
+        const match = existing.find((e) => e.asnNumber === item.asnNumber);
+        return match ? { ...item, id: match.id } : item;
+      });
+      const remaining = existing.filter((e) => !incomingByNum.has(e.asnNumber));
+      return [...dedupedIncoming, ...remaining];
+    };
+
     if (endpointSupport.asns && apiClient.isConfigured()) {
       try {
         const imported = await apiClient.importAsns(records);
-        setAsns((prev) => [...imported, ...prev]);
-        setLastNotification({
+        setRawAsns((prev) => mergeByAsnNumber(imported, prev));
+        if (imported[0]) setActiveAsnNumber(imported[0].asnNumber);
+        pushNotification({
           type: 'success',
+          title: 'ASNs Imported',
           text: `Imported ${imported.length} ASN record(s) to live API host.`,
+          nav: 'asn',
         });
         return;
       } catch (err) {
-        setLastNotification({
+        pushNotification({
           type: 'error',
+          title: 'ASN Import Failed',
           text: err instanceof Error ? err.message : 'Failed to import ASNs.',
+          nav: 'asn',
         });
         return;
       }
@@ -873,7 +1086,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       ...r,
       id: `asn-imp-${Date.now()}-${i}`,
     }));
-    setAsns((prev) => [...created, ...prev]);
+    setRawAsns((prev) => mergeByAsnNumber(created, prev));
     if (created[0]) setActiveAsnNumber(created[0].asnNumber);
     appendLocalAudit({
       actor: actorLabel,
@@ -882,9 +1095,11 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       details: created.map((c) => c.asnNumber).join(', '),
       category: 'ASN',
     });
-    setLastNotification({
+    pushNotification({
       type: 'success',
+      title: 'ASNs Imported',
       text: `Imported ${created.length} ASN record(s).`,
+      nav: 'asn',
     });
   };
 
@@ -895,15 +1110,19 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         const saved = await apiClient.submitInspection(record);
         setInspections((prev) => [saved, ...prev]);
-        setLastNotification({
+        pushNotification({
           type: saved.decision === 'Approved' ? 'success' : 'warning',
+          title: `Inspection ${saved.decision}`,
           text: `Inspection ${saved.decision.toLowerCase()} saved for ${saved.epc}.`,
+          nav: 'exceptions',
         });
         return;
       } catch (err) {
-        setLastNotification({
+        pushNotification({
           type: 'error',
+          title: 'Inspection Save Failed',
           text: err instanceof Error ? err.message : 'Failed to submit inspection.',
+          nav: 'exceptions',
         });
         return;
       }
@@ -923,9 +1142,11 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       details: `${saved.physicalResult} · ${saved.correctiveAction}`,
       category: 'Inspection',
     });
-    setLastNotification({
+    pushNotification({
       type: saved.decision === 'Approved' ? 'success' : 'warning',
+      title: `Inspection ${saved.decision}`,
       text: `Inspection ${saved.decision.toLowerCase()} recorded for ${saved.epc}.`,
+      nav: 'exceptions',
     });
   };
 
@@ -938,9 +1159,11 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         await apiClient.dismissException({ asnNumber, epc, reason });
       } catch (err) {
-        setLastNotification({
+        pushNotification({
           type: 'error',
+          title: 'Dismiss Failed',
           text: err instanceof Error ? err.message : 'Failed to dismiss exception.',
+          nav: 'exceptions',
         });
         return;
       }
@@ -955,9 +1178,11 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       details: reason,
       category: 'Inspection',
     });
-    setLastNotification({
+    pushNotification({
       type: 'info',
+      title: 'Stray Read Dismissed',
       text: `Dismissed ${epc} stray read exception.`,
+      nav: 'exceptions',
     });
   };
 
@@ -974,22 +1199,26 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
           palletDirection: verification.passage.direction,
         });
         setWmsReceipts((prev) => [receipt, ...prev]);
-        setAsns((prev) =>
+        setRawAsns((prev) =>
           prev.map((a) =>
             a.asnNumber === payload.asnNumber
               ? { ...a, arrivalStatus: 'Committed' }
               : a
           )
         );
-        setLastNotification({
+        pushNotification({
           type: 'success',
+          title: 'WMS Receipt Committed',
           text: `Receipt ${receipt.receiptNumber} committed to live WMS API.`,
+          nav: 'wms',
         });
         return;
       } catch (err) {
-        setLastNotification({
+        pushNotification({
           type: 'error',
+          title: 'WMS Commit Failed',
           text: err instanceof Error ? err.message : 'Failed to commit WMS receipt.',
+          nav: 'wms',
         });
         return;
       }
@@ -1009,7 +1238,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       notes: payload.notes,
     };
     setWmsReceipts((prev) => [receipt, ...prev]);
-    setAsns((prev) =>
+    setRawAsns((prev) =>
       prev.map((a) =>
         a.asnNumber === payload.asnNumber
           ? { ...a, arrivalStatus: 'Committed' }
@@ -1023,9 +1252,11 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       details: `${payload.lines.length} carton(s) verified and committed.`,
       category: 'WMS',
     });
-    setLastNotification({
+    pushNotification({
       type: 'success',
+      title: 'WMS Receipt Committed',
       text: `Receipt ${receipt.receiptNumber} committed for ${payload.asnNumber}.`,
+      nav: 'wms',
     });
   };
 
@@ -1038,11 +1269,13 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       details: `Mode: ${next.operatingMode} · Weak RSSI: ${next.weakRssiThresholdDbm} dBm`,
       category: 'Settings',
     });
-    setLastNotification({
+    pushNotification({
       type: 'success',
+      title: 'Settings Saved',
       text: next.apiHost.trim()
         ? `Settings saved. Active API host: ${next.apiHost.trim()}`
         : 'Settings saved.',
+      nav: 'settings',
     });
   };
 
@@ -1052,11 +1285,13 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const clearRfidLog = useCallback(() => {
     setClearedBeforeMs(Date.now());
-    setLastNotification({
+    pushNotification({
       type: 'info',
+      title: 'RFID Log Cleared',
       text: 'Cleared RFID event log buffer. Incoming gateway reads will continue appearing.',
+      nav: 'rfid',
     });
-  }, []);
+  }, [pushNotification]);
 
   const addAiAnalysis = useCallback(
     (entry: AiImageVerificationResult) => {
@@ -1070,8 +1305,15 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         }`,
         category: 'AI',
       });
+      pushNotification({
+        type: entry.abstained ? 'warning' : 'info',
+        title: 'AI Visual Analysis Complete',
+        text: `${entry.fileName}: ${entry.conditionStatus} (${entry.calibratedConfidencePct}% calibrated).`,
+        nav: 'ai-verification',
+        showBanner: false,
+      });
     },
-    [appendLocalAudit, actorLabel]
+    [appendLocalAudit, actorLabel, pushNotification]
   );
 
   const clearAiAnalyses = useCallback(() => {
@@ -1107,12 +1349,14 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         details: `${payload.reason} → ${payload.finalOutcome}`,
         category: 'AI',
       });
-      setLastNotification({
+      pushNotification({
         type: 'info',
+        title: 'AI Override Logged',
         text: `Logged operator override (${payload.decision}) for AI inspection.`,
+        nav: 'monitoring',
       });
     },
-    [actorLabel, appendLocalAudit]
+    [actorLabel, appendLocalAudit, pushNotification]
   );
 
   const updateAlertRules = useCallback(
@@ -1125,12 +1369,14 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         details: `RSSI Drift ≥ ${next.rssiDriftThresholdDbm} dBm · Low AI Conf < ${next.lowConfidenceAlertPct}%`,
         category: 'Settings',
       });
-      setLastNotification({
+      pushNotification({
         type: 'success',
+        title: 'Alert Rules Updated',
         text: 'Monitoring alert thresholds updated.',
+        nav: 'monitoring',
       });
     },
-    [actorLabel, appendLocalAudit]
+    [actorLabel, appendLocalAudit, pushNotification]
   );
 
   const acknowledgeAlert = useCallback((alertId: string) => {
@@ -1161,6 +1407,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         exceptionsSubTab,
         setExceptionsSubTab,
         asns,
+        asnProgressByNumber,
         activeAsnNumber,
         setActiveAsnNumber,
         activeAsn,
@@ -1175,7 +1422,7 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         endpointSupport,
         irEvents,
         passage: verification.passage,
-        analyses: verification.analyses,
+        analyses: mergedAnalyses,
         exceptions: mergedExceptions,
         stackLight: systemHealth.stackLight,
         overallSummary: systemHealth.summary,
@@ -1201,6 +1448,9 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         isLoading,
         lastNotification,
         clearNotification: () => setLastNotification(null),
+        activityNotifications,
+        markNotificationRead,
+        markAllNotificationsRead,
         refreshAll,
         testApiHost,
         toggleAutoPoll,

@@ -64,10 +64,10 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
       {!embedded && (
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-[#252525]">
+            <h2 className="text-xl font-bold text-[#0F172A]">
               3D Portal &amp; IR Sensor Monitoring
             </h2>
-            <p className="text-xs text-[#777777] mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               Optical IR break-beam sequence, stack light status, and interactive 3D dock portal schematic.
             </p>
           </div>
@@ -75,14 +75,14 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
             <button
               type="button"
               onClick={() => setActiveNav('verification')}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#EBECEF] bg-white text-xs font-medium text-[#252525] hover:bg-[#F7F7F9] cursor-pointer whitespace-nowrap"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D6E3F3] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap"
             >
               ← RFID Verification
             </button>
             <button
               type="button"
               onClick={() => setActiveNav('wms')}
-              className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#FF5A1F] text-white text-xs font-semibold hover:bg-[#E54B12] cursor-pointer whitespace-nowrap transition-colors"
+              className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer whitespace-nowrap transition-colors"
             >
               WMS Integration →
             </button>
@@ -100,8 +100,8 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#777777]">
-              <Compass className="w-3.5 h-3.5 text-[#FF5A1F]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569]">
+              <Compass className="w-3.5 h-3.5 text-[#0B398C]" aria-hidden="true" />
               <span>Passage Direction &amp; Health</span>
             </span>
             <SystemStatusBadge status={systemHealth.operationalStatus} size="sm" />
@@ -112,15 +112,15 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
                 ? 'text-[#B92D32]'
                 : passage.direction === 'Inbound'
                 ? 'text-[#0E834B]'
-                : 'text-[#252525]'
+                : 'text-[#0F172A]'
             }`}
           >
             {settings.operatingMode === 'live' && connectionStatus.state === 'error'
               ? systemHealth.statusLabel
               : passage.direction}
           </div>
-          <p className="text-xs text-[#777777] leading-snug">
-            Stack Light: <strong className="text-[#252525]">{stackLight}</strong> ·{' '}
+          <p className="text-xs text-[#475569] leading-snug">
+            Stack Light: <strong className="text-[#0F172A]">{stackLight}</strong> ·{' '}
             {settings.operatingMode === 'live' && connectionStatus.state === 'error'
               ? overallSummary
               : `${systemHealth.statusLabel} · ${passage.sequenceSummary}`}
@@ -129,7 +129,7 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
 
         <div className="surface-solid rounded-2xl p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#777777]">
+            <span className="text-xs font-semibold text-[#475569]">
               IR-1 · Outer Yard Gate
             </span>
             {ir1Blocked ? (
@@ -144,14 +144,14 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
               </span>
             )}
           </div>
-          <div className="text-xs font-mono tabular-nums text-[#777777]">
+          <div className="text-xs font-mono tabular-nums text-[#475569]">
             Last Event: {latestIr1 ? formatShortTime(latestIr1.timestamp) : 'None'}
           </div>
         </div>
 
         <div className="surface-solid rounded-2xl p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#777777]">
+            <span className="text-xs font-semibold text-[#475569]">
               IR-2 · Inner Dock Gate
             </span>
             {ir2Blocked ? (
@@ -166,7 +166,7 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
               </span>
             )}
           </div>
-          <div className="text-xs font-mono tabular-nums text-[#777777]">
+          <div className="text-xs font-mono tabular-nums text-[#475569]">
             Last Event: {latestIr2 ? formatShortTime(latestIr2.timestamp) : 'None'}
           </div>
         </div>
@@ -190,12 +190,12 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
 
       {/* Priority 2: Scan-Friendly Optical Event Timeline */}
       <div className="surface-solid rounded-2xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#EBECEF] flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-3.5 border-b border-[#D6E3F3] flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-[#252525]">
+            <h3 className="text-sm font-semibold text-[#0F172A]">
               Optical Gate Transit Timeline
             </h3>
-            <p className="text-xs text-[#777777]">
+            <p className="text-xs text-[#475569]">
               Chronological IR-1 and IR-2 break-beam transitions from dock portal
             </p>
           </div>
@@ -203,7 +203,7 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
             type="button"
             onClick={() => void refreshAll()}
             disabled={isLoading}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -211,17 +211,17 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
         </div>
 
         {irEvents.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#777777]">
+          <div className="p-8 text-center text-xs text-[#475569]">
             No IR sensor events received from the live API host.
           </div>
         ) : (
           <>
             {/* Mobile Timeline Cards */}
-            <div className="md:hidden divide-y divide-[#EBECEF]">
+            <div className="md:hidden divide-y divide-[#D6E3F3]">
               {[...irEvents].reverse().map((ev) => (
                 <div key={ev.id} className="p-4 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-bold text-[#252525]">
+                    <span className="font-mono font-bold text-[#0F172A]">
                       {ev.sensorId} · {ev.sensorLabel}
                     </span>
                     {ev.state === 'Interrupted' ? (
@@ -236,7 +236,7 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center justify-between text-[11px] font-mono text-[#777777] tabular-nums">
+                  <div className="flex items-center justify-between text-[13px] font-mono text-[#475569] tabular-nums">
                     <span>{ev.transitSequenceId}</span>
                     <span>{formatShortTime(ev.timestamp)}</span>
                   </div>
@@ -247,7 +247,7 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+                <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
                   <tr>
                     <th className="py-3 px-4 font-semibold">Timestamp (UTC)</th>
                     <th className="py-3 px-4 font-semibold">Transit Sequence</th>
@@ -257,19 +257,19 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
                     <th className="py-3 px-4 font-semibold">Source</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EBECEF]">
+                <tbody className="divide-y divide-[#D6E3F3]">
                   {[...irEvents].reverse().map((ev) => (
-                    <tr key={ev.id} className="hover:bg-[#F7F7F9]/70">
-                      <td className="py-2.5 px-4 font-mono tabular-nums text-[#777777] whitespace-nowrap">
+                    <tr key={ev.id} className="hover:bg-[#EFF5FC]/70">
+                      <td className="py-2.5 px-4 font-mono tabular-nums text-[#475569] whitespace-nowrap">
                         {formatShortTime(ev.timestamp)}
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-[#252525] whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-mono text-[#0F172A] whitespace-nowrap">
                         {ev.transitSequenceId}
                       </td>
-                      <td className="py-2.5 px-4 font-mono font-semibold text-[#252525] whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-mono font-semibold text-[#0F172A] whitespace-nowrap">
                         {ev.sensorId}
                       </td>
-                      <td className="py-2.5 px-4 text-[#777777] whitespace-nowrap">
+                      <td className="py-2.5 px-4 text-[#475569] whitespace-nowrap">
                         {ev.sensorLabel}
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap">
@@ -285,7 +285,7 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-4 text-[#777777] whitespace-nowrap">
+                      <td className="py-2.5 px-4 text-[#475569] whitespace-nowrap">
                         {ev.source}
                       </td>
                     </tr>

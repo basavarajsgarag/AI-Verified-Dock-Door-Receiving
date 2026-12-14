@@ -160,8 +160,8 @@ export const SettingsView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#252525] tracking-tight">Settings</h2>
-          <p className="text-xs text-[#777777] mt-0.5">
+          <h2 className="text-xl font-bold text-[#0F172A] tracking-tight">Settings</h2>
+          <p className="text-xs text-[#475569] mt-0.5">
             Configure operating mode, live UHF RFID gateway connectivity, and deterministic verification thresholds.
           </p>
         </div>
@@ -170,7 +170,7 @@ export const SettingsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveNav('monitoring')}
-              className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer whitespace-nowrap transition-colors"
+              className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap transition-colors"
             >
               Monitoring &amp; Alerts
             </button>
@@ -179,14 +179,14 @@ export const SettingsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveNav('admin')}
-              className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#DCD6FF] bg-[#F0EDFF] text-xs font-semibold text-[#5141A8] hover:bg-[#E4DFFF] cursor-pointer whitespace-nowrap transition-colors"
+              className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#C5DAFA] bg-[#EBF3FF] text-xs font-semibold text-[#1D56B8] hover:bg-[#DCEBFF] cursor-pointer whitespace-nowrap transition-colors"
             >
               Admin Console
             </button>
           )}
           {savedFlag && <ConfirmationCheckmark label={savedFlag} />}
           {!canEdit && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF7E6] border border-[#FBE2A8] text-xs font-semibold text-[#9A6B00]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF7E6] border border-[#FBE2A8] text-xs font-semibold text-[#855800]">
               <ShieldAlert className="w-3.5 h-3.5 text-[#F2A900] shrink-0" aria-hidden="true" />
               <span>Read-Only ({user?.role}) · Manager or Admin required</span>
             </span>
@@ -211,8 +211,8 @@ export const SettingsView: React.FC = () => {
       <section className="surface-solid rounded-2xl p-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <h3 className="text-sm font-bold text-[#252525]">Operating Mode</h3>
-            <p className="text-xs text-[#777777] mt-0.5">
+            <h3 className="text-sm font-bold text-[#0F172A]">Operating Mode</h3>
+            <p className="text-xs text-[#475569] mt-0.5">
               Switch between live gateway polling and local simulated demo data.
             </p>
           </div>
@@ -223,8 +223,8 @@ export const SettingsView: React.FC = () => {
               onClick={() => handleModeSwitch('live')}
               className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                 draft.operatingMode === 'live'
-                  ? 'bg-[#FF5A1F] border-[#FF5A1F] text-white shadow-xs'
-                  : 'bg-white border-[#EBECEF] text-[#252525] hover:bg-[#F7F7F9]'
+                  ? 'bg-[#0B398C] border-[#0B398C] text-white shadow-xs'
+                  : 'bg-white border-[#D6E3F3] text-[#0F172A] hover:bg-[#EFF5FC]'
               }`}
             >
               <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -236,8 +236,8 @@ export const SettingsView: React.FC = () => {
               onClick={() => handleModeSwitch('demo')}
               className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                 draft.operatingMode === 'demo'
-                  ? 'bg-[#5141A8] border-[#5141A8] text-white shadow-xs'
-                  : 'bg-white border-[#EBECEF] text-[#252525] hover:bg-[#F7F7F9]'
+                  ? 'bg-[#1D56B8] border-[#1D56B8] text-white shadow-xs'
+                  : 'bg-white border-[#D6E3F3] text-[#0F172A] hover:bg-[#EFF5FC]'
               }`}
             >
               <FlaskConical className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -253,14 +253,14 @@ export const SettingsView: React.FC = () => {
           <div className="flex-1 space-y-4 min-w-0">
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#FFF0E8] text-[#FF5A1F] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#DCEBFF] text-[#0B398C] flex items-center justify-center shrink-0">
                   <Globe className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#252525]">
+                  <h3 className="text-base font-bold text-[#0F172A]">
                     Gateway Connection
                   </h3>
-                  <p className="text-xs text-[#777777] mt-0.5">
+                  <p className="text-xs text-[#475569] mt-0.5">
                     Streams live UHF RFID tag telemetry from the configured gateway host and endpoints.
                   </p>
                 </div>
@@ -269,7 +269,7 @@ export const SettingsView: React.FC = () => {
                 type="button"
                 disabled={!canEdit}
                 onClick={handleResetDefaultGateway}
-                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#252525] hover:bg-[#F7F7F9] cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Default Aperture Gateway</span>
@@ -285,7 +285,7 @@ export const SettingsView: React.FC = () => {
                   <div className="md:col-span-8">
                     <label
                       htmlFor="settings-api-host"
-                      className="block font-semibold text-[#252525] mb-1.5"
+                      className="block font-semibold text-[#0F172A] mb-1.5"
                     >
                       API Host Base URL
                     </label>
@@ -295,13 +295,13 @@ export const SettingsView: React.FC = () => {
                       value={draft.apiHost}
                       onChange={(e) => handleHostChange(e.target.value)}
                       placeholder="https://gateway.apertureventurestudio.com"
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white font-mono text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                     />
                   </div>
                   <div className="md:col-span-4">
                     <label
                       htmlFor="settings-poll-ms"
-                      className="block font-semibold text-[#252525] mb-1.5"
+                      className="block font-semibold text-[#0F172A] mb-1.5"
                     >
                       Polling Interval (ms)
                     </label>
@@ -318,7 +318,7 @@ export const SettingsView: React.FC = () => {
                           pollingIntervalMs: Number(e.target.value),
                         })
                       }
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono tabular-nums text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white font-mono tabular-nums text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                     />
                   </div>
                 </div>
@@ -327,7 +327,7 @@ export const SettingsView: React.FC = () => {
                   <div>
                     <label
                       htmlFor="settings-latest-url"
-                      className="block font-semibold text-[#252525] mb-1.5"
+                      className="block font-semibold text-[#0F172A] mb-1.5"
                     >
                       UHF RFID Latest Telemetry URL
                     </label>
@@ -339,13 +339,13 @@ export const SettingsView: React.FC = () => {
                         setDraft({ ...draft, rfidLatestUrl: e.target.value })
                       }
                       placeholder="https://gateway.apertureventurestudio.com/api/v1/gateway/uhfrfid/telemetry/latest"
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono text-[11px] text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white font-mono text-[13px] text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="settings-history-url"
-                      className="block font-semibold text-[#252525] mb-1.5"
+                      className="block font-semibold text-[#0F172A] mb-1.5"
                     >
                       UHF RFID History Telemetry URL
                     </label>
@@ -357,19 +357,19 @@ export const SettingsView: React.FC = () => {
                         setDraft({ ...draft, rfidHistoryUrl: e.target.value })
                       }
                       placeholder="https://gateway.apertureventurestudio.com/api/v1/gateway/uhfrfid/telemetry/history"
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono text-[11px] text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white font-mono text-[13px] text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                     />
                   </div>
                 </div>
 
-                <label className="inline-flex items-center gap-2.5 text-[#252525] cursor-pointer min-h-[44px] sm:min-h-0">
+                <label className="inline-flex items-center gap-2.5 text-[#0F172A] cursor-pointer min-h-[44px] sm:min-h-0">
                   <input
                     type="checkbox"
                     checked={draft.autoPoll}
                     onChange={(e) =>
                       setDraft({ ...draft, autoPoll: e.target.checked })
                     }
-                    className="w-4 h-4 rounded border-[#EBECEF] text-[#FF5A1F] focus:ring-[#5141A8]"
+                    className="w-4 h-4 rounded border-[#D6E3F3] text-[#0B398C] focus:ring-[#1D56B8]"
                   />
                   <span>Enable automatic live polling for UHF RFID telemetry</span>
                 </label>
@@ -407,7 +407,7 @@ export const SettingsView: React.FC = () => {
                 {canEdit && (
                   <button
                     type="submit"
-                    className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                    className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#0B398C] text-white font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
                   >
                     <Save className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Save &amp; Connect</span>
@@ -422,9 +422,9 @@ export const SettingsView: React.FC = () => {
                       !draft.rfidLatestUrl.trim() &&
                       !draft.rfidHistoryUrl.trim())
                   }
-                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-[#252525] font-semibold hover:bg-[#F7F7F9] cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-[#D6E3F3] bg-white text-[#0F172A] font-semibold hover:bg-[#EFF5FC] cursor-pointer disabled:opacity-50"
                 >
-                  <Server className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
+                  <Server className="w-3.5 h-3.5 text-[#475569]" aria-hidden="true" />
                   <span>{testing ? 'Testing...' : 'Test Gateway Endpoints'}</span>
                 </button>
                 {(settings.apiHost.trim() || settings.rfidLatestUrl.trim()) &&
@@ -433,7 +433,7 @@ export const SettingsView: React.FC = () => {
                       type="button"
                       onClick={() => void refreshAll()}
                       disabled={isLoading}
-                      className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-[#252525] font-medium hover:bg-[#F7F7F9] cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-[#D6E3F3] bg-white text-[#0F172A] font-medium hover:bg-[#EFF5FC] cursor-pointer"
                     >
                       <RefreshCw
                         className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`}
@@ -453,7 +453,7 @@ export const SettingsView: React.FC = () => {
                 ? 'bg-[#EAF9F1] border-[#BCEAD3]'
                 : isError
                 ? 'bg-[#FDECEC] border-[#F8C4C6]'
-                : 'bg-[#F7F7F9] border-[#EBECEF]'
+                : 'bg-[#EFF5FC] border-[#D6E3F3]'
             }`}
           >
             <div
@@ -463,8 +463,8 @@ export const SettingsView: React.FC = () => {
                   : isError
                   ? 'bg-[#E5484D]'
                   : isDemoMode
-                  ? 'bg-[#5141A8]'
-                  : 'bg-[#777777]'
+                  ? 'bg-[#1D56B8]'
+                  : 'bg-[#475569]'
               }`}
             >
               {isConnected ? (
@@ -475,7 +475,7 @@ export const SettingsView: React.FC = () => {
                 <AlertTriangle className="w-6 h-6" aria-hidden="true" />
               )}
             </div>
-            <div className="text-[15px] font-bold text-[#252525] tracking-tight">
+            <div className="text-[17px] font-bold text-[#0F172A] tracking-tight">
               {isDemoMode
                 ? 'Demo / Local Mode'
                 : isConnected
@@ -484,28 +484,28 @@ export const SettingsView: React.FC = () => {
                 ? 'Connection Error'
                 : 'API Host Not Configured'}
             </div>
-            <p className="text-xs text-[#777777] mt-1.5 leading-relaxed break-all">
+            <p className="text-xs text-[#475569] mt-1.5 leading-relaxed break-all">
               {connectionStatus.message}
             </p>
             {isConnected && (
-              <div className="mt-3 w-full pt-3 border-t border-[#BCEAD3] grid grid-cols-2 gap-2 text-[11px] font-mono tabular-nums text-[#252525]">
+              <div className="mt-3 w-full pt-3 border-t border-[#BCEAD3] grid grid-cols-2 gap-2 text-[13px] font-mono tabular-nums text-[#0F172A]">
                 <div>
-                  <div className="text-[#777777] font-sans">Latest Batch</div>
+                  <div className="text-[#475569] font-sans">Latest Batch</div>
                   <div className="font-bold">{latestBatchCount} tags</div>
                 </div>
                 <div>
-                  <div className="text-[#777777] font-sans">History</div>
+                  <div className="text-[#475569] font-sans">History</div>
                   <div className="font-bold">{historyBatchCount} batches</div>
                 </div>
               </div>
             )}
             {readerSerial && !isDemoMode && (
-              <div className="mt-2.5 text-[11px] font-mono text-[#777777]">
+              <div className="mt-2.5 text-[13px] font-mono text-[#475569]">
                 Reader S/N: {readerSerial}
               </div>
             )}
             {connectionStatus.latencyMs !== null && !isDemoMode && (
-              <div className="mt-1 text-[11px] font-mono tabular-nums text-[#777777]">
+              <div className="mt-1 text-[13px] font-mono tabular-nums text-[#475569]">
                 Latency: {connectionStatus.latencyMs} ms
               </div>
             )}
@@ -515,7 +515,7 @@ export const SettingsView: React.FC = () => {
 
       {/* 3. Verification Thresholds, Portal Session, & Detected Endpoints */}
       <div className="surface-solid rounded-2xl overflow-hidden">
-        <div className="px-5 sm:px-6 pt-3 border-b border-[#EBECEF] flex items-center gap-5 overflow-x-auto">
+        <div className="px-5 sm:px-6 pt-3 border-b border-[#D6E3F3] flex items-center gap-5 overflow-x-auto">
           {(
             [
               { id: 'thresholds', label: 'Verification Thresholds' },
@@ -531,8 +531,8 @@ export const SettingsView: React.FC = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`min-h-[44px] pb-2.5 pt-1 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? 'border-[#FF5A1F] text-[#252525]'
-                    : 'border-transparent text-[#777777] hover:text-[#252525]'
+                    ? 'border-[#0B398C] text-[#0F172A]'
+                    : 'border-transparent text-[#475569] hover:text-[#0F172A]'
                 }`}
               >
                 {tab.label}
@@ -547,8 +547,8 @@ export const SettingsView: React.FC = () => {
               onSubmit={(e) => handleSave(e, 'Thresholds Saved')}
               className="max-w-2xl space-y-4 text-xs"
             >
-              <div className="flex items-center gap-2 text-[#252525] mb-1">
-                <Sliders className="w-4 h-4 text-[#FF5A1F]" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-[#0F172A] mb-1">
+                <Sliders className="w-4 h-4 text-[#0B398C]" aria-hidden="true" />
                 <span className="font-bold text-sm">
                   Deterministic Reconciliation Thresholds
                 </span>
@@ -557,7 +557,7 @@ export const SettingsView: React.FC = () => {
                 <div>
                   <label
                     htmlFor="threshold-dedup"
-                    className="block font-semibold text-[#252525] mb-1.5"
+                    className="block font-semibold text-[#0F172A] mb-1.5"
                   >
                     Deduplication Window (seconds)
                   </label>
@@ -573,13 +573,13 @@ export const SettingsView: React.FC = () => {
                         dedupWindowSeconds: Number(e.target.value),
                       })
                     }
-                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono tabular-nums text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white font-mono tabular-nums text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="threshold-weak-rssi"
-                    className="block font-semibold text-[#252525] mb-1.5"
+                    className="block font-semibold text-[#0F172A] mb-1.5"
                   >
                     Weak RSSI Threshold (dBm)
                   </label>
@@ -595,13 +595,13 @@ export const SettingsView: React.FC = () => {
                         weakRssiThresholdDbm: Number(e.target.value),
                       })
                     }
-                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono tabular-nums text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white font-mono tabular-nums text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="threshold-min-reads"
-                    className="block font-semibold text-[#252525] mb-1.5"
+                    className="block font-semibold text-[#0F172A] mb-1.5"
                   >
                     Minimum Read Count
                   </label>
@@ -617,13 +617,13 @@ export const SettingsView: React.FC = () => {
                         minReadCountThreshold: Number(e.target.value),
                       })
                     }
-                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono tabular-nums text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white font-mono tabular-nums text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="threshold-stationary"
-                    className="block font-semibold text-[#252525] mb-1.5"
+                    className="block font-semibold text-[#0F172A] mb-1.5"
                   >
                     Stationary Stray Persistence (s)
                   </label>
@@ -639,14 +639,14 @@ export const SettingsView: React.FC = () => {
                         stationaryPersistenceSeconds: Number(e.target.value),
                       })
                     }
-                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono tabular-nums text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white font-mono tabular-nums text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                   />
                 </div>
               </fieldset>
               {canEdit && (
                 <button
                   type="submit"
-                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#0B398C] text-white font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
                 >
                   <Save className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Save Thresholds</span>
@@ -664,7 +664,7 @@ export const SettingsView: React.FC = () => {
                 <div>
                   <label
                     htmlFor="portal-dock-door"
-                    className="block font-semibold text-[#252525] mb-1.5"
+                    className="block font-semibold text-[#0F172A] mb-1.5"
                   >
                     Dock Door Identifier
                   </label>
@@ -675,13 +675,13 @@ export const SettingsView: React.FC = () => {
                     onChange={(e) =>
                       setDraft({ ...draft, dockDoorId: e.target.value })
                     }
-                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="portal-reader-id"
-                    className="block font-semibold text-[#252525] mb-1.5"
+                    className="block font-semibold text-[#0F172A] mb-1.5"
                   >
                     Reader ID
                   </label>
@@ -692,13 +692,13 @@ export const SettingsView: React.FC = () => {
                     onChange={(e) =>
                       setDraft({ ...draft, readerId: e.target.value })
                     }
-                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white font-mono text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="portal-session-filter"
-                    className="block font-semibold text-[#252525] mb-1.5"
+                    className="block font-semibold text-[#0F172A] mb-1.5"
                   >
                     Session ID Filter (optional)
                   </label>
@@ -710,14 +710,14 @@ export const SettingsView: React.FC = () => {
                       setDraft({ ...draft, activeSessionId: e.target.value })
                     }
                     placeholder="Blank = all sessions"
-                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#EBECEF] rounded-xl bg-white font-mono text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 border border-[#D6E3F3] rounded-xl bg-white font-mono text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
                   />
                 </div>
               </fieldset>
               {canEdit && (
                 <button
                   type="submit"
-                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#0B398C] text-white font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
                 >
                   <Save className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Save Portal Context</span>
@@ -728,7 +728,7 @@ export const SettingsView: React.FC = () => {
 
           {activeTab === 'endpoints' && (
             <div className="space-y-3 text-xs">
-              <p className="text-[#777777]">
+              <p className="text-[#475569]">
                 Active gateway telemetry endpoints and optional warehouse REST routes detected on the configured host:
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono">
@@ -766,21 +766,21 @@ export const SettingsView: React.FC = () => {
                 ].map((item) => (
                   <div
                     key={item.route}
-                    className="border border-[#EBECEF] bg-[#F7F7F9] rounded-xl px-3.5 py-3 flex items-center justify-between gap-3"
+                    className="border border-[#D6E3F3] bg-[#EFF5FC] rounded-xl px-3.5 py-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-[#252525] truncate">
+                      <div className="font-semibold text-[#0F172A] truncate">
                         {item.route}
                       </div>
-                      <div className="font-sans text-[#777777] mt-0.5">
+                      <div className="font-sans text-[#475569] mt-0.5">
                         {item.desc}
                       </div>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-sans text-[11px] font-semibold whitespace-nowrap ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-sans text-[12px] font-semibold whitespace-nowrap ${
                         item.active
                           ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
-                          : 'bg-white border-[#EBECEF] text-[#777777]'
+                          : 'bg-white border-[#D6E3F3] text-[#475569]'
                       }`}
                     >
                       {item.active ? (

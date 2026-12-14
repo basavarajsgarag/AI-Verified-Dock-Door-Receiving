@@ -70,23 +70,23 @@ export const ModelPerformanceView: React.FC = () => {
   const renderStatusPill = (status: string) => {
     if (status === 'Pass') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B] text-[11px] font-semibold whitespace-nowrap">
-          <CheckCircle2 className="w-3 h-3 text-[#16B86A] shrink-0" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B] text-[12px] font-semibold whitespace-nowrap">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#16B86A] shrink-0" aria-hidden="true" />
           <span>{status}</span>
         </span>
       );
     }
     if (status === 'Conditional Review' || status === 'Warning') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border bg-[#FEF7E6] border-[#FBE2A8] text-[#9A6B00] text-[11px] font-semibold whitespace-nowrap">
-          <AlertTriangle className="w-3 h-3 text-[#F2A900] shrink-0" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border bg-[#FEF7E6] border-[#FBE2A8] text-[#855800] text-[12px] font-semibold whitespace-nowrap">
+          <AlertTriangle className="w-3.5 h-3.5 text-[#F2A900] shrink-0" aria-hidden="true" />
           <span>{status}</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32] text-[11px] font-semibold whitespace-nowrap">
-        <ShieldAlert className="w-3 h-3 text-[#E5484D] shrink-0" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32] text-[12px] font-semibold whitespace-nowrap">
+        <ShieldAlert className="w-3.5 h-3.5 text-[#E5484D] shrink-0" aria-hidden="true" />
         <span>{status}</span>
       </span>
     );
@@ -98,7 +98,7 @@ export const ModelPerformanceView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-bold text-[#252525] tracking-tight">
+            <h2 className="text-xl font-bold text-[#0F172A] tracking-tight">
               AI Model Performance &amp; Governance
             </h2>
             <span
@@ -106,7 +106,7 @@ export const ModelPerformanceView: React.FC = () => {
                 report.evaluationStatus === 'Pass'
                   ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
                   : report.evaluationStatus === 'Conditional Review'
-                  ? 'bg-[#FEF7E6] border-[#FBE2A8] text-[#9A6B00]'
+                  ? 'bg-[#FEF7E6] border-[#FBE2A8] text-[#855800]'
                   : 'bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32]'
               }`}
             >
@@ -118,7 +118,7 @@ export const ModelPerformanceView: React.FC = () => {
               <span>Evaluation: {report.evaluationStatus}</span>
             </span>
           </div>
-          <p className="text-xs text-[#777777] mt-1">
+          <p className="text-xs text-[#475569] mt-1">
             Calculated metrics from grouped hold-out benchmark splits (zero shipment leakage), 95% Wilson confidence intervals, baseline benchmarks, and weekly model cards.
           </p>
         </div>
@@ -127,7 +127,7 @@ export const ModelPerformanceView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveNav('ai-verification')}
-            className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#EBECEF] bg-white text-xs font-medium text-[#252525] hover:bg-[#F7F7F9] cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D6E3F3] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap"
           >
             ← AI Verification
           </button>
@@ -142,7 +142,7 @@ export const ModelPerformanceView: React.FC = () => {
                   'text/markdown;charset=utf-8'
                 )
               }
-              className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#FF5A1F] text-white text-xs font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+              className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Export Weekly Model Card (.md)</span>
@@ -156,9 +156,9 @@ export const ModelPerformanceView: React.FC = () => {
                   'application/json'
                 )
               }
-              className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border border-[#EBECEF] bg-white text-[#252525] text-xs font-semibold hover:bg-[#F7F7F9] cursor-pointer transition-colors"
+              className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border border-[#D6E3F3] bg-white text-[#0F172A] text-xs font-semibold hover:bg-[#EFF5FC] cursor-pointer transition-colors"
             >
-              <FileJson className="w-3.5 h-3.5 text-[#777777]" aria-hidden="true" />
+              <FileJson className="w-3.5 h-3.5 text-[#475569]" aria-hidden="true" />
               <span>Export Evaluation JSON</span>
             </button>
             </>
@@ -183,32 +183,32 @@ export const ModelPerformanceView: React.FC = () => {
       <section className="surface-solid rounded-2xl p-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <div>
-            <div className="text-[#777777]">Model Version</div>
-            <div className="font-mono font-bold text-[#252525] mt-0.5">
+            <div className="text-[#475569]">Model Version</div>
+            <div className="font-mono font-bold text-[#0F172A] mt-0.5">
               {report.metadata.modelVersion}
             </div>
           </div>
           <div>
-            <div className="text-[#777777]">Evaluation Date &amp; Period</div>
-            <div className="font-semibold text-[#252525] mt-0.5">
+            <div className="text-[#475569]">Evaluation Date &amp; Period</div>
+            <div className="font-semibold text-[#0F172A] mt-0.5">
               {report.metadata.evaluationDate} · {report.metadata.reportingPeriod}
             </div>
           </div>
           <div>
-            <div className="text-[#777777]">Grouped Hold-Out Sample Size</div>
-            <div className="font-mono tabular-nums font-semibold text-[#252525] mt-0.5">
+            <div className="text-[#475569]">Grouped Hold-Out Sample Size</div>
+            <div className="font-mono tabular-nums font-semibold text-[#0F172A] mt-0.5">
               n = {report.testSampleCount} test ({report.testGroupCount} batches) · overlap{' '}
               {report.groupOverlapCount}
             </div>
           </div>
           <div>
-            <div className="text-[#777777]">Data Source</div>
-            <div className="font-medium text-[#252525] mt-0.5">
+            <div className="text-[#475569]">Data Source</div>
+            <div className="font-medium text-[#0F172A] mt-0.5">
               {report.metadata.dataSource}
             </div>
           </div>
         </div>
-        <div className="mt-3 pt-3 border-t border-[#EBECEF] flex items-start sm:items-center gap-2 text-xs text-[#252525]">
+        <div className="mt-3 pt-3 border-t border-[#D6E3F3] flex items-start sm:items-center gap-2 text-xs text-[#0F172A]">
           {report.evaluationStatus === 'Pass' ? (
             <CheckCircle2 className="w-4 h-4 text-[#16B86A] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
           ) : (
@@ -272,55 +272,55 @@ export const ModelPerformanceView: React.FC = () => {
 
       {/* Baseline Model Comparison */}
       <section className="surface-solid rounded-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#EBECEF] flex items-center justify-between gap-2">
+        <div className="px-5 py-4 border-b border-[#D6E3F3] flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-[#252525]">
+            <h3 className="text-sm font-bold text-[#0F172A]">
               Model vs. Baseline Comparisons (Grouped Hold-Out Split, n={report.testSampleCount})
             </h3>
-            <p className="text-xs text-[#777777] mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               Direct comparison against uncalibrated model logits, deterministic wrap/count rules, and majority-class statistical baseline.
             </p>
           </div>
-          <TrendingUp className="w-4 h-4 text-[#5141A8] shrink-0" aria-hidden="true" />
+          <TrendingUp className="w-4 h-4 text-[#1D56B8] shrink-0" aria-hidden="true" />
         </div>
 
         {/* Mobile Stacked Cards */}
-        <div className="md:hidden divide-y divide-[#EBECEF]">
+        <div className="md:hidden divide-y divide-[#D6E3F3]">
           {[cal, ...report.baselines].map((row, idx) => (
             <div
               key={row.name}
               className={`p-4 space-y-2.5 text-xs ${
-                idx === 0 ? 'bg-[#F0EDFF]/60' : 'bg-white'
+                idx === 0 ? 'bg-[#EBF3FF]/60' : 'bg-white'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="font-bold text-[#252525]">{row.name}</div>
-                <div className="font-mono tabular-nums font-bold text-[#252525] shrink-0">
+                <div className="font-bold text-[#0F172A]">{row.name}</div>
+                <div className="font-mono tabular-nums font-bold text-[#0F172A] shrink-0">
                   ${row.estimatedExposurePer100PalletsUsd} / 100
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-[11px] font-mono tabular-nums">
+              <div className="grid grid-cols-2 gap-2 text-[13px] font-mono tabular-nums">
                 <div>
-                  <span className="font-sans text-[#777777] block">Accuracy (95% CI)</span>
-                  <span className="font-semibold text-[#252525]">
+                  <span className="font-sans text-[#475569] block">Accuracy (95% CI)</span>
+                  <span className="font-semibold text-[#0F172A]">
                     {fmtPct(row.accuracy.estimate)} ({fmtPct(row.accuracy.lower)}–{fmtPct(row.accuracy.upper)})
                   </span>
                 </div>
                 <div>
-                  <span className="font-sans text-[#777777] block">Selective Acc.</span>
-                  <span className="font-semibold text-[#252525]">
+                  <span className="font-sans text-[#475569] block">Selective Acc.</span>
+                  <span className="font-semibold text-[#0F172A]">
                     {fmtPct(row.selectiveAccuracy.estimate)}
                   </span>
                 </div>
                 <div>
-                  <span className="font-sans text-[#777777] block">Macro F1 / ECE</span>
-                  <span className="text-[#252525]">
+                  <span className="font-sans text-[#475569] block">Macro F1 / ECE</span>
+                  <span className="text-[#0F172A]">
                     {(row.macroF1 * 100).toFixed(1)}% · ECE {row.ece}
                   </span>
                 </div>
                 <div>
-                  <span className="font-sans text-[#777777] block">Escape / Delay</span>
-                  <span className="text-[#252525]">
+                  <span className="font-sans text-[#475569] block">Escape / Delay</span>
+                  <span className="text-[#0F172A]">
                     {fmtPct(row.falsePassDamageEscapeRate.estimate)} / {fmtPct(row.falseHoldDelayRate)}
                   </span>
                 </div>
@@ -332,7 +332,7 @@ export const ModelPerformanceView: React.FC = () => {
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+            <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
               <tr>
                 <th className="py-2.5 px-5 font-semibold">Model / Baseline</th>
                 <th className="py-2.5 px-4 font-semibold">Accuracy (95% CI)</th>
@@ -346,37 +346,37 @@ export const ModelPerformanceView: React.FC = () => {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EBECEF]">
+            <tbody className="divide-y divide-[#D6E3F3]">
               {[cal, ...report.baselines].map((row, idx) => (
                 <tr
                   key={row.name}
-                  className={idx === 0 ? 'bg-[#F0EDFF]/60 font-medium' : 'hover:bg-[#F7F7F9]/70'}
+                  className={idx === 0 ? 'bg-[#EBF3FF]/60 font-medium' : 'hover:bg-[#EFF5FC]/70'}
                 >
-                  <td className="py-3 px-5 font-semibold text-[#252525]">
+                  <td className="py-3 px-5 font-semibold text-[#0F172A]">
                     {row.name}
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#252525] whitespace-nowrap">
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#0F172A] whitespace-nowrap">
                     {fmtPct(row.accuracy.estimate)}{' '}
-                    <span className="text-[#777777] text-[11px]">
+                    <span className="text-[#475569] text-[13px]">
                       ({fmtPct(row.accuracy.lower)}–{fmtPct(row.accuracy.upper)})
                     </span>
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#252525]">
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#0F172A]">
                     {fmtPct(row.selectiveAccuracy.estimate)}
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#252525]">
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#0F172A]">
                     {(row.macroF1 * 100).toFixed(1)}%
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#252525]">
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#0F172A]">
                     {row.ece}
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#252525]">
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#0F172A]">
                     {fmtPct(row.falsePassDamageEscapeRate.estimate)}
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#252525]">
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#0F172A]">
                     {fmtPct(row.falseHoldDelayRate)}
                   </td>
-                  <td className="py-3 px-5 font-mono tabular-nums text-right font-bold text-[#252525]">
+                  <td className="py-3 px-5 font-mono tabular-nums text-right font-bold text-[#0F172A]">
                     ${row.estimatedExposurePer100PalletsUsd}
                   </td>
                 </tr>
@@ -388,21 +388,21 @@ export const ModelPerformanceView: React.FC = () => {
 
       {/* Robustness Stress Suite */}
       <section className="surface-solid rounded-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#EBECEF] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[#D6E3F3] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-[#252525]">
+            <h3 className="text-sm font-bold text-[#0F172A]">
               Robustness &amp; Calibration Stress Suite
             </h3>
-            <p className="text-xs text-[#777777] mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               Measures how abstention gating protects selective accuracy under low light, forklift motion blur, and stretch-wrap glare.
             </p>
           </div>
-          <label className="flex items-center gap-2 text-xs text-[#777777]">
+          <label className="flex items-center gap-2 text-xs text-[#475569]">
             <span className="shrink-0">Filter Scenario</span>
             <select
               value={selectedScenarioFilter}
               onChange={(e) => setSelectedScenarioFilter(e.target.value)}
-              className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-[#EBECEF] bg-white px-3 py-1.5 text-xs text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+              className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-[#D6E3F3] bg-white px-3 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
             >
               <option value="all">All Scenarios ({report.robustnessSuite.length})</option>
               {report.robustnessSuite.map((s) => (
@@ -415,28 +415,28 @@ export const ModelPerformanceView: React.FC = () => {
         </div>
 
         {/* Mobile Stacked Cards */}
-        <div className="md:hidden divide-y divide-[#EBECEF]">
+        <div className="md:hidden divide-y divide-[#D6E3F3]">
           {visibleRobustness.map((row) => (
             <div key={row.id} className="p-4 space-y-2.5 text-xs">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-bold text-[#252525]">{row.scenarioName}</div>
-                  <div className="text-[11px] text-[#777777] mt-0.5">{row.description}</div>
+                  <div className="font-bold text-[#0F172A]">{row.scenarioName}</div>
+                  <div className="text-[13px] text-[#475569] mt-0.5">{row.description}</div>
                 </div>
                 {renderStatusPill(row.status)}
               </div>
-              <div className="grid grid-cols-3 gap-2 text-[11px] font-mono tabular-nums pt-1">
+              <div className="grid grid-cols-3 gap-2 text-[13px] font-mono tabular-nums pt-1">
                 <div>
-                  <span className="font-sans text-[#777777] block">Selective</span>
-                  <span className="font-bold text-[#252525]">{row.selectiveAccuracyPct}%</span>
+                  <span className="font-sans text-[#475569] block">Selective</span>
+                  <span className="font-bold text-[#0F172A]">{row.selectiveAccuracyPct}%</span>
                 </div>
                 <div>
-                  <span className="font-sans text-[#777777] block">Abstention</span>
-                  <span className="text-[#252525]">{row.abstentionRatePct}%</span>
+                  <span className="font-sans text-[#475569] block">Abstention</span>
+                  <span className="text-[#0F172A]">{row.abstentionRatePct}%</span>
                 </div>
                 <div>
-                  <span className="font-sans text-[#777777] block">Acc / ECE</span>
-                  <span className="text-[#252525]">{row.accuracyPct}% · {row.ece}</span>
+                  <span className="font-sans text-[#475569] block">Acc / ECE</span>
+                  <span className="text-[#0F172A]">{row.accuracyPct}% · {row.ece}</span>
                 </div>
               </div>
             </div>
@@ -446,7 +446,7 @@ export const ModelPerformanceView: React.FC = () => {
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+            <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
               <tr>
                 <th className="py-2.5 px-5 font-semibold">Perturbation Scenario</th>
                 <th className="py-2.5 px-4 font-semibold">Accuracy</th>
@@ -457,24 +457,24 @@ export const ModelPerformanceView: React.FC = () => {
                 <th className="py-2.5 px-5 font-semibold">Gate Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EBECEF]">
+            <tbody className="divide-y divide-[#D6E3F3]">
               {visibleRobustness.map((row) => (
-                <tr key={row.id} className="hover:bg-[#F7F7F9]/70">
+                <tr key={row.id} className="hover:bg-[#EFF5FC]/70">
                   <td className="py-3 px-5">
-                    <div className="font-semibold text-[#252525]">{row.scenarioName}</div>
-                    <div className="text-[11px] text-[#777777]">{row.description}</div>
+                    <div className="font-semibold text-[#0F172A]">{row.scenarioName}</div>
+                    <div className="text-[13px] text-[#475569]">{row.description}</div>
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#252525]">{row.accuracyPct}%</td>
-                  <td className="py-3 px-4 font-mono tabular-nums font-semibold text-[#252525]">
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#0F172A]">{row.accuracyPct}%</td>
+                  <td className="py-3 px-4 font-mono tabular-nums font-semibold text-[#0F172A]">
                     {row.selectiveAccuracyPct}%
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#252525]">
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#0F172A]">
                     {row.abstentionRatePct}%
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#252525]">
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#0F172A]">
                     {row.meanCalibratedConfidencePct}%
                   </td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#252525]">{row.ece}</td>
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#0F172A]">{row.ece}</td>
                   <td className="py-3 px-5">{renderStatusPill(row.status)}</td>
                 </tr>
               ))}
@@ -485,18 +485,18 @@ export const ModelPerformanceView: React.FC = () => {
 
       {/* Weekly Model Card Preview */}
       <section className="surface-solid rounded-2xl p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBECEF] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D6E3F3] pb-3">
           <div className="flex items-center gap-2">
-            <FileText className="w-4 h-4 text-[#5141A8]" aria-hidden="true" />
-            <h3 className="text-sm font-bold text-[#252525]">
+            <FileText className="w-4 h-4 text-[#1D56B8]" aria-hidden="true" />
+            <h3 className="text-sm font-bold text-[#0F172A]">
               Weekly Model Card Preview ({report.metadata.reportingPeriod})
             </h3>
           </div>
-          <span className="text-xs text-[#777777] tabular-nums">
+          <span className="text-xs text-[#475569] tabular-nums">
             Live session AI inspections: {aiAnalyses.length}
           </span>
         </div>
-        <pre className="bg-[#F7F7F9] border border-[#EBECEF] rounded-xl p-4 text-xs font-mono text-[#252525] whitespace-pre-wrap overflow-x-auto leading-relaxed">
+        <pre className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-4 text-xs font-mono text-[#0F172A] whitespace-pre-wrap overflow-x-auto leading-relaxed">
           {weeklyCardMarkdown}
         </pre>
       </section>

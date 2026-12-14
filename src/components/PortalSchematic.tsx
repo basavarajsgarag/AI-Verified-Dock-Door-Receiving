@@ -47,8 +47,8 @@ export const DockPortalIllustration: React.FC<PortalIllustrationProps> = ({
           <stop offset="100%" stopColor="#94A3B8" />
         </linearGradient>
         <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#F8FAFC" stopOpacity="0" />
-          <stop offset="100%" stopColor="#E2E8F0" stopOpacity="0.6" />
+          <stop offset="0%" stopColor="#F5F9FF" stopOpacity="0" />
+          <stop offset="100%" stopColor="#D6E3F3" stopOpacity="0.6" />
         </linearGradient>
         <linearGradient id="cartonFront" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#E5C097" />
@@ -70,8 +70,8 @@ export const DockPortalIllustration: React.FC<PortalIllustrationProps> = ({
         width="240"
         height="156"
         rx="4"
-        fill="#F1F5F9"
-        stroke="#CBD5E1"
+        fill="#EFF5FC"
+        stroke="#D6E3F3"
         strokeWidth="1.5"
       />
       {/* Roll-up door slats */}
@@ -82,7 +82,7 @@ export const DockPortalIllustration: React.FC<PortalIllustrationProps> = ({
           y1={y}
           x2="346"
           y2={y}
-          stroke="#E2E8F0"
+          stroke="#D6E3F3"
           strokeWidth="1"
         />
       ))}
@@ -125,14 +125,14 @@ export const DockPortalIllustration: React.FC<PortalIllustrationProps> = ({
       <rect x="88" y="186" width="38" height="8" rx="2" fill="#475569" />
       <rect x="334" y="186" width="38" height="8" rx="2" fill="#475569" />
 
-      {/* UHF Antenna Panels (Primary Orange / Amber Industrial Accents) */}
+      {/* UHF Antenna Panels (Primary Navy / Mid-Blue Industrial Accents) */}
       <rect
         x="100"
         y="52"
         width="14"
         height="48"
         rx="2"
-        fill="#FF5A1F"
+        fill="#0B398C"
       />
       <rect
         x="346"
@@ -140,7 +140,7 @@ export const DockPortalIllustration: React.FC<PortalIllustrationProps> = ({
         width="14"
         height="48"
         rx="2"
-        fill="#FF5A1F"
+        fill="#0B398C"
       />
       <rect
         x="196"
@@ -148,14 +148,14 @@ export const DockPortalIllustration: React.FC<PortalIllustrationProps> = ({
         width="68"
         height="12"
         rx="2"
-        fill="#5141A8"
+        fill="#1D56B8"
       />
       {/* Yellow safety bumper strips */}
       <rect x="98" y="138" width="18" height="38" rx="2" fill="#F2A900" />
       <rect x="344" y="138" width="18" height="38" rx="2" fill="#F2A900" />
 
       {/* RF Signal Waves */}
-      <g fill="none" stroke="#FF5A1F" strokeLinecap="round">
+      <g fill="none" stroke="#1D56B8" strokeLinecap="round">
         <path d="M 212 56 Q 230 44 248 56" strokeWidth="2.5" opacity="0.9" />
         <path d="M 204 64 Q 230 48 256 64" strokeWidth="2" opacity="0.65" />
         <path d="M 196 72 Q 230 52 264 72" strokeWidth="1.5" opacity="0.4" />
@@ -167,7 +167,7 @@ export const DockPortalIllustration: React.FC<PortalIllustrationProps> = ({
         y1="158"
         x2="338"
         y2="158"
-        stroke={latestIr1?.state === 'Interrupted' ? '#E5484D' : '#5141A8'}
+        stroke={latestIr1?.state === 'Interrupted' ? '#E5484D' : '#1D56B8'}
         strokeWidth="1.5"
         strokeDasharray={latestIr1?.state === 'Interrupted' ? 'none' : '4 3'}
         opacity="0.7"
@@ -204,23 +204,23 @@ export const DockPortalIllustration: React.FC<PortalIllustrationProps> = ({
       {/* Optional live telemetry callouts when not compact */}
       {!compact && passage && (
         <g>
-          <rect x="14" y="54" width="68" height="24" rx="5" fill="#FFFFFF" stroke="#EBECEF" />
-          <text x="48" y="69" fontSize="9.5" textAnchor="middle" fontWeight="600" fill="#5141A8">
+          <rect x="10" y="54" width="76" height="24" rx="5" fill="#FFFFFF" stroke="#D6E3F3" />
+          <text x="48" y="70" fontSize="11" textAnchor="middle" fontWeight="600" fill="#1D56B8">
             ANT-1 ({antCounts[1]})
           </text>
 
-          <rect x="378" y="54" width="68" height="24" rx="5" fill="#FFFFFF" stroke="#EBECEF" />
-          <text x="412" y="69" fontSize="9.5" textAnchor="middle" fontWeight="600" fill="#5141A8">
+          <rect x="374" y="54" width="76" height="24" rx="5" fill="#FFFFFF" stroke="#D6E3F3" />
+          <text x="412" y="70" fontSize="11" textAnchor="middle" fontWeight="600" fill="#1D56B8">
             ANT-2 ({antCounts[2]})
           </text>
 
-          <rect x="14" y="144" width="68" height="24" rx="5" fill="#FFFFFF" stroke={latestIr1?.state === 'Interrupted' ? '#F8C4C6' : '#EBECEF'} />
-          <text x="48" y="159" fontSize="9.5" textAnchor="middle" fontWeight="600" fill={latestIr1?.state === 'Interrupted' ? '#B92D32' : '#252525'}>
+          <rect x="10" y="144" width="76" height="24" rx="5" fill="#FFFFFF" stroke={latestIr1?.state === 'Interrupted' ? '#F8C4C6' : '#D6E3F3'} />
+          <text x="48" y="160" fontSize="11" textAnchor="middle" fontWeight="600" fill={latestIr1?.state === 'Interrupted' ? '#B92D32' : '#0F172A'}>
             IR-1 {latestIr1?.state === 'Interrupted' ? 'TRIG' : 'CLR'}
           </text>
 
-          <rect x="378" y="144" width="68" height="24" rx="5" fill="#FFFFFF" stroke={latestIr2?.state === 'Interrupted' ? '#F8C4C6' : '#EBECEF'} />
-          <text x="412" y="159" fontSize="9.5" textAnchor="middle" fontWeight="600" fill={latestIr2?.state === 'Interrupted' ? '#B92D32' : '#252525'}>
+          <rect x="374" y="144" width="76" height="24" rx="5" fill="#FFFFFF" stroke={latestIr2?.state === 'Interrupted' ? '#F8C4C6' : '#D6E3F3'} />
+          <text x="412" y="160" fontSize="11" textAnchor="middle" fontWeight="600" fill={latestIr2?.state === 'Interrupted' ? '#B92D32' : '#0F172A'}>
             IR-2 {latestIr2?.state === 'Interrupted' ? 'TRIG' : 'CLR'}
           </text>
         </g>
@@ -269,15 +269,15 @@ export const PortalSchematic: React.FC<PortalSchematicProps> = ({
       : 'Attention');
 
   return (
-    <div className="bg-white border border-[#EBECEF] rounded-2xl p-5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+    <div className="bg-white border border-[#D6E3F3] rounded-2xl p-5 shadow-[0_1px_2px_rgba(11,57,140,0.04)]">
       <div className="flex items-center justify-between gap-4 mb-3">
         <div>
-          <h3 className="text-sm font-semibold text-[#252525]">
+          <h3 className="text-sm font-semibold text-[#0F172A]">
             Dock Door 04 Portal Geometry & Gate Schematic
           </h3>
-          <p className="text-xs text-[#777777]">
+          <p className="text-xs text-[#475569]">
             4-antenna UHF arch · Inferred Direction:{' '}
-            <span className="font-semibold text-[#252525]">{passage.direction}</span>
+            <span className="font-semibold text-[#0F172A]">{passage.direction}</span>
             {isApiFault && (
               <span className="text-[#B92D32] font-semibold">
                 {' '}
@@ -291,7 +291,7 @@ export const PortalSchematic: React.FC<PortalSchematicProps> = ({
             stackLight === 'Red'
               ? 'text-[#B92D32]'
               : stackLight === 'Amber'
-              ? 'text-[#A86A00]'
+              ? 'text-[#855800]'
               : 'text-[#0E834B]'
           }`}
         >
@@ -306,7 +306,7 @@ export const PortalSchematic: React.FC<PortalSchematicProps> = ({
         </div>
       </div>
 
-      <div className="w-full rounded-xl bg-[#F7F7F9] border border-[#EBECEF] p-2">
+      <div className="w-full rounded-xl bg-[#EFF5FC] border border-[#D6E3F3] p-2">
         <DockPortalIllustration
           passage={passage}
           irEvents={irEvents}

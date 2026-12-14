@@ -32,22 +32,22 @@ export const ExceptionsInspectionView: React.FC = () => {
 
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#252525]">
+          <h2 className="text-xl font-bold text-[#0F172A]">
             Exceptions &amp; Inspection
           </h2>
-          <p className="text-xs text-[#777777] mt-0.5">
+          <p className="text-xs text-[#475569] mt-0.5">
             Review missing, unexpected, weak, or stray RFID discrepancies and record physical operator audits.
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#F7F7F9] border border-[#EBECEF] rounded-full self-start md:self-auto">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#EFF5FC] border border-[#D6E3F3] rounded-full self-start md:self-auto">
           <button
             type="button"
             onClick={() => setExceptionsSubTab('exceptions')}
             className={`min-h-[38px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-semibold rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               exceptionsSubTab === 'exceptions'
-                ? 'bg-[#FF5A1F] text-white shadow-2xs'
-                : 'text-[#777777] hover:text-[#252525]'
+                ? 'bg-[#0B398C] text-white shadow-2xs'
+                : 'text-[#475569] hover:text-[#0F172A]'
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -60,8 +60,8 @@ export const ExceptionsInspectionView: React.FC = () => {
             onClick={() => setExceptionsSubTab('inspection')}
             className={`min-h-[38px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-semibold rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               exceptionsSubTab === 'inspection'
-                ? 'bg-[#FF5A1F] text-white shadow-2xs'
-                : 'text-[#777777] hover:text-[#252525]'
+                ? 'bg-[#0B398C] text-white shadow-2xs'
+                : 'text-[#475569] hover:text-[#0F172A]'
             }`}
           >
             <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />

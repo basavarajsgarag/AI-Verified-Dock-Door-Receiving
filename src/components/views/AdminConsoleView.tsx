@@ -246,17 +246,17 @@ export const AdminConsoleView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#252525] tracking-tight">
+          <h2 className="text-xl font-bold text-[#0F172A] tracking-tight">
             Admin Console — Access Control &amp; QA Diagnostics
           </h2>
-          <p className="text-xs text-[#777777] mt-0.5">
+          <p className="text-xs text-[#475569] mt-0.5">
             Provision Operator, Manager, and Admin accounts, inspect server-enforced role permissions, and run calibration &amp; split QA checks.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setActiveNav('settings')}
-          className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#EBECEF] bg-white text-xs font-medium text-[#252525] hover:bg-[#F7F7F9] cursor-pointer whitespace-nowrap self-start sm:self-auto"
+          className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D6E3F3] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap self-start sm:self-auto"
         >
           ← Back to Settings
         </button>
@@ -278,9 +278,9 @@ export const AdminConsoleView: React.FC = () => {
       {/* User Provisioning & Account List */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <section className="xl:col-span-5 surface-solid rounded-2xl p-5 space-y-4">
-          <div className="flex items-center gap-2 border-b border-[#EBECEF] pb-3">
-            <UserPlus className="w-4 h-4 text-[#FF5A1F]" aria-hidden="true" />
-            <h3 className="text-sm font-bold text-[#252525]">
+          <div className="flex items-center gap-2 border-b border-[#D6E3F3] pb-3">
+            <UserPlus className="w-4 h-4 text-[#0B398C]" aria-hidden="true" />
+            <h3 className="text-sm font-bold text-[#0F172A]">
               Provision User Account
             </h3>
           </div>
@@ -289,7 +289,7 @@ export const AdminConsoleView: React.FC = () => {
             <div>
               <label
                 htmlFor="admin-new-username"
-                className="block font-semibold text-[#252525] mb-1.5"
+                className="block font-semibold text-[#0F172A] mb-1.5"
               >
                 Username (lowercase)
               </label>
@@ -300,14 +300,14 @@ export const AdminConsoleView: React.FC = () => {
                 value={newUsername}
                 onChange={(e) => setNewUsername(e.target.value)}
                 placeholder="e.g. dock-op-01"
-                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#EBECEF] bg-white px-3 py-2 text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#D6E3F3] bg-white px-3 py-2 text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="admin-new-display"
-                className="block font-semibold text-[#252525] mb-1.5"
+                className="block font-semibold text-[#0F172A] mb-1.5"
               >
                 Display Name
               </label>
@@ -318,14 +318,14 @@ export const AdminConsoleView: React.FC = () => {
                 value={newDisplayName}
                 onChange={(e) => setNewDisplayName(e.target.value)}
                 placeholder="e.g. Alex Rivera"
-                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#EBECEF] bg-white px-3 py-2 text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#D6E3F3] bg-white px-3 py-2 text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="admin-new-role"
-                className="block font-semibold text-[#252525] mb-1.5"
+                className="block font-semibold text-[#0F172A] mb-1.5"
               >
                 Assigned Role
               </label>
@@ -333,13 +333,13 @@ export const AdminConsoleView: React.FC = () => {
                 id="admin-new-role"
                 value={newRole}
                 onChange={(e) => setNewRole(e.target.value as UserRole)}
-                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#EBECEF] bg-white px-3 py-2 text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#D6E3F3] bg-white px-3 py-2 text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
               >
                 <option value="Operator">Operator</option>
                 <option value="Manager">Manager</option>
                 <option value="Admin">Admin</option>
               </select>
-              <p className="text-[11px] text-[#777777] mt-1.5 leading-snug">
+              <p className="text-[13px] text-[#475569] mt-1.5 leading-snug">
                 {getRoleSummary(newRole).scopeDescription}
               </p>
             </div>
@@ -347,7 +347,7 @@ export const AdminConsoleView: React.FC = () => {
             <div>
               <label
                 htmlFor="admin-new-password"
-                className="block font-semibold text-[#252525] mb-1.5"
+                className="block font-semibold text-[#0F172A] mb-1.5"
               >
                 Initial Password (min 8 chars)
               </label>
@@ -359,7 +359,7 @@ export const AdminConsoleView: React.FC = () => {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Set secure password"
-                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#EBECEF] bg-white px-3 py-2 text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#D6E3F3] bg-white px-3 py-2 text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
               />
             </div>
 
@@ -380,7 +380,7 @@ export const AdminConsoleView: React.FC = () => {
             <button
               type="submit"
               disabled={creating}
-              className="w-full min-h-[44px] sm:min-h-[40px] py-2.5 px-4 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] disabled:opacity-60 cursor-pointer transition-colors"
+              className="w-full min-h-[44px] sm:min-h-[40px] py-2.5 px-4 rounded-full bg-[#0B398C] text-white font-semibold hover:bg-[#082C6E] disabled:opacity-60 cursor-pointer transition-colors"
             >
               {creating ? 'Creating Account...' : 'Create User Account'}
             </button>
@@ -388,22 +388,22 @@ export const AdminConsoleView: React.FC = () => {
         </section>
 
         <section className="xl:col-span-7 surface-solid rounded-2xl overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#EBECEF] flex items-center justify-between gap-2">
+          <div className="px-5 py-3.5 border-b border-[#D6E3F3] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#5141A8]" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#252525]">
+              <Users className="w-4 h-4 text-[#1D56B8]" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-[#0F172A]">
                 Registered Accounts ({users.length})
               </h3>
             </div>
             {loadingUsers && (
-              <span className="text-xs text-[#777777]">Loading...</span>
+              <span className="text-xs text-[#475569]">Loading...</span>
             )}
           </div>
 
           {/* Mobile Stacked Cards */}
-          <div className="md:hidden divide-y divide-[#EBECEF]">
+          <div className="md:hidden divide-y divide-[#D6E3F3]">
             {users.length === 0 ? (
-              <div className="p-6 text-xs text-[#777777] text-center">
+              <div className="p-6 text-xs text-[#475569] text-center">
                 No stored user accounts found (signing in with ADMIN_PASSCODE).
               </div>
             ) : (
@@ -413,36 +413,36 @@ export const AdminConsoleView: React.FC = () => {
                   <div key={u.id} className="p-4 space-y-2.5 text-xs">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-bold text-[#252525]">
+                        <div className="font-bold text-[#0F172A]">
                           {u.displayName}{' '}
                           {isSelf && (
-                            <span className="text-[11px] font-normal text-[#FF5A1F]">
+                            <span className="text-[13px] font-normal text-[#0B398C]">
                               (You)
                             </span>
                           )}
                         </div>
-                        <div className="font-mono text-[11px] text-[#777777]">
+                        <div className="font-mono text-[13px] text-[#475569]">
                           @{u.username}
                         </div>
                       </div>
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[12px] font-semibold ${
                           getRoleSummary(u.role).badgeClass
                         }`}
                       >
-                        <UserCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span>{u.role}</span>
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-1">
-                      <span className="font-mono text-[11px] text-[#777777]">
+                      <span className="font-mono text-[13px] text-[#475569]">
                         {formatUtcTime(u.createdAt)}
                       </span>
                       <button
                         type="button"
                         disabled={isSelf}
                         onClick={() => void handleDeleteUser(u)}
-                        className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#EBECEF] bg-white text-[#777777] hover:text-[#B92D32] hover:border-[#F8C4C6] disabled:opacity-40 cursor-pointer"
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#D6E3F3] bg-white text-[#475569] hover:text-[#B92D32] hover:border-[#F8C4C6] disabled:opacity-40 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Remove</span>
@@ -457,7 +457,7 @@ export const AdminConsoleView: React.FC = () => {
           {/* Desktop Table */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+              <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
                 <tr>
                   <th className="py-2.5 px-5 font-semibold">User</th>
                   <th className="py-2.5 px-4 font-semibold">Role</th>
@@ -465,10 +465,10 @@ export const AdminConsoleView: React.FC = () => {
                   <th className="py-2.5 px-5 font-semibold text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EBECEF]">
+              <tbody className="divide-y divide-[#D6E3F3]">
                 {users.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-6 px-5 text-[#777777] text-center">
+                    <td colSpan={4} className="py-6 px-5 text-[#475569] text-center">
                       No stored user accounts found (signing in with ADMIN_PASSCODE).
                     </td>
                   </tr>
@@ -476,31 +476,31 @@ export const AdminConsoleView: React.FC = () => {
                   users.map((u) => {
                     const isSelf = currentUser?.id === u.id;
                     return (
-                      <tr key={u.id} className="hover:bg-[#F7F7F9]/70">
+                      <tr key={u.id} className="hover:bg-[#EFF5FC]/70">
                         <td className="py-3 px-5">
-                          <div className="font-semibold text-[#252525]">
+                          <div className="font-semibold text-[#0F172A]">
                             {u.displayName}{' '}
                             {isSelf && (
-                              <span className="text-[11px] font-normal text-[#FF5A1F]">
+                              <span className="text-[13px] font-normal text-[#0B398C]">
                                 (You)
                               </span>
                             )}
                           </div>
-                          <div className="font-mono text-[11px] text-[#777777]">
+                          <div className="font-mono text-[13px] text-[#475569]">
                             @{u.username}
                           </div>
                         </td>
                         <td className="py-3 px-4">
                           <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[12px] font-semibold ${
                               getRoleSummary(u.role).badgeClass
                             }`}
                           >
-                            <UserCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                             <span>{u.role}</span>
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-mono tabular-nums text-[11px] text-[#777777]">
+                        <td className="py-3 px-4 font-mono tabular-nums text-[13px] text-[#475569]">
                           {formatUtcTime(u.createdAt)}
                         </td>
                         <td className="py-3 px-5 text-right">
@@ -508,7 +508,7 @@ export const AdminConsoleView: React.FC = () => {
                             type="button"
                             disabled={isSelf}
                             onClick={() => void handleDeleteUser(u)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#EBECEF] bg-white text-[#777777] hover:text-[#B92D32] hover:border-[#F8C4C6] disabled:opacity-40 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#D6E3F3] bg-white text-[#475569] hover:text-[#B92D32] hover:border-[#F8C4C6] disabled:opacity-40 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Remove</span>
@@ -526,32 +526,32 @@ export const AdminConsoleView: React.FC = () => {
 
       {/* Role-Based Permission Matrix */}
       <section className="surface-solid rounded-2xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#EBECEF] flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#5141A8]" aria-hidden="true" />
-          <h3 className="text-sm font-bold text-[#252525]">
+        <div className="px-5 py-3.5 border-b border-[#D6E3F3] flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-[#1D56B8]" aria-hidden="true" />
+          <h3 className="text-sm font-bold text-[#0F172A]">
             Role-Based Access Control (RBAC) Matrix
           </h3>
         </div>
 
         {/* Mobile Capability Cards */}
-        <div className="md:hidden divide-y divide-[#EBECEF]">
+        <div className="md:hidden divide-y divide-[#D6E3F3]">
           {ALL_PERMISSION_LABELS.map((item) => (
             <div key={item.action} className="p-4 space-y-2 text-xs">
-              <div className="font-semibold text-[#252525]">{item.label}</div>
+              <div className="font-semibold text-[#0F172A]">{item.label}</div>
               <div className="grid grid-cols-3 gap-2">
                 {(['Operator', 'Manager', 'Admin'] as UserRole[]).map((role) => {
                   const ok = hasPermission(role, item.action);
                   return (
                     <div
                       key={role}
-                      className={`rounded-xl border px-2 py-1.5 text-center text-[11px] font-semibold flex flex-col items-center gap-0.5 ${
+                      className={`rounded-xl border px-2 py-1.5 text-center text-[13px] font-semibold flex flex-col items-center gap-0.5 ${
                         ok
                           ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
-                          : 'bg-[#F7F7F9] border-[#EBECEF] text-[#777777]'
+                          : 'bg-[#EFF5FC] border-[#D6E3F3] text-[#475569]'
                       }`}
                     >
                       <span>{role}</span>
-                      <span className="inline-flex items-center gap-1 text-[10px]">
+                      <span className="inline-flex items-center gap-1 text-[12px]">
                         {ok ? (
                           <>
                             <CheckCircle2 className="w-3 h-3 text-[#16B86A]" aria-hidden="true" />
@@ -575,7 +575,7 @@ export const AdminConsoleView: React.FC = () => {
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+            <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
               <tr>
                 <th className="py-2.5 px-5 font-semibold">Capability</th>
                 <th className="py-2.5 px-4 font-semibold text-center">Operator</th>
@@ -583,21 +583,21 @@ export const AdminConsoleView: React.FC = () => {
                 <th className="py-2.5 px-4 font-semibold text-center">Admin</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EBECEF]">
+            <tbody className="divide-y divide-[#D6E3F3]">
               {ALL_PERMISSION_LABELS.map((item) => (
-                <tr key={item.action} className="hover:bg-[#F7F7F9]/70">
-                  <td className="py-2.5 px-5 font-medium text-[#252525]">
+                <tr key={item.action} className="hover:bg-[#EFF5FC]/70">
+                  <td className="py-2.5 px-5 font-medium text-[#0F172A]">
                     {item.label}
                   </td>
                   {(['Operator', 'Manager', 'Admin'] as UserRole[]).map((role) => (
                     <td key={role} className="py-2.5 px-4 text-center">
                       {hasPermission(role, item.action) ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#BCEAD3] bg-[#EAF9F1] text-[#0E834B] font-semibold text-[11px]">
-                          <CheckCircle2 className="w-3 h-3 text-[#16B86A] shrink-0" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#BCEAD3] bg-[#EAF9F1] text-[#0E834B] font-semibold text-[12px]">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#16B86A] shrink-0" aria-hidden="true" />
                           <span>Allowed</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[#777777] text-[11px]">
+                        <span className="inline-flex items-center gap-1 text-[#475569] text-[12px]">
                           <MinusCircle className="w-3 h-3 shrink-0 opacity-60" aria-hidden="true" />
                           <span>Denied</span>
                         </span>
@@ -613,19 +613,19 @@ export const AdminConsoleView: React.FC = () => {
 
       {/* Live QA & Calibration Diagnostic Runner */}
       <section className="surface-solid rounded-2xl p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#EBECEF] pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#D6E3F3] pb-3">
           <div>
-            <h3 className="text-sm font-bold text-[#252525]">
+            <h3 className="text-sm font-bold text-[#0F172A]">
               Automated QA &amp; Calibration Verification Suite
             </h3>
-            <p className="text-xs text-[#777777] mt-0.5">
+            <p className="text-xs text-[#475569] mt-0.5">
               Verifies probability sum=1.0, grouped-split zero data leakage, abstention gating, and server Bearer auth health.
             </p>
           </div>
           <button
             type="button"
             onClick={() => void runQaChecks()}
-            className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-[#5141A8] text-white text-xs font-semibold hover:bg-[#423390] cursor-pointer shrink-0 transition-colors"
+            className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-[#1D56B8] text-white text-xs font-semibold hover:bg-[#154499] cursor-pointer shrink-0 transition-colors"
           >
             <Play className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Run QA Self-Checks</span>
@@ -645,12 +645,12 @@ export const AdminConsoleView: React.FC = () => {
               >
                 <div className="min-w-0">
                   <div className="font-semibold">{chk.name}</div>
-                  <div className="font-mono text-[11px] opacity-85 mt-0.5 break-words">
+                  <div className="font-mono text-[13px] opacity-85 mt-0.5 break-words">
                     {chk.details}
                   </div>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-bold uppercase text-[11px] shrink-0 ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-bold uppercase text-[12px] shrink-0 ${
                     chk.passed
                       ? 'bg-white border-[#BCEAD3] text-[#0E834B]'
                       : 'bg-white border-[#F8C4C6] text-[#B92D32]'

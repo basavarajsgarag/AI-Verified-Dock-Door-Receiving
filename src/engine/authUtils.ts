@@ -102,14 +102,14 @@ export function getRoleSummary(role: UserRole): {
         title: 'System Administrator',
         scopeDescription:
           'Full platform governance: user provisioning, RBAC enforcement, alert rule thresholds, live gateway config, and QA diagnostics.',
-        badgeClass: 'bg-[#F0EDFF] text-[#5141A8] border-[#DCD6FF]',
+        badgeClass: 'bg-[#EBF3FF] text-[#1D56B8] border-[#C5DAFA]',
       };
     case 'Manager':
       return {
         title: 'Warehouse Operations Manager',
         scopeDescription:
           'Oversees receiving accuracy, operator override audits, model evaluation & weekly model cards, alert thresholds, and WMS commits.',
-        badgeClass: 'bg-[#EDF3FD] text-[#285BB5] border-[#C5D9FA]',
+        badgeClass: 'bg-[#DCEBFF] text-[#0B398C] border-[#B9D3F7]',
       };
     case 'Operator':
     default:

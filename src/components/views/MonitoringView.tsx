@@ -78,7 +78,7 @@ export const MonitoringView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-bold text-[#252525] tracking-tight">
+            <h2 className="text-xl font-bold text-[#0F172A] tracking-tight">
               System Monitoring, Drift &amp; Overrides
             </h2>
             <SystemStatusBadge
@@ -86,14 +86,14 @@ export const MonitoringView: React.FC = () => {
               detailLabel={systemHealth.statusLabel}
             />
           </div>
-          <p className="text-xs text-[#777777] mt-1">
+          <p className="text-xs text-[#475569] mt-1">
             Tracks operator override records, UHF RSSI signal drift, AI abstention drift, and configurable threshold alerts.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setActiveNav('settings')}
-          className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#EBECEF] bg-white text-xs font-medium text-[#252525] hover:bg-[#F7F7F9] cursor-pointer whitespace-nowrap self-start sm:self-auto"
+          className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D6E3F3] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap self-start sm:self-auto"
         >
           ← Back to Settings
         </button>
@@ -135,7 +135,7 @@ export const MonitoringView: React.FC = () => {
             sensorDrift.rssiDriftStatus === 'Critical Drift'
               ? 'text-[#B92D32]'
               : sensorDrift.rssiDriftStatus === 'Drift Warning'
-              ? 'text-[#9A6B00]'
+              ? 'text-[#855800]'
               : 'text-[#0E834B]'
           }
         />
@@ -180,15 +180,15 @@ export const MonitoringView: React.FC = () => {
 
       {/* Active Event Notifications */}
       <section className="surface-solid rounded-2xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#EBECEF] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-[#D6E3F3] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Bell className="w-4 h-4 text-[#FF5A1F]" aria-hidden="true" />
-            <h3 className="text-sm font-bold text-[#252525]">
+            <Bell className="w-4 h-4 text-[#0B398C]" aria-hidden="true" />
+            <h3 className="text-sm font-bold text-[#0F172A]">
               Event Notifications ({filteredAlerts.length})
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#F7F7F9] border border-[#EBECEF]">
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#EFF5FC] border border-[#D6E3F3]">
               {(
                 [
                   { id: 'all', label: `All (${alerts.length})` },
@@ -210,10 +210,10 @@ export const MonitoringView: React.FC = () => {
                   key={pill.id}
                   type="button"
                   onClick={() => setAlertFilter(pill.id)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                  className={`px-3 py-1 rounded-full text-[13px] font-semibold cursor-pointer transition-colors ${
                     alertFilter === pill.id
-                      ? 'bg-[#FF5A1F] text-white'
-                      : 'text-[#777777] hover:text-[#252525]'
+                      ? 'bg-[#0B398C] text-white'
+                      : 'text-[#475569] hover:text-[#0F172A]'
                   }`}
                 >
                   {pill.label}
@@ -224,7 +224,7 @@ export const MonitoringView: React.FC = () => {
               <button
                 type="button"
                 onClick={clearAcknowledgedAlerts}
-                className="min-h-[34px] px-3 py-1 rounded-full border border-[#EBECEF] bg-white text-xs font-semibold text-[#777777] hover:text-[#252525] hover:bg-[#F7F7F9] cursor-pointer"
+                className="min-h-[34px] px-3 py-1 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer"
               >
                 Reset Acknowledgments
               </button>
@@ -233,7 +233,7 @@ export const MonitoringView: React.FC = () => {
         </div>
         <div className="p-4 space-y-2.5">
           {filteredAlerts.length === 0 ? (
-            <div className="flex items-center gap-2 text-xs text-[#777777] py-3 px-2">
+            <div className="flex items-center gap-2 text-xs text-[#475569] py-3 px-2">
               <CheckCircle2 className="w-4 h-4 text-[#16B86A] shrink-0" aria-hidden="true" />
               <span>
                 {alerts.length === 0
@@ -248,10 +248,10 @@ export const MonitoringView: React.FC = () => {
                 role="status"
                 className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs ${
                   alert.acknowledged
-                    ? 'bg-[#F7F7F9] border-[#EBECEF] text-[#777777]'
+                    ? 'bg-[#EFF5FC] border-[#D6E3F3] text-[#475569]'
                     : alert.severity === 'Critical'
                     ? 'bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32]'
-                    : 'bg-[#FEF7E6] border-[#FBE2A8] text-[#9A6B00]'
+                    : 'bg-[#FEF7E6] border-[#FBE2A8] text-[#855800]'
                 }`}
               >
                 <div className="flex items-start gap-2.5 min-w-0">
@@ -266,13 +266,13 @@ export const MonitoringView: React.FC = () => {
                     <div className="font-bold flex flex-wrap items-center gap-1.5">
                       <span>[{alert.severity}]</span>
                       <span>{alert.title}</span>
-                      <span className="font-mono font-normal text-[11px] opacity-80">
+                      <span className="font-mono font-normal text-[13px] opacity-80">
                         · {alert.category}
                       </span>
                     </div>
                     <p className="mt-0.5 leading-relaxed">{alert.message}</p>
                     {(alert.metricValue || alert.thresholdValue) && (
-                      <div className="mt-1 font-mono tabular-nums text-[11px] opacity-85">
+                      <div className="mt-1 font-mono tabular-nums text-[13px] opacity-85">
                         Observed: {alert.metricValue} · Trigger: {alert.thresholdValue} ·{' '}
                         {formatUtcTime(alert.triggeredAt)}
                       </div>
@@ -283,13 +283,13 @@ export const MonitoringView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => acknowledgeAlert(alert.id)}
-                    className="min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#EBECEF] bg-white text-[#252525] font-semibold hover:bg-[#F7F7F9] cursor-pointer shrink-0"
+                    className="min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#D6E3F3] bg-white text-[#0F172A] font-semibold hover:bg-[#EFF5FC] cursor-pointer shrink-0"
                   >
                     <Check className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Acknowledge</span>
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#777777] shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#475569] shrink-0">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#16B86A]" aria-hidden="true" />
                     <span>Acknowledged</span>
                   </span>
@@ -302,53 +302,53 @@ export const MonitoringView: React.FC = () => {
 
       {/* Operator Overrides Audit Log */}
       <section className="surface-solid rounded-2xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#EBECEF] flex items-center gap-2">
-          <ClipboardCheck className="w-4 h-4 text-[#5141A8]" aria-hidden="true" />
-          <h3 className="text-sm font-bold text-[#252525]">
+        <div className="px-5 py-3.5 border-b border-[#D6E3F3] flex items-center gap-2">
+          <ClipboardCheck className="w-4 h-4 text-[#1D56B8]" aria-hidden="true" />
+          <h3 className="text-sm font-bold text-[#0F172A]">
             Operator Override Audit Log ({overrides.length})
           </h3>
         </div>
         {overrides.length === 0 ? (
-          <div className="p-6 text-xs text-[#777777]">
+          <div className="p-6 text-xs text-[#475569]">
             No operator overrides or disposition decisions have been logged yet. Overrides submitted from Operator Inspection or AI Visual Verification appear here with original recommendations and final outcomes.
           </div>
         ) : (
           <>
             {/* Mobile Stacked Cards */}
-            <div className="md:hidden divide-y divide-[#EBECEF]">
+            <div className="md:hidden divide-y divide-[#D6E3F3]">
               {overrides.map((ovr) => (
                 <div key={ovr.id} className="p-4 space-y-2 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-mono font-bold text-[#252525]">{ovr.targetRef}</div>
-                      <div className="text-[11px] text-[#777777]">
+                      <div className="font-mono font-bold text-[#0F172A]">{ovr.targetRef}</div>
+                      <div className="text-[13px] text-[#475569]">
                         {ovr.sourceType} · {formatUtcTime(ovr.timestamp)}
                       </div>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold shrink-0 ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[12px] font-semibold shrink-0 ${
                         ovr.operatorDecision === 'Approved'
                           ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
                           : 'bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32]'
                       }`}
                     >
                       {ovr.operatorDecision === 'Approved' ? (
-                        <CheckCircle2 className="w-3 h-3 text-[#16B86A] shrink-0" aria-hidden="true" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#16B86A] shrink-0" aria-hidden="true" />
                       ) : (
-                        <XCircle className="w-3 h-3 text-[#E5484D] shrink-0" aria-hidden="true" />
+                        <XCircle className="w-3.5 h-3.5 text-[#E5484D] shrink-0" aria-hidden="true" />
                       )}
                       <span>{ovr.operatorDecision}</span>
                     </span>
                   </div>
-                  <div className="text-[#777777]">
-                    <span className="font-semibold text-[#252525]">Original:</span> {ovr.originalRecommendation}
+                  <div className="text-[#475569]">
+                    <span className="font-semibold text-[#0F172A]">Original:</span> {ovr.originalRecommendation}
                   </div>
-                  <div className="text-[#777777]">
-                    <span className="font-semibold text-[#252525]">Reason:</span> {ovr.overrideReason}
+                  <div className="text-[#475569]">
+                    <span className="font-semibold text-[#0F172A]">Reason:</span> {ovr.overrideReason}
                   </div>
-                  <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#EBECEF]">
-                    <span className="font-semibold text-[#252525]">{ovr.finalOutcome}</span>
-                    <span className="text-[#777777]">By {ovr.operatorName}</span>
+                  <div className="flex items-center justify-between text-[13px] pt-1 border-t border-[#D6E3F3]">
+                    <span className="font-semibold text-[#0F172A]">{ovr.finalOutcome}</span>
+                    <span className="text-[#475569]">By {ovr.operatorName}</span>
                   </div>
                 </div>
               ))}
@@ -357,7 +357,7 @@ export const MonitoringView: React.FC = () => {
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F7F7F9] text-[#777777] border-b border-[#EBECEF]">
+                <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
                   <tr>
                     <th className="py-2.5 px-5 font-semibold">Timestamp</th>
                     <th className="py-2.5 px-4 font-semibold">Source</th>
@@ -368,42 +368,42 @@ export const MonitoringView: React.FC = () => {
                     <th className="py-2.5 px-5 font-semibold">Final Outcome</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EBECEF]">
+                <tbody className="divide-y divide-[#D6E3F3]">
                   {overrides.map((ovr) => (
-                    <tr key={ovr.id} className="align-top hover:bg-[#F7F7F9]/70">
-                      <td className="py-2.5 px-5 font-mono tabular-nums text-[#777777] whitespace-nowrap">
+                    <tr key={ovr.id} className="align-top hover:bg-[#EFF5FC]/70">
+                      <td className="py-2.5 px-5 font-mono tabular-nums text-[#475569] whitespace-nowrap">
                         {formatUtcTime(ovr.timestamp)}
                       </td>
-                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#252525]">
+                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#0F172A]">
                         {ovr.sourceType}
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-[#252525] whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-mono text-[#0F172A] whitespace-nowrap">
                         {ovr.targetRef}
                       </td>
-                      <td className="py-2.5 px-4 text-[#777777]">
+                      <td className="py-2.5 px-4 text-[#475569]">
                         {ovr.originalRecommendation}
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[12px] font-semibold ${
                             ovr.operatorDecision === 'Approved'
                               ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
                               : 'bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32]'
                           }`}
                         >
                           {ovr.operatorDecision === 'Approved' ? (
-                            <CheckCircle2 className="w-3 h-3 text-[#16B86A] shrink-0" aria-hidden="true" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#16B86A] shrink-0" aria-hidden="true" />
                           ) : (
-                            <XCircle className="w-3 h-3 text-[#E5484D] shrink-0" aria-hidden="true" />
+                            <XCircle className="w-3.5 h-3.5 text-[#E5484D] shrink-0" aria-hidden="true" />
                           )}
                           <span>{ovr.operatorDecision}</span>
                         </span>
-                        <div className="text-[11px] text-[#777777] mt-1">
+                        <div className="text-[13px] text-[#475569] mt-1">
                           {ovr.operatorName}
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-[#777777]">{ovr.overrideReason}</td>
-                      <td className="py-2.5 px-5 font-semibold text-[#252525]">
+                      <td className="py-2.5 px-4 text-[#475569]">{ovr.overrideReason}</td>
+                      <td className="py-2.5 px-5 font-semibold text-[#0F172A]">
                         {ovr.finalOutcome}
                       </td>
                     </tr>
@@ -417,14 +417,14 @@ export const MonitoringView: React.FC = () => {
 
       {/* Configurable Alert Trigger Conditions */}
       <section className="surface-solid rounded-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2 border-b border-[#EBECEF] pb-3">
+        <div className="flex items-center justify-between gap-2 border-b border-[#D6E3F3] pb-3">
           <div className="flex items-center gap-2.5">
-            <Sliders className="w-4 h-4 text-[#FF5A1F] shrink-0" aria-hidden="true" />
+            <Sliders className="w-4 h-4 text-[#0B398C] shrink-0" aria-hidden="true" />
             <div>
-              <h3 className="text-sm font-bold text-[#252525]">
+              <h3 className="text-sm font-bold text-[#0F172A]">
                 Alert Triggering Conditions &amp; Drift Thresholds
               </h3>
-              <p className="text-xs text-[#777777]">
+              <p className="text-xs text-[#475569]">
                 {canConfigure
                   ? 'Adjust when automated notifications fire across signal drift, AI abstention, and override rate.'
                   : 'Read-only view for Operators. Contact a Manager or Admin to modify alert rules.'}
@@ -441,7 +441,7 @@ export const MonitoringView: React.FC = () => {
           <div>
             <label
               htmlFor="rule-rssi-drift"
-              className="block font-semibold text-[#252525] mb-1.5"
+              className="block font-semibold text-[#0F172A] mb-1.5"
             >
               RSSI Drift Alert (dBm drop)
             </label>
@@ -458,14 +458,14 @@ export const MonitoringView: React.FC = () => {
                   rssiDriftThresholdDbm: Number(e.target.value) || 8,
                 })
               }
-              className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#EBECEF] bg-white px-3 py-2 font-mono tabular-nums text-[#252525] disabled:bg-[#F7F7F9] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#D6E3F3] bg-white px-3 py-2 font-mono tabular-nums text-[#0F172A] disabled:bg-[#EFF5FC] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
             />
           </div>
 
           <div>
             <label
               htmlFor="rule-weak-rssi"
-              className="block font-semibold text-[#252525] mb-1.5"
+              className="block font-semibold text-[#0F172A] mb-1.5"
             >
               Weak Mean RSSI Floor (dBm)
             </label>
@@ -482,14 +482,14 @@ export const MonitoringView: React.FC = () => {
                   weakRssiMeanThresholdDbm: Number(e.target.value) || -68,
                 })
               }
-              className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#EBECEF] bg-white px-3 py-2 font-mono tabular-nums text-[#252525] disabled:bg-[#F7F7F9] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#D6E3F3] bg-white px-3 py-2 font-mono tabular-nums text-[#0F172A] disabled:bg-[#EFF5FC] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
             />
           </div>
 
           <div>
             <label
               htmlFor="rule-low-conf"
-              className="block font-semibold text-[#252525] mb-1.5"
+              className="block font-semibold text-[#0F172A] mb-1.5"
             >
               AI Confidence Alert Floor (%)
             </label>
@@ -506,14 +506,14 @@ export const MonitoringView: React.FC = () => {
                   lowConfidenceAlertPct: Number(e.target.value) || 60,
                 })
               }
-              className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#EBECEF] bg-white px-3 py-2 font-mono tabular-nums text-[#252525] disabled:bg-[#F7F7F9] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#D6E3F3] bg-white px-3 py-2 font-mono tabular-nums text-[#0F172A] disabled:bg-[#EFF5FC] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
             />
           </div>
 
           <div>
             <label
               htmlFor="rule-ovr-rate"
-              className="block font-semibold text-[#252525] mb-1.5"
+              className="block font-semibold text-[#0F172A] mb-1.5"
             >
               Override Rate Alert (%)
             </label>
@@ -530,12 +530,12 @@ export const MonitoringView: React.FC = () => {
                   overrideRateAlertPct: Number(e.target.value) || 25,
                 })
               }
-              className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#EBECEF] bg-white px-3 py-2 font-mono tabular-nums text-[#252525] disabled:bg-[#F7F7F9] focus:outline-none focus:ring-2 focus:ring-[#5141A8]"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#D6E3F3] bg-white px-3 py-2 font-mono tabular-nums text-[#0F172A] disabled:bg-[#EFF5FC] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
             />
           </div>
 
           <div className="sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-4 pt-1">
-            <label className="inline-flex items-center gap-2 text-[#252525] min-h-[36px]">
+            <label className="inline-flex items-center gap-2 text-[#0F172A] min-h-[36px]">
               <input
                 type="checkbox"
                 disabled={!canConfigure}
@@ -546,11 +546,11 @@ export const MonitoringView: React.FC = () => {
                     aiAbstentionAlertEnabled: e.target.checked,
                   })
                 }
-                className="w-4 h-4 rounded border-[#EBECEF] text-[#FF5A1F] focus:ring-[#5141A8]"
+                className="w-4 h-4 rounded border-[#D6E3F3] text-[#0B398C] focus:ring-[#1D56B8]"
               />
               <span>Notify on AI Abstention / Needs Check</span>
             </label>
-            <label className="inline-flex items-center gap-2 text-[#252525] min-h-[36px]">
+            <label className="inline-flex items-center gap-2 text-[#0F172A] min-h-[36px]">
               <input
                 type="checkbox"
                 disabled={!canConfigure}
@@ -561,11 +561,11 @@ export const MonitoringView: React.FC = () => {
                     apiDisconnectAlertEnabled: e.target.checked,
                   })
                 }
-                className="w-4 h-4 rounded border-[#EBECEF] text-[#FF5A1F] focus:ring-[#5141A8]"
+                className="w-4 h-4 rounded border-[#D6E3F3] text-[#0B398C] focus:ring-[#1D56B8]"
               />
               <span>Notify on Live API Disconnect</span>
             </label>
-            <label className="inline-flex items-center gap-2 text-[#252525] min-h-[36px]">
+            <label className="inline-flex items-center gap-2 text-[#0F172A] min-h-[36px]">
               <input
                 type="checkbox"
                 disabled={!canConfigure}
@@ -576,7 +576,7 @@ export const MonitoringView: React.FC = () => {
                     reversePassageAlertEnabled: e.target.checked,
                   })
                 }
-                className="w-4 h-4 rounded border-[#EBECEF] text-[#FF5A1F] focus:ring-[#5141A8]"
+                className="w-4 h-4 rounded border-[#D6E3F3] text-[#0B398C] focus:ring-[#1D56B8]"
               />
               <span>Notify on Reverse Optical Gate Passage</span>
             </label>
@@ -584,7 +584,7 @@ export const MonitoringView: React.FC = () => {
             {canConfigure && (
               <button
                 type="submit"
-                className="sm:ml-auto min-h-[44px] sm:min-h-[38px] px-5 py-2 rounded-full bg-[#FF5A1F] text-white font-semibold hover:bg-[#E54B12] cursor-pointer transition-colors"
+                className="sm:ml-auto min-h-[44px] sm:min-h-[38px] px-5 py-2 rounded-full bg-[#0B398C] text-white font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
               >
                 Save Alert Rules
               </button>

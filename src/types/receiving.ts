@@ -342,3 +342,13 @@ export interface ApiConnectionStatus {
   lastSyncedAt: string | null;
   latencyMs: number | null;
 }
+
+export interface ActivityNotification {
+  id: string;
+  type: 'info' | 'success' | 'warning' | 'error';
+  title: string;
+  message: string;
+  timestamp: string;
+  read: boolean;
+  nav?: NavSection;
+}
