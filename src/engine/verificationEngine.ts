@@ -198,6 +198,7 @@ export interface PassageInference {
   windowEndMs: number | null;
   ir1FirstMs: number | null;
   ir2FirstMs: number | null;
+  ir3FirstMs?: number | null;
   sequenceSummary: string;
 }
 
@@ -210,6 +211,7 @@ export function inferPalletPassage(irEvents: IrSensorEvent[]): PassageInference 
       windowEndMs: null,
       ir1FirstMs: null,
       ir2FirstMs: null,
+      ir3FirstMs: null,
       sequenceSummary:
         'No IR break-beam interruptions recorded in the current session.',
     };
@@ -227,19 +229,84 @@ export function inferPalletPassage(irEvents: IrSensorEvent[]): PassageInference 
   const ir2Int = seqEvents.find(
     (e) => e.sensorId === 'IR-2' && e.state === 'Interrupted'
   );
+  const ir3Int = seqEvents.find(
+    (e) => e.sensorId === 'IR-3' && e.state === 'Interrupted'
+  );
   const ir1Cleared = [...seqEvents]
     .reverse()
     .find((e) => e.sensorId === 'IR-1' && e.state === 'Cleared');
   const ir2Cleared = [...seqEvents]
     .reverse()
     .find((e) => e.sensorId === 'IR-2' && e.state === 'Cleared');
+  const ir3Cleared = [...seqEvents]
+    .reverse()
+    .find((e) => e.sensorId === 'IR-3' && e.state === 'Cleared');
 
   const ir1Ms = ir1Int ? new Date(ir1Int.timestamp).getTime() : null;
   const ir2Ms = ir2Int ? new Date(ir2Int.timestamp).getTime() : null;
+  const ir3Ms = ir3Int ? new Date(ir3Int.timestamp).getTime() : null;
 
   const allTimes = seqEvents.map((e) => new Date(e.timestamp).getTime());
   const windowStartMs = Math.min(...allTimes) - 800;
   const windowEndMs = Math.max(...allTimes) + 800;
+
+  const hasThreeSensorEvents = seqEvents.some((e) => e.sensorId === 'IR-3');
+
+  if (hasThreeSensorEvents) {
+    if (ir1Ms !== null && ir2Ms !== null && ir3Ms !== null) {
+      if (ir1Ms < ir2Ms && ir2Ms < ir3Ms) {
+        const allCleared = Boolean(ir1Cleared && ir2Cleared && ir3Cleared);
+        return {
+          direction: 'Inbound',
+          status: allCleared ? 'Passage Confirmed' : 'Gate Active / In Transit',
+          windowStartMs,
+          windowEndMs,
+          ir1FirstMs: ir1Ms,
+          ir2FirstMs: ir2Ms,
+          ir3FirstMs: ir3Ms,
+          sequenceSummary: `3-sensor sequence IR-1 → IR-2 → IR-3 (${((ir3Ms - ir1Ms) / 1000).toFixed(
+            2
+          )}s transit) — Inbound (IN) dock entry confirmed.`,
+        };
+      } else if (ir3Ms < ir2Ms && ir2Ms < ir1Ms) {
+        return {
+          direction: 'Outbound / Reverse',
+          status: 'Reverse Passage Alert',
+          windowStartMs,
+          windowEndMs,
+          ir1FirstMs: ir1Ms,
+          ir2FirstMs: ir2Ms,
+          ir3FirstMs: ir3Ms,
+          sequenceSummary: `3-sensor sequence IR-3 → IR-2 → IR-1 (${((ir1Ms - ir3Ms) / 1000).toFixed(
+            2
+          )}s transit) — Outbound / Reverse (OUT) pallet movement detected.`,
+        };
+      }
+      return {
+        direction: 'Indeterminate',
+        status: 'Gate Active / In Transit',
+        windowStartMs,
+        windowEndMs,
+        ir1FirstMs: ir1Ms,
+        ir2FirstMs: ir2Ms,
+        ir3FirstMs: ir3Ms,
+        sequenceSummary:
+          '3-sensor activation order is non-monotonic; direction is Indeterminate.',
+      };
+    }
+
+    return {
+      direction: 'Indeterminate',
+      status: 'Gate Active / In Transit',
+      windowStartMs,
+      windowEndMs,
+      ir1FirstMs: ir1Ms,
+      ir2FirstMs: ir2Ms,
+      ir3FirstMs: ir3Ms,
+      sequenceSummary:
+        'Partial 3-sensor trigger observed; waiting for remaining optical gate sensors (IR-1..IR-3).',
+    };
+  }
 
   if (ir1Ms !== null && ir2Ms !== null) {
     if (ir1Ms < ir2Ms) {
@@ -251,6 +318,7 @@ export function inferPalletPassage(irEvents: IrSensorEvent[]): PassageInference 
         windowEndMs,
         ir1FirstMs: ir1Ms,
         ir2FirstMs: ir2Ms,
+        ir3FirstMs: null,
         sequenceSummary: `IR-1 (Outer) triggered ${((ir2Ms - ir1Ms) / 1000).toFixed(
           2
         )}s before IR-2 (Inner) — Inbound dock entry inferred.`,
@@ -263,6 +331,7 @@ export function inferPalletPassage(irEvents: IrSensorEvent[]): PassageInference 
         windowEndMs,
         ir1FirstMs: ir1Ms,
         ir2FirstMs: ir2Ms,
+        ir3FirstMs: null,
         sequenceSummary: `IR-2 (Inner) triggered ${((ir1Ms - ir2Ms) / 1000).toFixed(
           2
         )}s before IR-1 (Outer) — Reverse / outbound pallet movement detected.`,
@@ -277,6 +346,7 @@ export function inferPalletPassage(irEvents: IrSensorEvent[]): PassageInference 
     windowEndMs,
     ir1FirstMs: ir1Ms,
     ir2FirstMs: ir2Ms,
+    ir3FirstMs: ir3Ms,
     sequenceSummary:
       'Only one optical beam interrupted so far; waiting for second gate sensor to confirm direction.',
   };

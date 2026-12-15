@@ -11,10 +11,8 @@ import {
   LayoutDashboard,
   LineChart,
   LogOut,
-  MapPin,
   Menu,
   Radio,
-  RefreshCw,
   ScanSearch,
   Search,
   Settings,
@@ -142,7 +140,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     setActiveNav,
     asns,
     activeAsn,
-    activeAsnNumber,
     setActiveAsnNumber,
     rfidEvents,
     analyses,
@@ -152,8 +149,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     systemHealth,
     connectionStatus,
     settings,
-    isLoading,
-    refreshAll,
     lastNotification,
     clearNotification,
     activityNotifications,
@@ -197,7 +192,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     asnsNeedingAttention.length > 0 ||
     hasSetupAdvisory ||
     activityNotifications.length > 0;
-  const activeNavMeta = FLAT_NAV_META.find((n) => n.id === activeNav) || FLAT_NAV_META[0];
 
   const handleSelectNav = (id: NavSection) => {
     setActiveNav(id);
@@ -1000,94 +994,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </div>
           </div>
         </header>
-
-        {/* Breathable Non-Sticky Workspace Title & Dock Context Strip */}
-        <section
-          role="region"
-          aria-label="Dock Context Bar"
-          className="bg-white border-b border-[#D6E3F3]"
-        >
-          <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight truncate">
-                  {activeNavMeta.label}
-                </h1>
-                <SystemStatusBadge
-                  status={systemHealth.operationalStatus}
-                  detailLabel={systemHealth.statusLabel}
-                  showDetailAlways={false}
-                />
-              </div>
-              <p className="text-sm text-[#475569] truncate mt-0.5">
-                {activeNavMeta.description}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <div className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-[#EFF5FC] border border-[#D6E3F3] text-xs font-semibold text-[#0F172A] whitespace-nowrap">
-                <MapPin className="w-3.5 h-3.5 text-[#0B398C] shrink-0" aria-hidden="true" />
-                <span>{settings.dockDoorId}</span>
-                <span className="text-[#475569] font-normal hidden sm:inline">
-                  · {settings.readerId}
-                </span>
-              </div>
-
-              {asns.length > 0 && (
-                <label className="flex items-center gap-2 text-xs text-[#475569] flex-1 sm:flex-initial min-w-0">
-                  <span className="whitespace-nowrap font-medium hidden sm:inline">Active ASN</span>
-                  <select
-                    value={activeAsnNumber}
-                    onChange={(e) => setActiveAsnNumber(e.target.value)}
-                    aria-label="Active ASN selector"
-                    className="h-9 w-full sm:w-auto border border-[#D6E3F3] bg-[#EFF5FC] rounded-xl px-2.5 text-xs font-mono font-semibold text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D56B8]"
-                  >
-                    {asns.map((asn) => (
-                      <option key={asn.id} value={asn.asnNumber}>
-                        {asn.asnNumber} ({asn.expectedCartonCount})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-
-              {isDemoMode ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveNav('settings')}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold border border-[#B9D3F7] bg-[#DCEBFF] text-[#0B398C] hover:bg-[#CBE0FC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Settings className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Switch Mode</span>
-                </button>
-              ) : settings.apiHost.trim() ||
-                settings.rfidLatestUrl.trim() ||
-                settings.rfidHistoryUrl.trim() ? (
-                <button
-                  type="button"
-                  onClick={() => void refreshAll()}
-                  disabled={isLoading}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold bg-[#0B398C] text-white hover:bg-[#082C6E] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-                >
-                  <RefreshCw
-                    className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`}
-                    aria-hidden="true"
-                  />
-                  <span>Sync Live API</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setActiveNav('settings')}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold bg-[#0B398C] text-white hover:bg-[#082C6E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Settings className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Set API Host</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </section>
 
         {lastNotification && (
           <div className="max-w-[1440px] w-full mx-auto px-4 lg:px-6 pt-4">

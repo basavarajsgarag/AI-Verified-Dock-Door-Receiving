@@ -140,7 +140,7 @@ export interface RfidReadEvent {
   isDuplicateInWindow?: boolean;
 }
 
-export type IrSensorId = 'IR-1' | 'IR-2';
+export type IrSensorId = 'IR-1' | 'IR-2' | 'IR-3';
 
 export interface IrSensorEvent {
   id: string;
@@ -351,4 +351,98 @@ export interface ActivityNotification {
   timestamp: string;
   read: boolean;
   nav?: NavSection;
+}
+
+export interface ObjectDetectionMetrics {
+  totalExpected: number;
+  uniqueDetectedEpcs: number;
+  uniqueExpectedDetected: number;
+  unreadExpected: number;
+  extraEpcs: number;
+  duplicateReads: number;
+  withinWindowDuplicateReads: number;
+  detectionRatePct: number;
+  rawEventCount: number;
+  totalHardwareReadBursts: number;
+  detectedExpectedEpcs: string[];
+  unreadExpectedEpcs: string[];
+  extraEpcList: string[];
+}
+
+export interface OpticalSensorChannelSummary {
+  sensorId: IrSensorId;
+  sensorLabel: string;
+  totalEvents: number;
+  interruptedCount: number;
+  clearedCount: number;
+  firstInterruptedAt: string | null;
+  lastInterruptedAt: string | null;
+  lastClearedAt: string | null;
+  lastEventAt: string | null;
+  currentState: 'Interrupted' | 'Cleared' | 'No Data';
+  interruptionTimestamps: string[];
+}
+
+export type OpticalMovementDirection = 'IN' | 'OUT' | 'Indeterminate' | 'Idle';
+
+export interface OpticalSensorMetrics {
+  sensors: Record<IrSensorId, OpticalSensorChannelSummary>;
+  sensorList: OpticalSensorChannelSummary[];
+  activationSequence: IrSensorId[];
+  activationSequenceLabel: string;
+  movementDirection: OpticalMovementDirection;
+  totalSensorEvents: number;
+  totalInterruptions: number;
+  passageCount: number;
+  uniqueCartonCount: number;
+  isThreeSensorActive: boolean;
+  latestSequenceId: string | null;
+  sequenceNote: string;
+}
+
+export type DockDoorIdentifier = 'Dock Door 1' | 'Dock Door 2';
+
+export interface DoorRfidEvent {
+  id: string;
+  epc: string;
+  dockDoor: DockDoorIdentifier | string;
+  timestamp: string;
+  antenna?: 1 | 2 | 3 | 4;
+  rssiDbm?: number;
+  isSimulated?: boolean;
+}
+
+export type TwoDoorTransitStatus =
+  | 'Matched'
+  | 'Missing Door 1'
+  | 'Missing Door 2'
+  | 'Unmatched'
+  | 'Invalid Sequence';
+
+export interface TwoDoorTransitRecord {
+  epc: string;
+  expectedInAsn: boolean;
+  door1Timestamp: string | null;
+  door2Timestamp: string | null;
+  door1ReadCount: number;
+  door2ReadCount: number;
+  duplicateEventsIgnored: number;
+  transitTimeMs: number | null;
+  transitTimeSeconds: number | null;
+  transitTimeFormatted: string;
+  status: TwoDoorTransitStatus;
+  note: string;
+}
+
+export interface TwoDoorTrackingSummary {
+  records: TwoDoorTransitRecord[];
+  matchedCount: number;
+  missingDoor1Count: number;
+  missingDoor2Count: number;
+  unmatchedCount: number;
+  invalidSequenceCount: number;
+  duplicateEventsIgnored: number;
+  avgTransitTimeMs: number | null;
+  avgTransitTimeSeconds: number | null;
+  isSimulatedData: boolean;
 }

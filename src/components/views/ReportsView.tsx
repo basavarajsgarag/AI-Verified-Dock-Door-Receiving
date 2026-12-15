@@ -21,6 +21,8 @@ export const ReportsView: React.FC = () => {
     rfidEvents,
     irEvents,
     passage,
+    objectDetectionMetrics,
+    opticalSensorMetrics,
     wmsReceipts,
     auditLogs,
     settings,
@@ -30,14 +32,18 @@ export const ReportsView: React.FC = () => {
     setActiveNav,
   } = useReceiving();
 
-  const receivedCount = analyses.filter((a) => a.status === 'Received').length;
-  const notObservedCount = analyses.filter((a) => a.status === 'Not Observed').length;
-  const extraCount = analyses.filter((a) => a.status === 'Extra').length;
-  const verifyCount = analyses.filter((a) => a.status === 'Verify Required').length;
+  const receivedCount = analyses.filter(
+    (a) => a.expectedInAsn && a.status === 'Received'
+  ).length;
+  const notObservedCount = objectDetectionMetrics.unreadExpected;
+  const extraCount = objectDetectionMetrics.extraEpcs;
+  const verifyCount = analyses.filter(
+    (a) => a.expectedInAsn && a.status === 'Verify Required'
+  ).length;
 
-  const expectedTotal = activeAsn?.expectedCartonCount || 0;
-  const observedExpectedRate =
-    expectedTotal > 0 ? Math.round((receivedCount / expectedTotal) * 100) : 0;
+  const expectedTotal = objectDetectionMetrics.totalExpected;
+  const uniqueExpectedDetected = objectDetectionMetrics.uniqueExpectedDetected;
+  const observedExpectedRate = objectDetectionMetrics.detectionRatePct;
 
   const hasTelemetrySupport =
     settings.operatingMode === 'demo' ||
@@ -80,6 +86,19 @@ export const ReportsView: React.FC = () => {
   const hasAnyExceptions = notObservedCount + extraCount + verifyCount > 0;
 
   const handleExportCsv = () => {
+    const summaryComment = [
+      `# ASN=${activeAsn?.asnNumber || 'NONE'}`,
+      `Expected=${expectedTotal}`,
+      `UniqueExpectedDetected=${uniqueExpectedDetected}`,
+      `UniqueTotalDetected=${objectDetectionMetrics.uniqueDetectedEpcs}`,
+      `Unread=${notObservedCount}`,
+      `Extra=${extraCount}`,
+      `DuplicateReads=${objectDetectionMetrics.duplicateReads}`,
+      `SessionCaptureRatePct=${observedExpectedRate}`,
+      `OpticalDirection=${opticalSensorMetrics.movementDirection}`,
+      `OpticalSequence=${opticalSensorMetrics.activationSequenceLabel}`,
+      `OpticalTriggers=${opticalSensorMetrics.totalInterruptions}`,
+    ].join('; ');
     const header =
       'ASN,EPC,ExpectedInASN,Status,Category,ReadCount,AvgRSSI_dBm,RuleCheckSummary,TransitSignalProfile,RecommendedAction';
     const rows = analyses.map((a) =>
@@ -98,7 +117,7 @@ export const ReportsView: React.FC = () => {
     );
     downloadTextFile(
       `dock-receiving-report-${activeAsn?.asnNumber || 'session'}.csv`,
-      [header, ...rows].join('\n'),
+      [summaryComment, header, ...rows].join('\n'),
       'text/csv;charset=utf-8'
     );
   };
@@ -116,11 +135,17 @@ export const ReportsView: React.FC = () => {
       },
       asn: activeAsn,
       irPassageInference: passage,
+      opticalSensorMetrics,
+      objectDetectionMetrics,
       verificationSummary: {
         expectedTotal,
+        uniqueExpectedDetected,
+        uniqueDetectedEpcs: objectDetectionMetrics.uniqueDetectedEpcs,
         receivedCount,
         notObservedCount,
         extraCount,
+        duplicateReads: objectDetectionMetrics.duplicateReads,
+        sessionCaptureRatePct: observedExpectedRate,
         verifyCount,
       },
       analyses,
@@ -208,7 +233,7 @@ export const ReportsView: React.FC = () => {
           label="Session Capture Rate"
           available={Boolean(activeAsn) && hasTelemetrySupport}
           value={`${observedExpectedRate}%`}
-          subtext={`${receivedCount} of ${expectedTotal} expected cartons verified`}
+          subtext={`${uniqueExpectedDetected}/${expectedTotal} unique expected · ${notObservedCount} unread · ${extraCount} extra · ${objectDetectionMetrics.duplicateReads} dup reads`}
           unavailableReason={
             !activeAsn
               ? 'Select an ASN manifest to calculate carton capture rate.'
@@ -222,8 +247,12 @@ export const ReportsView: React.FC = () => {
           accentTone="purple"
           label="Optical Gate Direction"
           available={hasTelemetrySupport}
-          value={passage.direction}
-          subtext={passage.status}
+          value={
+            opticalSensorMetrics.movementDirection !== 'Idle'
+              ? `${opticalSensorMetrics.movementDirection} (${passage.direction})`
+              : passage.direction
+          }
+          subtext={`Seq: ${opticalSensorMetrics.activationSequenceLabel} · ${opticalSensorMetrics.totalInterruptions} IR trigger(s) · ${opticalSensorMetrics.uniqueCartonCount} unique RFID tag(s)`}
           unavailableReason="Live telemetry offline; optical gate direction unavailable."
         />
       </div>

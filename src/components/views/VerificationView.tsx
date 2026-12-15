@@ -22,6 +22,7 @@ export const VerificationView: React.FC = () => {
     activeAsn,
     analyses,
     rfidEvents,
+    objectDetectionMetrics,
     passage,
     stackLight,
     overallSummary,
@@ -47,17 +48,20 @@ export const VerificationView: React.FC = () => {
     markModuleVisited('verification');
   }, [markModuleVisited]);
 
-  const expectedCount = activeAsn?.expectedCartonCount || 0;
+  const expectedCount = activeAsn ? objectDetectionMetrics.totalExpected : 0;
   const verifiedCount = analyses.filter(
     (a) => a.expectedInAsn && a.status === 'Received'
   ).length;
-  const missingCount = analyses.filter(
-    (a) => a.expectedInAsn && a.status === 'Not Observed'
-  ).length;
-  const unexpectedCount = analyses.filter((a) => a.status === 'Extra').length;
+  const uniqueExpectedDetected = objectDetectionMetrics.uniqueExpectedDetected;
+  const missingCount = objectDetectionMetrics.unreadExpected;
+  const unexpectedCount = objectDetectionMetrics.extraEpcs;
   const verifyRequiredCount = analyses.filter(
     (a) => a.status === 'Verify Required'
   ).length;
+  const matrixMissingCount = analyses.filter(
+    (a) => a.expectedInAsn && a.status === 'Not Observed'
+  ).length;
+  const matrixExtraCount = analyses.filter((a) => a.status === 'Extra').length;
 
   const hasTelemetryForMatrix =
     Boolean(activeAsn) &&
@@ -77,13 +81,12 @@ export const VerificationView: React.FC = () => {
     });
   }, [analyses, statusFilter, epcSearch]);
 
-  const focusedAnalysis: EpcVerificationAnalysis | undefined =
-    filteredAnalyses.find((a) => a.epc === selectedEpc) ||
-    analyses.find((a) => a.epc === selectedEpc) ||
-    filteredAnalyses[0];
+  const focusedAnalysis: EpcVerificationAnalysis | undefined = selectedEpc
+    ? filteredAnalyses.find((a) => a.epc === selectedEpc) ||
+      analyses.find((a) => a.epc === selectedEpc)
+    : undefined;
 
-  const progressPct =
-    expectedCount > 0 ? Math.round((verifiedCount / expectedCount) * 100) : 0;
+  const progressPct = objectDetectionMetrics.detectionRatePct;
 
   return (
     <div className="space-y-6">
@@ -137,28 +140,28 @@ export const VerificationView: React.FC = () => {
         />
         <KpiMetricCard
           accentTone="orange"
-          label="Missing (No-Read)"
+          label="Unread (No-Read)"
           available={hasTelemetryForMatrix}
           value={missingCount}
-          subtext="Expected · 0 portal reads"
+          subtext="Expected − Unique detected"
           unavailableReason={kpiUnavailableReason}
           valueColorClass={missingCount > 0 ? 'text-[#855800]' : 'text-[#0F172A]'}
         />
         <KpiMetricCard
           accentTone="green"
-          label="Verified Inbound"
+          label="Unique Expected Detected"
           available={hasTelemetryForMatrix}
-          value={verifiedCount}
-          subtext={`${progressPct}% of expected`}
+          value={uniqueExpectedDetected}
+          subtext={`${progressPct}% detection rate · ${verifiedCount} rule-verified`}
           unavailableReason={kpiUnavailableReason}
           valueColorClass="text-[#0E834B]"
         />
         <KpiMetricCard
           accentTone="purple"
-          label="Unexpected Tags"
+          label="Extra (Not in ASN)"
           available={hasTelemetryForMatrix}
           value={unexpectedCount}
-          subtext="Detected · Not in ASN"
+          subtext={`${objectDetectionMetrics.duplicateReads} duplicate read(s) suppressed`}
           unavailableReason={kpiUnavailableReason}
           valueColorClass={unexpectedCount > 0 ? 'text-[#1D56B8]' : 'text-[#0F172A]'}
         />
@@ -258,7 +261,7 @@ export const VerificationView: React.FC = () => {
               />
             </div>
             <span className="font-mono tabular-nums font-semibold text-[#0F172A] whitespace-nowrap">
-              {verifiedCount}/{expectedCount} Verified ({progressPct}%)
+              {uniqueExpectedDetected}/{expectedCount} Detected ({progressPct}%) · {verifiedCount} Verified
             </span>
           </div>
         )}
@@ -266,15 +269,19 @@ export const VerificationView: React.FC = () => {
 
       {/* Verification Matrix + Rule Evidence Split */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <div className="xl:col-span-7 surface-solid rounded-2xl overflow-hidden">
+        <div
+          className={`${
+            focusedAnalysis ? 'xl:col-span-7' : 'xl:col-span-12'
+          } surface-solid rounded-2xl overflow-hidden`}
+        >
           <div className="p-4 border-b border-[#D6E3F3] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EFF5FC] border border-[#D6E3F3] rounded-full">
               {(
                 [
                   { id: 'ALL', label: `All (${analyses.length})` },
                   { id: 'Verify Required', label: `Review (${verifyRequiredCount})` },
-                  { id: 'Not Observed', label: `Missing (${missingCount})` },
-                  { id: 'Extra', label: `Unexpected (${unexpectedCount})` },
+                  { id: 'Not Observed', label: `Missing (${matrixMissingCount})` },
+                  { id: 'Extra', label: `Unexpected (${matrixExtraCount})` },
                   { id: 'Received', label: `Verified (${verifiedCount})` },
                 ] as const
               ).map((tab) => (
@@ -349,7 +356,9 @@ export const VerificationView: React.FC = () => {
                       <div className="flex items-start justify-between gap-2">
                         <button
                           type="button"
-                          onClick={() => setSelectedEpc(row.epc)}
+                          onClick={() =>
+                            setSelectedEpc((prev) => (prev === row.epc ? null : row.epc))
+                          }
                           aria-pressed={isFocused}
                           className="text-left min-h-[44px] flex-1 cursor-pointer"
                         >
@@ -417,13 +426,20 @@ export const VerificationView: React.FC = () => {
                       return (
                         <tr
                           key={row.epc}
-                          onClick={() => setSelectedEpc(row.epc)}
+                          onClick={() =>
+                            setSelectedEpc((prev) => (prev === row.epc ? null : row.epc))
+                          }
                           className={`hover:bg-[#EFF5FC] cursor-pointer transition-colors ${rowTint}`}
                         >
                           <td className="py-3 px-4 whitespace-nowrap">
                             <button
                               type="button"
-                              onClick={() => setSelectedEpc(row.epc)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedEpc((prev) =>
+                                  prev === row.epc ? null : row.epc
+                                );
+                              }}
                               aria-pressed={isFocused}
                               className="font-mono font-semibold text-[#0F172A] hover:text-[#0B398C] cursor-pointer text-left underline-offset-2 hover:underline"
                             >
@@ -475,101 +491,105 @@ export const VerificationView: React.FC = () => {
           )}
         </div>
 
-        {/* Deterministic Rule Breakdown Panel */}
-        <aside
-          aria-label="Deterministic Rule Evidence"
-          className="xl:col-span-5 xl:sticky xl:top-20 surface-solid rounded-2xl p-5 space-y-4 animate-panel-in"
-        >
-          {focusedAnalysis ? (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#D6E3F3]">
-                <div>
-                  <div className="text-xs font-semibold text-[#1D56B8]">
-                    {focusedAnalysis.engineType}
-                  </div>
-                  <h3 className="text-base font-bold font-mono text-[#0F172A] mt-0.5">
-                    {focusedAnalysis.epc} · {focusedAnalysis.category}
-                  </h3>
+        {/* Deterministic Rule Breakdown Panel — only shown when a row is selected */}
+        {focusedAnalysis && (
+          <aside
+            aria-label="Deterministic Rule Evidence"
+            className="xl:col-span-5 xl:sticky xl:top-20 surface-solid rounded-2xl p-5 space-y-4 animate-panel-in"
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#D6E3F3]">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[#1D56B8]">
+                  {focusedAnalysis.engineType}
                 </div>
+                <h3 className="text-base font-bold font-mono text-[#0F172A] mt-0.5 break-all">
+                  {focusedAnalysis.epc} · {focusedAnalysis.category}
+                </h3>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
                 <VerificationStatusText status={focusedAnalysis.status} />
+                <button
+                  type="button"
+                  onClick={() => setSelectedEpc(null)}
+                  aria-label="Close rule evidence panel"
+                  className="p-1.5 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer transition-colors"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
               </div>
-
-              <div className="grid grid-cols-3 gap-3 text-xs bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3">
-                <div>
-                  <div className="text-[#475569]">Rule Checks</div>
-                  <div className="font-mono tabular-nums font-semibold text-[#0F172A] mt-0.5">
-                    {focusedAnalysis.ruleCheckSummary}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[#475569]">Signal Profile</div>
-                  <div className="font-semibold text-[#0F172A] mt-0.5 truncate">
-                    {focusedAnalysis.transitSignalProfile}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[#475569]">First Seen</div>
-                  <div className="font-mono tabular-nums text-[#0F172A] mt-0.5 truncate">
-                    {focusedAnalysis.firstSeen
-                      ? formatShortTime(focusedAnalysis.firstSeen)
-                      : 'No reads'}
-                  </div>
-                </div>
-              </div>
-
-              {focusedAnalysis.status === 'Not Observed' && (
-                <div className="bg-[#FEF7E6] border border-[#FBE2A8] rounded-xl p-3 flex items-start gap-2.5 text-xs text-[#0F172A]">
-                  <ShieldAlert className="w-4 h-4 text-[#855800] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <div className="font-semibold text-[#855800]">
-                      Occlusion Guardrail: Missing Read ≠ Confirmed Short-Ship
-                    </div>
-                    <p className="mt-0.5 text-[#475569]">
-                      {focusedAnalysis.uncertaintyNote}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <h4 className="text-xs font-semibold text-[#0F172A] mb-2">
-                  Deterministic Rule Evaluation Evidence
-                </h4>
-                <ul className="space-y-1.5 text-xs text-[#475569] list-disc pl-4">
-                  {focusedAnalysis.explanationFactors.map((factor, idx) => (
-                    <li key={idx} className="leading-relaxed">
-                      {factor}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3 text-xs space-y-1">
-                <div className="font-semibold text-[#0F172A]">Recommended Action</div>
-                <p className="text-[#475569] leading-relaxed">
-                  {focusedAnalysis.recommendedAction}
-                </p>
-              </div>
-
-              {focusedAnalysis.status !== 'Received' && (
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={() => openInspectionForEpc(focusedAnalysis.epc)}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
-                  >
-                    <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Send to Operator Inspection</span>
-                  </button>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="text-xs text-[#475569] py-8 text-center">
-              Select an EPC row from the verification matrix to inspect deterministic rule evidence.
             </div>
-          )}
-        </aside>
+
+            <div className="grid grid-cols-3 gap-3 text-xs bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3">
+              <div>
+                <div className="text-[#475569]">Rule Checks</div>
+                <div className="font-mono tabular-nums font-semibold text-[#0F172A] mt-0.5">
+                  {focusedAnalysis.ruleCheckSummary}
+                </div>
+              </div>
+              <div>
+                <div className="text-[#475569]">Signal Profile</div>
+                <div className="font-semibold text-[#0F172A] mt-0.5 truncate">
+                  {focusedAnalysis.transitSignalProfile}
+                </div>
+              </div>
+              <div>
+                <div className="text-[#475569]">First Seen</div>
+                <div className="font-mono tabular-nums text-[#0F172A] mt-0.5 truncate">
+                  {focusedAnalysis.firstSeen
+                    ? formatShortTime(focusedAnalysis.firstSeen)
+                    : 'No reads'}
+                </div>
+              </div>
+            </div>
+
+            {focusedAnalysis.status === 'Not Observed' && (
+              <div className="bg-[#FEF7E6] border border-[#FBE2A8] rounded-xl p-3 flex items-start gap-2.5 text-xs text-[#0F172A]">
+                <ShieldAlert className="w-4 h-4 text-[#855800] shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <div className="font-semibold text-[#855800]">
+                    Occlusion Guardrail: Missing Read ≠ Confirmed Short-Ship
+                  </div>
+                  <p className="mt-0.5 text-[#475569]">
+                    {focusedAnalysis.uncertaintyNote}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <h4 className="text-xs font-semibold text-[#0F172A] mb-2">
+                Deterministic Rule Evaluation Evidence
+              </h4>
+              <ul className="space-y-1.5 text-xs text-[#475569] list-disc pl-4">
+                {focusedAnalysis.explanationFactors.map((factor, idx) => (
+                  <li key={idx} className="leading-relaxed">
+                    {factor}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3 text-xs space-y-1">
+              <div className="font-semibold text-[#0F172A]">Recommended Action</div>
+              <p className="text-[#475569] leading-relaxed">
+                {focusedAnalysis.recommendedAction}
+              </p>
+            </div>
+
+            {focusedAnalysis.status !== 'Received' && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => openInspectionForEpc(focusedAnalysis.epc)}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
+                >
+                  <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Send to Operator Inspection</span>
+                </button>
+              </div>
+            )}
+          </aside>
+        )}
       </div>
     </div>
   );

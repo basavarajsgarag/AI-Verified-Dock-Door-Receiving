@@ -33,6 +33,10 @@ import {
   SystemHealthState,
 } from '../engine/verificationEngine';
 import {
+  computeObjectDetectionMetrics,
+  computeOpticalSensorMetrics,
+} from '../engine/receivingMetricsEngine';
+import {
   ActivityNotification,
   AiImageVerificationResult,
   AlertRuleConfig,
@@ -43,9 +47,11 @@ import {
   ExceptionsSubTab,
   IrSensorEvent,
   NavSection,
+  ObjectDetectionMetrics,
   OperatorDecision,
   OperatorInspectionRecord,
   OperatorOverrideRecord,
+  OpticalSensorMetrics,
   ReceivingException,
   RfidReadEvent,
   SystemAlert,
@@ -140,6 +146,8 @@ interface ReceivingContextValue {
   endpointSupport: LiveTelemetryPayload['endpointSupport'];
   irEvents: IrSensorEvent[];
   passage: PassageInference;
+  objectDetectionMetrics: ObjectDetectionMetrics;
+  opticalSensorMetrics: OpticalSensorMetrics;
   analyses: EpcVerificationAnalysis[];
   exceptions: ReceivingException[];
   stackLight: 'Green' | 'Amber' | 'Red';
@@ -737,6 +745,20 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       connectionStatus,
       endpointSupport.sensors,
     ]
+  );
+
+  const objectDetectionMetrics = useMemo(
+    () => computeObjectDetectionMetrics(activeAsn, rfidEvents, effectiveSettings),
+    [activeAsn, rfidEvents, effectiveSettings]
+  );
+
+  const opticalSensorMetrics = useMemo(
+    () =>
+      computeOpticalSensorMetrics(
+        irEvents,
+        objectDetectionMetrics.uniqueDetectedEpcs
+      ),
+    [irEvents, objectDetectionMetrics.uniqueDetectedEpcs]
   );
 
   const mergedAnalyses = useMemo(() => {
@@ -1422,6 +1444,8 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         endpointSupport,
         irEvents,
         passage: verification.passage,
+        objectDetectionMetrics,
+        opticalSensorMetrics,
         analyses: mergedAnalyses,
         exceptions: mergedExceptions,
         stackLight: systemHealth.stackLight,

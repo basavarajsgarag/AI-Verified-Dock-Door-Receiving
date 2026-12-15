@@ -6,6 +6,7 @@ import {
   EyeOff,
   HelpCircle,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 import { useReceiving } from '../../context/ReceivingContext';
 import { VerificationStatus } from '../../types/receiving';
@@ -56,8 +57,9 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
     };
   }, [exceptions]);
 
-  const selectedException =
-    filtered.find((e) => e.id === selectedExceptionId) || filtered[0];
+  const selectedException = selectedExceptionId
+    ? filtered.find((e) => e.id === selectedExceptionId)
+    : undefined;
 
   return (
     <div className="space-y-5">
@@ -166,7 +168,11 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
 
       {/* Split: Open Queue & Reason + Selected Exception Detail */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <div className="xl:col-span-7 surface-solid rounded-2xl overflow-hidden">
+        <div
+          className={`${
+            selectedException ? 'xl:col-span-7' : 'xl:col-span-12'
+          } surface-solid rounded-2xl overflow-hidden`}
+        >
           {filtered.length === 0 ? (
             <div className="p-10 text-center text-xs text-[#475569]">
               <div className="text-sm font-semibold text-[#0F172A]">
@@ -194,7 +200,11 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                       <div className="flex items-start justify-between gap-2">
                         <button
                           type="button"
-                          onClick={() => setSelectedExceptionId(exc.id)}
+                          onClick={() =>
+                            setSelectedExceptionId((prev) =>
+                              prev === exc.id ? null : exc.id
+                            )
+                          }
                           aria-pressed={isSelected}
                           className="text-left flex-1 min-h-[44px] cursor-pointer"
                         >
@@ -265,14 +275,24 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                       return (
                         <tr
                           key={exc.id}
-                          className={`hover:bg-[#EFF5FC] ${
+                          onClick={() =>
+                            setSelectedExceptionId((prev) =>
+                              prev === exc.id ? null : exc.id
+                            )
+                          }
+                          className={`hover:bg-[#EFF5FC] cursor-pointer transition-colors ${
                             isSelected ? 'bg-[#DCEBFF]/55' : ''
                           }`}
                         >
                           <td className="py-3 px-4 whitespace-nowrap">
                             <button
                               type="button"
-                              onClick={() => setSelectedExceptionId(exc.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedExceptionId((prev) =>
+                                  prev === exc.id ? null : exc.id
+                                );
+                              }}
                               aria-pressed={isSelected}
                               className="text-left cursor-pointer group"
                             >
@@ -303,7 +323,10 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                           <td className="py-3 px-4 text-right whitespace-nowrap">
                             <button
                               type="button"
-                              onClick={() => openInspectionForEpc(exc.epc)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openInspectionForEpc(exc.epc);
+                              }}
                               className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#0B398C] text-white font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
                             >
                               <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -320,90 +343,94 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
           )}
         </div>
 
-        {/* Selected Exception Detail Panel */}
-        <aside
-          aria-label="Selected Exception Detail"
-          className="xl:col-span-5 xl:sticky xl:top-20 surface-solid rounded-2xl p-5 space-y-4 animate-panel-in"
-        >
-          {selectedException ? (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[#D6E3F3]">
-                <div>
-                  <div className="text-[12px] font-semibold uppercase tracking-wider text-[#1D56B8]">
-                    Selected Exception
-                  </div>
-                  <h3 className="text-base font-bold font-mono text-[#0F172A] mt-0.5">
-                    {selectedException.epc} · {selectedException.asnNumber}
-                  </h3>
-                  <div className="text-xs font-semibold text-[#0B398C] mt-0.5">
-                    {selectedException.type}
-                  </div>
+        {/* Selected Exception Detail Panel — only shown when an item is selected */}
+        {selectedException && (
+          <aside
+            aria-label="Selected Exception Detail"
+            className="xl:col-span-5 xl:sticky xl:top-20 surface-solid rounded-2xl p-5 space-y-4 animate-panel-in"
+          >
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#D6E3F3]">
+              <div className="min-w-0">
+                <div className="text-[12px] font-semibold uppercase tracking-wider text-[#1D56B8]">
+                  Selected Exception
                 </div>
+                <h3 className="text-base font-bold font-mono text-[#0F172A] mt-0.5 break-all">
+                  {selectedException.epc} · {selectedException.asnNumber}
+                </h3>
+                <div className="text-xs font-semibold text-[#0B398C] mt-0.5">
+                  {selectedException.type}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
                 <VerificationStatusText status={selectedException.status} />
-              </div>
-
-              <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3.5 text-xs space-y-1.5">
-                <div className="font-semibold text-[#0F172A] flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-[#F2A900]" aria-hidden="true" />
-                  <span>Discrepancy Summary</span>
-                </div>
-                <p className="text-[#475569] leading-relaxed">{selectedException.summary}</p>
-              </div>
-
-              <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3.5 text-xs space-y-1.5">
-                <div className="font-semibold text-[#0F172A] flex items-center gap-1.5">
-                  <ShieldAlert className="w-3.5 h-3.5 text-[#1D56B8]" aria-hidden="true" />
-                  <span>Deterministic Rule Guidance</span>
-                </div>
-                <p className="text-[#475569] leading-relaxed">
-                  {selectedException.ruleGuidance}
-                </p>
-              </div>
-
-              {selectedException.resolutionNotes && (
-                <div className="bg-[#EAF9F1] border border-[#BCEAD3] rounded-xl p-3.5 text-xs text-[#0E834B] flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#16B86A] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <div className="font-semibold">Resolution Logged</div>
-                    <p className="mt-0.5">{selectedException.resolutionNotes}</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="pt-1 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => openInspectionForEpc(selectedException.epc)}
-                  className="flex-1 min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
+                  onClick={() => setSelectedExceptionId(null)}
+                  aria-label="Close selected exception panel"
+                  className="p-1.5 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer transition-colors"
                 >
-                  <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
-                  <span>Open Operator Inspection</span>
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
-                {selectedException.type === 'Possible Stray Read' &&
-                  !selectedException.resolved && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void dismissStrayException(
-                          selectedException.asnNumber,
-                          selectedException.epc,
-                          'Operator confirmed tag belongs to adjacent stationary staging rack.'
-                        )
-                      }
-                      className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer"
-                    >
-                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Dismiss Stray Read</span>
-                    </button>
-                  )}
               </div>
-            </>
-          ) : (
-            <div className="py-10 text-center text-xs text-[#475569]">
-              Select an exception item from the queue to review rule guidance and resolve.
             </div>
-          )}
-        </aside>
+
+            <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3.5 text-xs space-y-1.5">
+              <div className="font-semibold text-[#0F172A] flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-[#F2A900]" aria-hidden="true" />
+                <span>Discrepancy Summary</span>
+              </div>
+              <p className="text-[#475569] leading-relaxed">{selectedException.summary}</p>
+            </div>
+
+            <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3.5 text-xs space-y-1.5">
+              <div className="font-semibold text-[#0F172A] flex items-center gap-1.5">
+                <ShieldAlert className="w-3.5 h-3.5 text-[#1D56B8]" aria-hidden="true" />
+                <span>Deterministic Rule Guidance</span>
+              </div>
+              <p className="text-[#475569] leading-relaxed">
+                {selectedException.ruleGuidance}
+              </p>
+            </div>
+
+            {selectedException.resolutionNotes && (
+              <div className="bg-[#EAF9F1] border border-[#BCEAD3] rounded-xl p-3.5 text-xs text-[#0E834B] flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#16B86A] shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <div className="font-semibold">Resolution Logged</div>
+                  <p className="mt-0.5">{selectedException.resolutionNotes}</p>
+                </div>
+              </div>
+            )}
+
+            <div className="pt-1 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => openInspectionForEpc(selectedException.epc)}
+                className="flex-1 min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
+              >
+                <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
+                <span>Open Operator Inspection</span>
+              </button>
+              {selectedException.type === 'Possible Stray Read' &&
+                !selectedException.resolved && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void dismissStrayException(
+                        selectedException.asnNumber,
+                        selectedException.epc,
+                        'Operator confirmed tag belongs to adjacent stationary staging rack.'
+                      )
+                    }
+                    className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer"
+                  >
+                    <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Dismiss Stray Read</span>
+                  </button>
+                )}
+            </div>
+          </aside>
+        )}
       </div>
     </div>
   );

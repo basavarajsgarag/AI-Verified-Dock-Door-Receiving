@@ -33,7 +33,7 @@ export const OverviewView: React.FC = () => {
     exceptions,
     alerts,
     rfidEvents,
-    deduplicatedRfidEvents,
+    objectDetectionMetrics,
     auditLogs,
     stackLight,
     systemHealth,
@@ -43,7 +43,6 @@ export const OverviewView: React.FC = () => {
     connectionStatus,
     isLoading,
     refreshAll,
-    latestBatchCount,
     visitedModules,
     markModuleVisited,
   } = useReceiving();
@@ -58,28 +57,25 @@ export const OverviewView: React.FC = () => {
     markModuleVisited('overview');
   }, [markModuleVisited]);
 
-  const expectedCartons = activeAsn?.expectedCartonCount || 0;
+  const expectedCartons = activeAsn ? objectDetectionMetrics.totalExpected : 0;
   const totalExpectedCartons = useMemo(
-    () => asns.reduce((sum, asn) => sum + (asn.expectedCartonCount || 0), 0),
+    () =>
+      asns.reduce(
+        (sum, asn) =>
+          sum + (asn.expectedCartonCount > 0 ? asn.expectedCartonCount : asn.expectedEpcs.length),
+        0
+      ),
     [asns]
   );
   const verifiedCartons = analyses.filter(
     (a) => a.expectedInAsn && a.status === 'Received'
   ).length;
-  const notObservedCount = analyses.filter(
-    (a) => a.expectedInAsn && a.status === 'Not Observed'
-  ).length;
-  const progressPct =
-    expectedCartons > 0
-      ? Math.min(100, Math.round((verifiedCartons / expectedCartons) * 100))
-      : 0;
+  const notObservedCount = objectDetectionMetrics.unreadExpected;
+  const progressPct = objectDetectionMetrics.detectionRatePct;
   const openExceptionsCount = exceptions.filter((e) => !e.resolved).length;
   const activeAlertsCount = alerts.filter((a) => !a.acknowledged).length;
 
-  const uniqueDetectedTags = useMemo(
-    () => new Set(deduplicatedRfidEvents.map((e) => e.epc)).size,
-    [deduplicatedRfidEvents]
-  );
+  const uniqueDetectedTags = objectDetectionMetrics.uniqueDetectedEpcs;
 
   const isDemoMode = settings.operatingMode === 'demo';
   const isLiveConnected = !isDemoMode && connectionStatus.state === 'connected';
@@ -119,10 +115,18 @@ export const OverviewView: React.FC = () => {
     if (!hasReceivingKpiData || expectedCartons <= 0) return undefined;
     return [
       Math.round((verifiedCartons / expectedCartons) * 100),
-      Math.round((Math.max(0, expectedCartons - notObservedCount) / expectedCartons) * 100),
-      progressPct,
+      Math.round(
+        (objectDetectionMetrics.uniqueExpectedDetected / expectedCartons) * 100
+      ),
+      Math.round(progressPct),
     ];
-  }, [hasReceivingKpiData, expectedCartons, verifiedCartons, notObservedCount, progressPct]);
+  }, [
+    hasReceivingKpiData,
+    expectedCartons,
+    verifiedCartons,
+    objectDetectionMetrics.uniqueExpectedDetected,
+    progressPct,
+  ]);
 
   // Smooth Receiving Activity curve derived strictly from real RFID events (grouped chronologically) or ASN progress
   const activitySeries = useMemo(() => {
@@ -440,7 +444,7 @@ export const OverviewView: React.FC = () => {
           label="Detected RFID Tags"
           available={hasTelemetrySupport}
           value={uniqueDetectedTags}
-          subtext={`${rfidEvents.length} raw reads · ${latestBatchCount} latest snapshot`}
+          subtext={`${objectDetectionMetrics.uniqueExpectedDetected} expected · ${objectDetectionMetrics.extraEpcs} extra · ${objectDetectionMetrics.duplicateReads} dup reads`}
           unavailableReason="Live API host offline. RFID read counts resume once telemetry connects."
           sparkBars={antennaSparkBars}
         />
@@ -448,10 +452,10 @@ export const OverviewView: React.FC = () => {
         <KpiMetricCard
           icon={ShieldCheck}
           accentTone="purple"
-          label="Receiving Efficiency"
+          label="Detection Rate"
           available={hasReceivingKpiData}
           value={`${progressPct}%`}
-          subtext={`${verifiedCartons} of ${expectedCartons} expected EPCs verified`}
+          subtext={`${objectDetectionMetrics.uniqueExpectedDetected} of ${expectedCartons} expected · ${notObservedCount} unread`}
           unavailableReason={kpiUnavailableReason}
           sparkBars={efficiencySparkBars}
         />
