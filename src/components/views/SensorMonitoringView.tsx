@@ -47,13 +47,13 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
   } = useReceiving();
 
   const [showOnboarding, setShowOnboarding] = useState(
-    !visitedModules.includes('verification')
+    !visitedModules.includes('sensors')
   );
   const [demoIrMode, setDemoIrMode] = useState<'off' | 'IN' | 'OUT'>('off');
   const [showTwoDoorDemo, setShowTwoDoorDemo] = useState<boolean>(false);
 
   useEffect(() => {
-    markModuleVisited('verification');
+    markModuleVisited('sensors');
   }, [markModuleVisited]);
 
   const activeIrEvents = useMemo(() => {
@@ -125,10 +125,10 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setActiveNav('verification')}
+              onClick={() => setActiveNav('rfid')}
               className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D6E3F3] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap"
             >
-              ← RFID Verification
+              ← Live Monitoring
             </button>
           </div>
         </div>

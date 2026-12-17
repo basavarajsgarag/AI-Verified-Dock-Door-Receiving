@@ -156,11 +156,11 @@ export const AiVerificationView: React.FC = () => {
     'Physically inspected and cleared for WMS intake'
   );
   const [showOnboarding, setShowOnboarding] = useState<boolean>(
-    !visitedModules.includes('model-performance')
+    !visitedModules.includes('reports')
   );
 
   useEffect(() => {
-    markModuleVisited('model-performance');
+    markModuleVisited('reports');
   }, [markModuleVisited]);
 
   const activeResult: AiImageVerificationResult | undefined =
@@ -384,15 +384,6 @@ export const AiVerificationView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {canPerform('view_model_performance') && (
-            <button
-              type="button"
-              onClick={() => setActiveNav('model-performance')}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#C5DAFA] bg-[#EBF3FF] text-xs font-semibold text-[#1D56B8] hover:bg-[#DCEBFF] cursor-pointer whitespace-nowrap transition-colors"
-            >
-              <span>Model Performance →</span>
-            </button>
-          )}
           {activeResult && (
             <>
               <button

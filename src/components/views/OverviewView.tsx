@@ -234,15 +234,15 @@ export const OverviewView: React.FC = () => {
     }
     if (expectedCartons > 0 && verifiedCartons >= expectedCartons && stackLight === 'Green') {
       return {
-        label: 'View Verification Summary',
-        target: 'verification' as const,
+        label: 'View Receiving Reports',
+        target: 'reports' as const,
         summary: 'All expected cartons verified inbound at the dock door.',
       };
     }
     return {
-      label: 'Open RFID Verification',
-      target: 'verification' as const,
-      summary: 'Inspect rule-based EPC matching against live portal reads.',
+      label: 'Open Live Monitoring',
+      target: 'rfid' as const,
+      summary: 'Inspect live UHF EPC reads against expected dock cartons.',
     };
   }, [
     activeAsn,

@@ -56,11 +56,11 @@ export const AdminConsoleView: React.FC = () => {
 
   const [qaResults, setQaResults] = useState<QaCheckResult[]>([]);
   const [showOnboarding, setShowOnboarding] = useState(
-    !visitedModules.includes('admin')
+    !visitedModules.includes('settings')
   );
 
   useEffect(() => {
-    markModuleVisited('admin');
+    markModuleVisited('settings');
   }, [markModuleVisited]);
 
   const loadUsers = useCallback(async () => {

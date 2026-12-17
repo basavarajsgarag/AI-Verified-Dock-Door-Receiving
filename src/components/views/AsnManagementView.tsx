@@ -565,11 +565,11 @@ export const AsnManagementView: React.FC = () => {
                             type="button"
                             onClick={() => {
                               setActiveAsnNumber(asn.asnNumber);
-                              setActiveNav('verification');
+                              setActiveNav('rfid');
                             }}
                             className="min-h-[40px] px-4 rounded-full bg-[#0B398C] text-white font-semibold hover:bg-[#082C6E] cursor-pointer"
                           >
-                            Verify
+                            Live Reads
                           </button>
                           {canManageAsn && (
                             <>
@@ -676,11 +676,11 @@ export const AsnManagementView: React.FC = () => {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setActiveAsnNumber(asn.asnNumber);
-                                  setActiveNav('verification');
+                                  setActiveNav('rfid');
                                 }}
                                 className="px-3 py-1 rounded-full bg-[#0B398C] text-white hover:bg-[#082C6E] text-[13px] font-semibold cursor-pointer transition-colors"
                               >
-                                Verify
+                                Live Reads
                               </button>
                               {canManageAsn && (
                                 <>
@@ -906,11 +906,11 @@ export const AsnManagementView: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setActiveAsnNumber(selectedAsn.asnNumber);
-                    setActiveNav('verification');
+                    setActiveNav('rfid');
                   }}
                   className="flex-1 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
                 >
-                  Open Verification Matrix →
+                  Open Live Monitoring →
                 </button>
                 {canManageAsn && (
                   <button

@@ -158,14 +158,14 @@ test('Auth bootstrap, RBAC enforcement, invalid payloads, and admin user managem
 
 test('Role-based navigation and action matrix restricts Governance & Admin actions', () => {
   assert.equal(canAccessNavSection('Operator', 'overview'), true);
-  assert.equal(canAccessNavSection('Operator', 'admin'), false);
-  assert.equal(canAccessNavSection('Operator', 'model-performance'), false);
-  assert.equal(canAccessNavSection('Manager', 'model-performance'), true);
-  assert.equal(canAccessNavSection('Manager', 'admin'), false);
-  assert.equal(canAccessNavSection('Admin', 'admin'), true);
+  assert.equal(canAccessNavSection('Operator', 'settings'), true);
+  assert.equal(canAccessNavSection('Manager', 'reports'), true);
+  assert.equal(canAccessNavSection('Admin', 'monitoring'), true);
 
   assert.equal(hasPermission('Operator', 'manage_asn'), false);
   assert.equal(hasPermission('Operator', 'edit_system_settings'), false);
+  assert.equal(hasPermission('Operator', 'view_model_performance'), false);
+  assert.equal(hasPermission('Manager', 'view_model_performance'), true);
   assert.equal(hasPermission('Manager', 'configure_alert_rules'), true);
   assert.equal(hasPermission('Manager', 'manage_users'), false);
   assert.equal(hasPermission('Admin', 'manage_users'), true);

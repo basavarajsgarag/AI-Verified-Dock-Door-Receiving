@@ -35,12 +35,12 @@ export const ModelPerformanceView: React.FC = () => {
   } = useReceiving();
 
   const [showOnboarding, setShowOnboarding] = useState(
-    !visitedModules.includes('model-performance')
+    !visitedModules.includes('reports')
   );
   const [selectedScenarioFilter, setSelectedScenarioFilter] = useState<string>('all');
 
   useEffect(() => {
-    markModuleVisited('model-performance');
+    markModuleVisited('reports');
   }, [markModuleVisited]);
 
   const report = useMemo(() => evaluateAiModelPerformance(), []);

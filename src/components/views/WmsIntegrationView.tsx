@@ -115,7 +115,7 @@ export const WmsIntegrationView: React.FC<{ embedded?: boolean }> = ({
   };
 
   const showOnboarding =
-    !embedded && (!visitedModules.includes('verification') || !activeAsn);
+    !embedded && (!visitedModules.includes('rfid') || !activeAsn);
 
   return (
     <div className="space-y-6">
@@ -142,10 +142,10 @@ export const WmsIntegrationView: React.FC<{ embedded?: boolean }> = ({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setActiveNav('verification')}
+              onClick={() => setActiveNav('rfid')}
               className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D6E3F3] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap"
             >
-              ← RFID Verification
+              ← Live Monitoring
             </button>
           </div>
         </div>
@@ -243,9 +243,9 @@ export const WmsIntegrationView: React.FC<{ embedded?: boolean }> = ({
           actionLabel={!activeAsn ? 'Open ASN Management' : undefined}
           onAction={!activeAsn ? () => setActiveNav('asn') : undefined}
           onDismiss={
-            visitedModules.includes('verification')
+            visitedModules.includes('rfid')
               ? undefined
-              : () => markModuleVisited('verification')
+              : () => markModuleVisited('rfid')
           }
         />
       )}

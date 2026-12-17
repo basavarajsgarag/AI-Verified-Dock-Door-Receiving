@@ -2,12 +2,10 @@ export type NavSection =
   | 'overview'
   | 'asn'
   | 'rfid'
-  | 'verification'
+  | 'sensors'
   | 'exceptions'
   | 'reports'
-  | 'model-performance'
   | 'monitoring'
-  | 'admin'
   | 'settings';
 
 export type VerificationSubTab = 'matrix' | 'sensors' | 'wms';

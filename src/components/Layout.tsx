@@ -2,19 +2,16 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
+  Box,
   CheckCircle2,
   ClipboardList,
   FileBarChart2,
   LayoutDashboard,
-  LineChart,
-  LogOut,
   Menu,
   Radio,
   Search,
   Settings,
-  ShieldCheck,
   UserCheck,
-  UserCog,
   X,
 } from 'lucide-react';
 import { useAppearance } from '../context/AppearanceContext';
@@ -69,11 +66,11 @@ const SIDEBAR_NAV_ITEMS: NavItem[] = [
     placement: 'main',
   },
   {
-    id: 'verification',
-    label: 'RFID Verification',
-    shortLabel: 'Verify',
-    description: 'Deterministic rule-based comparison of expected cartons against RFID & IR telemetry.',
-    icon: ShieldCheck,
+    id: 'sensors',
+    label: '3D Sensor Monitoring',
+    shortLabel: '3D',
+    description: 'Interactive 3D dock portal, optical IR break-beam sequence, and stack light monitoring.',
+    icon: Box,
     placement: 'main',
   },
   {
@@ -93,27 +90,11 @@ const SIDEBAR_NAV_ITEMS: NavItem[] = [
     placement: 'analytics',
   },
   {
-    id: 'model-performance',
-    label: 'Model Performance',
-    shortLabel: 'Models',
-    description: 'Calibrated confidence distributions, reliability curves, and weekly model cards.',
-    icon: LineChart,
-    placement: 'analytics',
-  },
-  {
     id: 'monitoring',
     label: 'Monitoring & Alerts',
     shortLabel: 'Alerts',
     description: 'System alerts, antenna RSSI drift detection, and override governance trail.',
     icon: Bell,
-    placement: 'bottom',
-  },
-  {
-    id: 'admin',
-    label: 'Admin Console',
-    shortLabel: 'Admin',
-    description: 'Role-based access control, user directory, and system verification checks.',
-    icon: UserCog,
     placement: 'bottom',
   },
   {
@@ -140,7 +121,7 @@ function isSidebarItemActive(itemId: NavSection, activeNav: NavSection): boolean
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { appearance } = useAppearance();
-  const { user, logout, canAccessNav, canPerform } = useAuth();
+  const { user, canAccessNav, canPerform } = useAuth();
   const branding = appearance.branding;
   const companyTitle = branding.companyName.trim() || 'Aperture Studio';
   const brandTagline = formatBrandTagline(branding) || 'Dock-Door Receiving';
@@ -298,7 +279,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           title: item.epc,
           subtitle: `${item.status} · ${item.category}`,
           kind: 'EPC',
-          nav: 'verification',
+          nav: 'rfid',
         });
       }
     }
@@ -578,19 +559,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         >
           {renderCompactTabletRail()}
         </nav>
-        <div className="p-2 border-t border-[#D6E3F3] flex flex-col items-center gap-2">
-          {user && (
-            <button
-              type="button"
-              onClick={() => void logout()}
-              className="w-10 h-10 rounded-xl border border-[#D6E3F3] bg-white text-[#475569] hover:text-[#0F172A] hover:bg-[#EFF5FC] flex items-center justify-center cursor-pointer"
-              aria-label={`Sign out ${user.displayName}`}
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
       </aside>
 
       {/* Phone & Expanded Tablet Slide-Over Drawer */}
@@ -662,16 +630,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               )}
               <div className="flex items-center justify-between gap-2">
                 <SystemStatusBadge status={systemHealth.operationalStatus} size="sm" />
-                {user && (
-                  <button
-                    type="button"
-                    onClick={() => void logout()}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-[#D6E3F3] bg-white text-[#0F172A] font-semibold cursor-pointer"
-                  >
-                    <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Sign Out</span>
-                  </button>
-                )}
               </div>
             </div>
           </aside>
@@ -913,11 +871,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                                 type="button"
                                 onClick={() => {
                                   setActiveAsnNumber(asn.asnNumber);
-                                  handleSelectNav('verification');
+                                  handleSelectNav('asn');
                                 }}
                                 className="text-[12px] font-semibold text-[#1D56B8] hover:underline cursor-pointer"
                               >
-                                Verify →
+                                Open ASN →
                               </button>
                             </div>
                             <div className="text-xs font-semibold text-[#0F172A] font-mono">
@@ -1033,18 +991,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     </div>
                   </div>
                 </div>
-              )}
-
-              {user && (
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  aria-label={`Sign out ${user.displayName}`}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold border border-[#D6E3F3] bg-white text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5 text-[#475569]" aria-hidden="true" />
-                  <span className="hidden md:inline">Sign Out</span>
-                </button>
               )}
             </div>
           </div>

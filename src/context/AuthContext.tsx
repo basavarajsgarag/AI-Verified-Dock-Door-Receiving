@@ -2,7 +2,6 @@ import React, {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useState,
 } from 'react';
 import {
@@ -33,19 +32,25 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const DEFAULT_WORKSPACE_USER: AuthUser = {
+  id: 'usr-workspace-admin',
+  username: 'admin',
+  displayName: 'Workspace Administrator',
+  role: 'Admin',
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   // Token is strictly held in React memory (never persisted to localStorage/sessionStorage)
   const [token, setToken] = useState<string | null>(null);
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(DEFAULT_WORKSPACE_USER);
   const [needsInitialSetup, setNeedsInitialSetup] = useState<boolean>(false);
   const [envAdminPasscodeConfigured, setEnvAdminPasscodeConfigured] =
     useState<boolean>(false);
-  const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true);
+  const [isAuthChecking] = useState<boolean>(false);
 
   const refreshAuthStatus = useCallback(async () => {
-    setIsAuthChecking(true);
     try {
       const res = await fetch('/api/auth/status');
       if (res.ok) {
@@ -57,15 +62,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         setEnvAdminPasscodeConfigured(Boolean(data.envAdminPasscodeConfigured));
       }
     } catch {
-      // Network status failure falls back to login screen
-    } finally {
-      setIsAuthChecking(false);
+      // Ignore network status failure when login gate is disabled
     }
   }, []);
-
-  useEffect(() => {
-    void refreshAuthStatus();
-  }, [refreshAuthStatus]);
 
   const login = useCallback(
     async (username: string, password: string): Promise<AuthUser> => {
@@ -119,8 +118,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const logout = useCallback(async () => {
     const activeToken = token;
-    setUser(null);
     setToken(null);
+    setUser(DEFAULT_WORKSPACE_USER);
     if (activeToken) {
       try {
         await fetch('/api/auth/logout', {
@@ -131,8 +130,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         // Ignore network errors on logout
       }
     }
-    await refreshAuthStatus();
-  }, [token, refreshAuthStatus]);
+  }, [token]);
 
   const canAccessNav = useCallback(
     (nav: NavSection) => canAccessNavSection(user?.role, nav),
@@ -149,7 +147,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       value={{
         user,
         token,
-        isAuthenticated: Boolean(user && token),
+        isAuthenticated: Boolean(user),
         needsInitialSetup,
         envAdminPasscodeConfigured,
         isAuthChecking,

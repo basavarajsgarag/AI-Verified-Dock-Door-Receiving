@@ -11,12 +11,10 @@ export const NAV_ROUTE_CONFIGS: NavRouteConfig[] = [
   { id: 'overview', path: '/dashboard', label: 'Dashboard', shortLabel: 'Dash' },
   { id: 'asn', path: '/asn', label: 'ASN Management', shortLabel: 'ASNs' },
   { id: 'rfid', path: '/live-monitoring', label: 'Live Monitoring', shortLabel: 'RFID' },
-  { id: 'verification', path: '/rfid-verification', label: 'RFID Verification', shortLabel: 'Verify' },
+  { id: 'sensors', path: '/sensors', label: '3D Sensor Monitoring', shortLabel: '3D' },
   { id: 'exceptions', path: '/exceptions', label: 'Exceptions', shortLabel: 'Except' },
   { id: 'reports', path: '/reports', label: 'Reports', shortLabel: 'Reports' },
-  { id: 'model-performance', path: '/model-performance', label: 'Model Performance', shortLabel: 'Models' },
   { id: 'monitoring', path: '/monitoring', label: 'Monitoring & Alerts', shortLabel: 'Alerts' },
-  { id: 'admin', path: '/admin', label: 'Admin Console', shortLabel: 'Admin' },
   { id: 'settings', path: '/settings', label: 'Settings', shortLabel: 'Settings' },
 ];
 

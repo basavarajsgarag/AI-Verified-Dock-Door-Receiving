@@ -42,11 +42,11 @@ export const VerificationView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'ALL' | VerificationStatus>('ALL');
   const [epcSearch, setEpcSearch] = useState('');
   const [showOnboarding, setShowOnboarding] = useState(
-    !visitedModules.includes('verification')
+    !visitedModules.includes('rfid')
   );
 
   useEffect(() => {
-    markModuleVisited('verification');
+    markModuleVisited('rfid');
   }, [markModuleVisited]);
 
   const expectedCount = activeAsn ? objectDetectionMetrics.totalExpected : 0;

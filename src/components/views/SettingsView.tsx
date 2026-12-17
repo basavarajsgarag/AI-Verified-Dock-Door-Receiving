@@ -177,15 +177,6 @@ export const SettingsView: React.FC = () => {
               Monitoring &amp; Alerts
             </button>
           )}
-          {canAccessNav('admin') && (
-            <button
-              type="button"
-              onClick={() => setActiveNav('admin')}
-              className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#C5DAFA] bg-[#EBF3FF] text-xs font-semibold text-[#1D56B8] hover:bg-[#DCEBFF] cursor-pointer whitespace-nowrap transition-colors"
-            >
-              Admin Console
-            </button>
-          )}
           {savedFlag && <ConfirmationCheckmark label={savedFlag} />}
           {!canEdit && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF7E6] border border-[#FBE2A8] text-xs font-semibold text-[#855800]">
