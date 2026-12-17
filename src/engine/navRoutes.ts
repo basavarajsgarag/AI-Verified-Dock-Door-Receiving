@@ -11,7 +11,6 @@ export const NAV_ROUTE_CONFIGS: NavRouteConfig[] = [
   { id: 'overview', path: '/dashboard', label: 'Dashboard', shortLabel: 'Dash' },
   { id: 'asn', path: '/asn', label: 'ASN Management', shortLabel: 'ASNs' },
   { id: 'rfid', path: '/live-monitoring', label: 'Live Monitoring', shortLabel: 'RFID' },
-  { id: 'sensors', path: '/sensors', label: '3D Sensor Monitoring', shortLabel: '3D' },
   { id: 'exceptions', path: '/exceptions', label: 'Exceptions', shortLabel: 'Except' },
   { id: 'reports', path: '/reports', label: 'Reports', shortLabel: 'Reports' },
   { id: 'monitoring', path: '/monitoring', label: 'Monitoring & Alerts', shortLabel: 'Alerts' },

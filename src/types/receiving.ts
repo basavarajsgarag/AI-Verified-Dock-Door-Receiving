@@ -2,7 +2,6 @@ export type NavSection =
   | 'overview'
   | 'asn'
   | 'rfid'
-  | 'sensors'
   | 'exceptions'
   | 'reports'
   | 'monitoring'

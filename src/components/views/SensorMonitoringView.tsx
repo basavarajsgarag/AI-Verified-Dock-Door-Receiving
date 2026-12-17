@@ -47,13 +47,13 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
   } = useReceiving();
 
   const [showOnboarding, setShowOnboarding] = useState(
-    !visitedModules.includes('sensors')
+    !visitedModules.includes('rfid')
   );
   const [demoIrMode, setDemoIrMode] = useState<'off' | 'IN' | 'OUT'>('off');
   const [showTwoDoorDemo, setShowTwoDoorDemo] = useState<boolean>(false);
 
   useEffect(() => {
-    markModuleVisited('sensors');
+    markModuleVisited('rfid');
   }, [markModuleVisited]);
 
   const activeIrEvents = useMemo(() => {

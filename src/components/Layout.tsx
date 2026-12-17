@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
-  Box,
   CheckCircle2,
   ClipboardList,
   FileBarChart2,
@@ -63,14 +62,6 @@ const SIDEBAR_NAV_ITEMS: NavItem[] = [
     shortLabel: 'RFID',
     description: 'Monitor live UHF EPC reads, antenna ports, RSSI levels, and deduplication.',
     icon: Radio,
-    placement: 'main',
-  },
-  {
-    id: 'sensors',
-    label: '3D Sensor Monitoring',
-    shortLabel: '3D',
-    description: 'Interactive 3D dock portal, optical IR break-beam sequence, and stack light monitoring.',
-    icon: Box,
     placement: 'main',
   },
   {

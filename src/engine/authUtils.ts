@@ -62,7 +62,6 @@ export const NAV_ALLOWED_ROLES: Record<NavSection, UserRole[]> = {
   overview: ['Operator', 'Manager', 'Admin'],
   asn: ['Operator', 'Manager', 'Admin'],
   rfid: ['Operator', 'Manager', 'Admin'],
-  sensors: ['Operator', 'Manager', 'Admin'],
   exceptions: ['Operator', 'Manager', 'Admin'],
   reports: ['Operator', 'Manager', 'Admin'],
   monitoring: ['Operator', 'Manager', 'Admin'],
