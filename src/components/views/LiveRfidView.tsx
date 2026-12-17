@@ -174,7 +174,7 @@ export const LiveRfidView: React.FC = () => {
             Reader telemetry counters are hidden because no live gateway stream or buffered RFID reads are currently available.
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-3 border-t border-[#D6E3F3] text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 pt-3 border-t border-[#D6E3F3] text-xs">
             <div>
               <div className="text-[#475569]">Latest Snapshot</div>
               <div className="text-xl font-bold font-mono tabular-nums text-[#0F172A] mt-0.5">

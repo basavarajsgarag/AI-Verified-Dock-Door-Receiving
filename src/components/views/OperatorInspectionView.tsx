@@ -121,7 +121,7 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
   };
 
   const showOnboarding =
-    !embedded && (!visitedModules.includes('inspection') || !activeAsn);
+    !embedded && (!visitedModules.includes('exceptions') || !activeAsn);
 
   return (
     <div className="space-y-6">
@@ -162,14 +162,6 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
               : 'Choose a flagged EPC below to log a handheld scan or physical carton outcome.'}
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setActiveNav('wms')}
-          className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full border border-[#D6E3F3] bg-white text-xs font-semibold text-[#0B398C] hover:bg-[#DCEBFF] hover:border-[#B9D3F7] cursor-pointer shrink-0 transition-colors"
-        >
-          Go to WMS Integration →
-        </button>
       </section>
 
       {showOnboarding && (
@@ -185,9 +177,9 @@ export const OperatorInspectionView: React.FC<{ embedded?: boolean }> = ({
           actionLabel={!activeAsn ? 'Open ASN Management' : undefined}
           onAction={!activeAsn ? () => setActiveNav('asn') : undefined}
           onDismiss={
-            visitedModules.includes('inspection')
+            visitedModules.includes('exceptions')
               ? undefined
-              : () => markModuleVisited('inspection')
+              : () => markModuleVisited('exceptions')
           }
         />
       )}

@@ -1,19 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
   AlertTriangle,
   Bell,
   CheckCircle2,
-  ClipboardCheck,
   ClipboardList,
-  Database,
   FileBarChart2,
   LayoutDashboard,
   LineChart,
   LogOut,
   Menu,
   Radio,
-  ScanSearch,
   Search,
   Settings,
   ShieldCheck,
@@ -21,17 +17,20 @@ import {
   UserCog,
   X,
 } from 'lucide-react';
+import { useAppearance } from '../context/AppearanceContext';
 import { useAuth } from '../context/AuthContext';
 import { useReceiving } from '../context/ReceivingContext';
+import { formatBrandTagline } from '../engine/appearanceSettings';
 import { getRoleSummary } from '../engine/authUtils';
+import { getNavPath } from '../engine/navRoutes';
 import { NavSection } from '../types/receiving';
 import { SimulatedDataWatermark, SystemStatusBadge } from './ui/CommonPrimitives';
 
 const ApertureMark: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
   <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
-    <path d="M16 4L5 27H11.5L16 16.5L20.5 27H27L16 4Z" fill="#0B398C" />
-    <path d="M16 4L16 16.5L20.5 27H27L16 4Z" fill="#2864C7" />
-    <path d="M12.2 20.5H19.8L18.2 24H13.8L12.2 20.5Z" fill="#0B398C" />
+    <path d="M16 4L5 27H11.5L16 16.5L20.5 27H27L16 4Z" fill="var(--ws-brand-primary, #0B398C)" />
+    <path d="M16 4L16 16.5L20.5 27H27L16 4Z" fill="var(--ws-brand-secondary, #2864C7)" />
+    <path d="M12.2 20.5H19.8L18.2 24H13.8L12.2 20.5Z" fill="var(--ws-brand-primary, #0B398C)" />
   </svg>
 );
 
@@ -41,7 +40,7 @@ interface NavItem {
   shortLabel: string;
   description: string;
   icon: React.ComponentType<{ className?: string }>;
-  placement: 'main' | 'bottom';
+  placement: 'main' | 'analytics' | 'bottom';
 }
 
 const SIDEBAR_NAV_ITEMS: NavItem[] = [
@@ -64,7 +63,7 @@ const SIDEBAR_NAV_ITEMS: NavItem[] = [
   {
     id: 'rfid',
     label: 'Live Monitoring',
-    shortLabel: 'Monitor',
+    shortLabel: 'RFID',
     description: 'Monitor live UHF EPC reads, antenna ports, RSSI levels, and deduplication.',
     icon: Radio,
     placement: 'main',
@@ -73,15 +72,15 @@ const SIDEBAR_NAV_ITEMS: NavItem[] = [
     id: 'verification',
     label: 'RFID Verification',
     shortLabel: 'Verify',
-    description: 'Inspect deterministic ASN verification rules, 3D portal sensors, and WMS sign-off.',
+    description: 'Deterministic rule-based comparison of expected cartons against RFID & IR telemetry.',
     icon: ShieldCheck,
     placement: 'main',
   },
   {
     id: 'exceptions',
-    label: 'Exceptions & Inspection',
-    shortLabel: 'Inspect',
-    description: 'Resolve missing tags, stray reads, and physical operator inspections.',
+    label: 'Exceptions',
+    shortLabel: 'Except',
+    description: 'Review active receiving discrepancies, severity priorities, and resolution status.',
     icon: AlertTriangle,
     placement: 'main',
   },
@@ -91,50 +90,60 @@ const SIDEBAR_NAV_ITEMS: NavItem[] = [
     shortLabel: 'Reports',
     description: 'Filter receiving audits, verification summaries, and exportable compliance reports.',
     icon: FileBarChart2,
-    placement: 'main',
+    placement: 'analytics',
+  },
+  {
+    id: 'model-performance',
+    label: 'Model Performance',
+    shortLabel: 'Models',
+    description: 'Calibrated confidence distributions, reliability curves, and weekly model cards.',
+    icon: LineChart,
+    placement: 'analytics',
+  },
+  {
+    id: 'monitoring',
+    label: 'Monitoring & Alerts',
+    shortLabel: 'Alerts',
+    description: 'System alerts, antenna RSSI drift detection, and override governance trail.',
+    icon: Bell,
+    placement: 'bottom',
+  },
+  {
+    id: 'admin',
+    label: 'Admin Console',
+    shortLabel: 'Admin',
+    description: 'Role-based access control, user directory, and system verification checks.',
+    icon: UserCog,
+    placement: 'bottom',
   },
   {
     id: 'settings',
     label: 'Settings',
     shortLabel: 'Settings',
-    description: 'Configure Live API gateway, UHF reader thresholds, monitoring alerts, and console settings.',
+    description: 'Configure Live API gateway, UHF reader thresholds, and operating mode controls.',
     icon: Settings,
     placement: 'bottom',
   },
 ];
 
-const FLAT_NAV_META: Array<{ id: NavSection; label: string; description: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: 'overview', label: 'Dashboard', description: 'Monitor inbound shipments, RFID tag detections, and dock-door status in real time.', icon: LayoutDashboard },
-  { id: 'asn', label: 'ASN Management', description: 'Manage Advance Ship Notices, expected carton manifests, and dock assignments.', icon: ClipboardList },
-  { id: 'rfid', label: 'Live Monitoring', description: 'Live EPC tag stream, antenna distribution, RSSI telemetry, and deduplication.', icon: Radio },
-  { id: 'verification', label: 'RFID Verification', description: 'Deterministic rule-based comparison of expected cartons against RFID & IR telemetry.', icon: ShieldCheck },
-  { id: 'sensors', label: '3D Sensor Monitoring', description: 'Interactive 3D portal schematic, IR break-beam direction gate, and stack light state.', icon: Activity },
-  { id: 'wms', label: 'WMS Integration', description: 'Finalize verified inbound receipts and review committed WMS audit records.', icon: Database },
-  { id: 'ai-verification', label: 'AI Verification', description: 'Analyze pallet photographs for wrap integrity, label damage, and visible exceptions.', icon: ScanSearch },
-  { id: 'exceptions', label: 'Exceptions & Inspection', description: 'Review active receiving discrepancies, severity priorities, and operator resolution.', icon: AlertTriangle },
-  { id: 'inspection', label: 'Operator Inspection', description: 'Record physical carton checks, handheld rescans, and corrective inspection outcomes.', icon: ClipboardCheck },
-  { id: 'reports', label: 'Reports', description: 'Generate filtered receiving reports, antenna metrics, and audit exports.', icon: FileBarChart2 },
-  { id: 'model-performance', label: 'Model Performance', description: 'Calibrated confidence distributions, reliability curves, and weekly model cards.', icon: LineChart },
-  { id: 'monitoring', label: 'Monitoring & Alerts', description: 'System alerts, antenna RSSI drift detection, and override governance trail.', icon: Bell },
-  { id: 'admin', label: 'Admin Console', description: 'Role-based access control, user directory, and system verification checks.', icon: UserCog },
-  { id: 'settings', label: 'Settings', description: 'Live API host configuration, deduplication window, and operating mode controls.', icon: Settings },
-];
+const FLAT_NAV_META: Array<{ id: NavSection; label: string; description: string; icon: React.ComponentType<{ className?: string }> }> =
+  SIDEBAR_NAV_ITEMS.map(({ id, label, description, icon }) => ({
+    id,
+    label,
+    description,
+    icon,
+  }));
 
 function isSidebarItemActive(itemId: NavSection, activeNav: NavSection): boolean {
-  if (itemId === 'verification') {
-    return activeNav === 'verification' || activeNav === 'sensors' || activeNav === 'wms';
-  }
-  if (itemId === 'exceptions') {
-    return activeNav === 'exceptions' || activeNav === 'inspection';
-  }
-  if (itemId === 'settings') {
-    return activeNav === 'settings' || activeNav === 'monitoring' || activeNav === 'admin';
-  }
   return activeNav === itemId;
 }
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { appearance } = useAppearance();
   const { user, logout, canAccessNav, canPerform } = useAuth();
+  const branding = appearance.branding;
+  const companyTitle = branding.companyName.trim() || 'Aperture Studio';
+  const brandTagline = formatBrandTagline(branding) || 'Dock-Door Receiving';
   const {
     activeNav,
     setActiveNav,
@@ -308,7 +317,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
     for (const view of FLAT_NAV_META) {
       if (
-        view.id !== 'ai-verification' &&
         canAccessNav(view.id) &&
         view.label.toLowerCase().includes(q)
       ) {
@@ -357,16 +365,24 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     return null;
   };
 
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, id: NavSection) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    handleSelectNav(id);
+  };
+
   const renderNavButton = (item: NavItem) => {
     const Icon = item.icon;
     const isActive = isSidebarItemActive(item.id, activeNav);
     return (
-      <button
+      <a
         key={item.id}
-        type="button"
+        href={getNavPath(item.id)}
         aria-current={isActive ? 'page' : undefined}
-        onClick={() => handleSelectNav(item.id)}
-        className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[15px] transition-colors text-left cursor-pointer ${
+        onClick={(e) => handleLinkClick(e, item.id)}
+        className={`w-full min-h-[38px] flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-[14px] transition-colors text-left cursor-pointer ${
           isActive
             ? 'bg-[#0B398C] text-white font-semibold shadow-xs'
             : 'text-[#334155] font-medium hover:bg-[#EFF5FC] hover:text-[#0F172A]'
@@ -381,7 +397,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <span className="truncate">{item.label}</span>
         </span>
         {renderBadgeCount(item.id, isActive)}
-      </button>
+      </a>
     );
   };
 
@@ -389,22 +405,35 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     const mainItems = SIDEBAR_NAV_ITEMS.filter(
       (item) => item.placement === 'main' && canAccessNav(item.id)
     );
+    const analyticsItems = SIDEBAR_NAV_ITEMS.filter(
+      (item) => item.placement === 'analytics' && canAccessNav(item.id)
+    );
     const bottomItems = SIDEBAR_NAV_ITEMS.filter(
       (item) => item.placement === 'bottom' && canAccessNav(item.id)
     );
 
     return (
       <div className="flex-1 flex flex-col justify-between gap-4">
-        <div className="space-y-1">
-          <div className="px-3 pb-1.5 text-[12px] font-semibold text-[#64748B]">
-            Dock Operations
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <div className="px-3 pb-1 text-[12px] font-semibold text-[#64748B]">
+              Dock Operations
+            </div>
+            {mainItems.map(renderNavButton)}
           </div>
-          {mainItems.map(renderNavButton)}
+          {analyticsItems.length > 0 && (
+            <div className="pt-3 border-t border-[#D6E3F3] space-y-1">
+              <div className="px-3 pb-1 text-[12px] font-semibold text-[#64748B]">
+                Quality &amp; AI
+              </div>
+              {analyticsItems.map(renderNavButton)}
+            </div>
+          )}
         </div>
         {bottomItems.length > 0 && (
           <div className="pt-3 border-t border-[#D6E3F3] space-y-1">
             <div className="px-3 pb-1 text-[12px] font-semibold text-[#64748B]">
-              Configuration
+              System &amp; Settings
             </div>
             {bottomItems.map(renderNavButton)}
           </div>
@@ -415,7 +444,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   const renderCompactTabletRail = () => {
     const mainItems = SIDEBAR_NAV_ITEMS.filter(
-      (item) => item.placement === 'main' && canAccessNav(item.id)
+      (item) =>
+        (item.placement === 'main' || item.placement === 'analytics') &&
+        canAccessNav(item.id)
     );
     const bottomItems = SIDEBAR_NAV_ITEMS.filter(
       (item) => item.placement === 'bottom' && canAccessNav(item.id)
@@ -425,14 +456,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       const Icon = item.icon;
       const isActive = isSidebarItemActive(item.id, activeNav);
       return (
-        <button
+        <a
           key={item.id}
-          type="button"
+          href={getNavPath(item.id)}
           aria-current={isActive ? 'page' : undefined}
           aria-label={item.label}
           title={item.label}
-          onClick={() => handleSelectNav(item.id)}
-          className={`relative w-full min-h-[42px] flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-lg transition-colors cursor-pointer ${
+          onClick={(e) => handleLinkClick(e, item.id)}
+          className={`relative w-full min-h-[38px] flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-lg transition-colors cursor-pointer ${
             isActive
               ? 'bg-[#0B398C] text-white shadow-xs'
               : 'text-[#475569] hover:bg-[#EFF5FC] hover:text-[#0F172A]'
@@ -447,7 +478,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             {item.shortLabel}
           </span>
           {renderBadgeCount(item.id, isActive, true)}
-        </button>
+        </a>
       );
     };
 
@@ -476,15 +507,23 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-[#D6E3F3] z-30">
         {/* Brand Logo */}
         <div className="px-4 h-16 flex items-center gap-2.5 border-b border-[#D6E3F3]">
-          <div className="w-8 h-8 rounded-lg bg-[#EBF3FF] border border-[#C5DAFA] flex items-center justify-center shrink-0 shadow-xs">
-            <ApertureMark className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-lg bg-[#EBF3FF] border border-[#C5DAFA] flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+            {branding.companyLogoDataUrl ? (
+              <img
+                src={branding.companyLogoDataUrl}
+                alt={`${companyTitle} logo`}
+                className="w-6 h-6 object-contain"
+              />
+            ) : (
+              <ApertureMark className="w-5 h-5" />
+            )}
           </div>
           <div className="min-w-0">
             <div className="text-[16px] font-bold tracking-tight text-[#0B398C] truncate">
-              Aperture Studio
+              {companyTitle}
             </div>
-            <div className="text-[13px] text-[#475569] truncate">
-              Dock-Door Receiving
+            <div className="text-[12px] text-[#475569] truncate">
+              {brandTagline}
             </div>
           </div>
         </div>
@@ -518,11 +557,19 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="w-10 h-10 rounded-xl bg-[#EBF3FF] border border-[#C5DAFA] flex items-center justify-center shadow-xs hover:bg-[#DCEBFF] cursor-pointer transition-colors"
+            className="w-10 h-10 rounded-xl bg-[#EBF3FF] border border-[#C5DAFA] flex items-center justify-center shadow-xs hover:bg-[#DCEBFF] cursor-pointer transition-colors overflow-hidden"
             aria-label="Expand full navigation drawer"
-            title="Expand full navigation"
+            title={`${companyTitle} — Expand full navigation`}
           >
-            <ApertureMark className="w-5 h-5" />
+            {branding.companyLogoDataUrl ? (
+              <img
+                src={branding.companyLogoDataUrl}
+                alt={`${companyTitle} logo`}
+                className="w-6 h-6 object-contain"
+              />
+            ) : (
+              <ApertureMark className="w-5 h-5" />
+            )}
           </button>
         </div>
         <nav
@@ -559,15 +606,23 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <aside className="animate-drawer-in relative w-72 max-w-[88vw] bg-white h-full border-r border-[#D6E3F3] flex flex-col z-10">
             <div className="px-4 h-16 border-b border-[#D6E3F3] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#EBF3FF] border border-[#C5DAFA] flex items-center justify-center shrink-0">
-                  <ApertureMark className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-lg bg-[#EBF3FF] border border-[#C5DAFA] flex items-center justify-center shrink-0 overflow-hidden">
+                  {branding.companyLogoDataUrl ? (
+                    <img
+                      src={branding.companyLogoDataUrl}
+                      alt={`${companyTitle} logo`}
+                      className="w-6 h-6 object-contain"
+                    />
+                  ) : (
+                    <ApertureMark className="w-5 h-5" />
+                  )}
                 </div>
                 <div className="min-w-0">
                   <div className="text-base font-bold text-[#0B398C] truncate">
-                    Aperture Studio
+                    {companyTitle}
                   </div>
-                  <div className="text-[13px] text-[#475569] truncate">
-                    Dock-Door Receiving
+                  <div className="text-[12px] text-[#475569] truncate">
+                    {brandTagline}
                   </div>
                 </div>
               </div>
@@ -627,20 +682,20 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <div className="flex-1 md:pl-20 lg:pl-64 flex flex-col min-w-0">
         {/* Clean White Top Bar (Search + Notification Bell + User Profile) */}
         <header className="sticky top-0 z-20 bg-white border-b border-[#D6E3F3]">
-          <div className="px-4 lg:px-6 h-16 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
+          <div className="px-3 sm:px-4 lg:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
               <button
                 ref={menuTriggerRef}
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden min-h-[40px] min-w-[40px] -ml-1 inline-flex items-center justify-center rounded-xl text-[#0F172A] hover:bg-[#EFF5FC] border border-transparent hover:border-[#D6E3F3] cursor-pointer"
+                className="lg:hidden min-h-[40px] min-w-[40px] -ml-1 inline-flex items-center justify-center rounded-xl text-[#0F172A] hover:bg-[#EFF5FC] border border-transparent hover:border-[#D6E3F3] cursor-pointer shrink-0"
                 aria-label="Open navigation menu"
               >
                 <Menu className="w-5 h-5" />
               </button>
 
               {/* Search Input matching Aperture Studio header */}
-              <div ref={searchContainerRef} className="relative flex-1 max-w-md">
+              <div ref={searchContainerRef} className="relative flex-1 min-w-0 max-w-md">
                 <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={searchInputRef}
@@ -653,7 +708,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   }}
                   placeholder="Search ASN, EPC, or Dock Door..."
                   aria-label="Search ASNs, EPC tags, or modules"
-                  className="w-full h-10 pl-9 pr-11 rounded-full bg-[#EFF5FC] border border-[#D6E3F3] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:border-[#1D56B8] transition-colors"
+                  className="w-full h-10 pl-9 pr-3 sm:pr-11 rounded-full bg-[#EFF5FC] border border-[#D6E3F3] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:border-[#1D56B8] transition-colors"
                 />
                 {!searchQuery && (
                   <kbd
@@ -731,7 +786,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   <div
                     role="dialog"
                     aria-label="Notifications and Alerts"
-                    className="absolute right-0 mt-2 w-96 max-w-[92vw] bg-white border border-[#D6E3F3] rounded-2xl shadow-lg z-40 overflow-hidden"
+                    className="fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 bg-white border border-[#D6E3F3] rounded-2xl shadow-lg z-40 overflow-hidden"
                   >
                     <div className="px-4 py-3 border-b border-[#D6E3F3] bg-[#F8FBFF] flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[#0F172A]">
@@ -996,7 +1051,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </header>
 
         {lastNotification && (
-          <div className="max-w-[1440px] w-full mx-auto px-4 lg:px-6 pt-4">
+          <div className="max-w-[1440px] w-full mx-auto px-3 sm:px-5 lg:px-6 pt-3 sm:pt-4">
             <div
               className={`surface-solid flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-xs font-medium ${
                 lastNotification.type === 'success'
@@ -1025,7 +1080,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto relative"
+          className="flex-1 p-3 sm:p-5 lg:p-6 max-w-[1440px] w-full mx-auto relative"
         >
           <SimulatedDataWatermark visible={isDemoMode} />
           {children}

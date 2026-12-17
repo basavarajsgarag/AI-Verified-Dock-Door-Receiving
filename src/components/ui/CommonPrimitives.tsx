@@ -10,6 +10,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { useAppearance } from '../../context/AppearanceContext';
 import {
   ConfidenceCategory,
   SystemOperationalStatus,
@@ -208,17 +209,18 @@ export const KpiMetricCard: React.FC<{
   sparkBars,
   accentTone = 'orange',
 }) => {
+  const { appearance } = useAppearance();
   const iconToneMap = {
     orange: 'bg-[#DCEBFF] text-[#0B398C]',
     purple: 'bg-[#EBF3FF] text-[#1D56B8]',
     green: 'bg-[#EAF9F1] text-[#16B86A]',
     blue: 'bg-[#EBF3FF] text-[#1D56B8]',
   };
-  const barColorMap = {
-    orange: 'bg-[#0B398C]',
-    purple: 'bg-[#1D56B8]',
-    green: 'bg-[#16B86A]',
-    blue: 'bg-[#1D56B8]',
+  const barHexMap = {
+    orange: appearance.graphColors.expected,
+    purple: appearance.graphColors.observed,
+    green: appearance.graphColors.verified,
+    blue: appearance.graphColors.observed,
   };
 
   if (!available) {
@@ -271,10 +273,12 @@ export const KpiMetricCard: React.FC<{
             {sparkBars.map((pct, i) => (
               <span
                 key={i}
-                className={`w-1.5 rounded-t-sm ${
-                  i === sparkBars.length - 1 ? barColorMap[accentTone] : `${barColorMap[accentTone]} opacity-70`
-                }`}
-                style={{ height: `${Math.max(18, Math.min(100, pct))}%` }}
+                className="w-1.5 rounded-t-sm transition-colors"
+                style={{
+                  height: `${Math.max(18, Math.min(100, pct))}%`,
+                  backgroundColor: barHexMap[accentTone],
+                  opacity: i === sparkBars.length - 1 ? 1 : 0.65,
+                }}
               />
             ))}
           </div>

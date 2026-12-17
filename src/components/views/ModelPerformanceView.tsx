@@ -124,13 +124,6 @@ export const ModelPerformanceView: React.FC = () => {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveNav('ai-verification')}
-            className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D6E3F3] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap"
-          >
-            ← AI Verification
-          </button>
           {canPerform('export_model_card') && (
             <>
               <button

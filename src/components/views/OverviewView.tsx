@@ -12,6 +12,7 @@ import {
   Truck,
   Warehouse,
 } from 'lucide-react';
+import { useAppearance } from '../../context/AppearanceContext';
 import { useAuth } from '../../context/AuthContext';
 import { useReceiving } from '../../context/ReceivingContext';
 import {
@@ -25,6 +26,7 @@ import BANNER_DOCK_IMG from '../../assets/images/banner_warehouse_dock_179674187
 
 export const OverviewView: React.FC = () => {
   const { canAccessNav } = useAuth();
+  const { appearance } = useAppearance();
   const {
     asns,
     asnProgressByNumber,
@@ -232,9 +234,9 @@ export const OverviewView: React.FC = () => {
     }
     if (expectedCartons > 0 && verifiedCartons >= expectedCartons && stackLight === 'Green') {
       return {
-        label: 'Review & Commit to WMS',
-        target: 'wms' as const,
-        summary: 'All expected cartons verified inbound and ready for WMS receipt sign-off.',
+        label: 'View Verification Summary',
+        target: 'verification' as const,
+        summary: 'All expected cartons verified inbound at the dock door.',
       };
     }
     return {
@@ -329,7 +331,7 @@ export const OverviewView: React.FC = () => {
         className="surface-solid relative overflow-hidden rounded-2xl min-h-[148px] flex items-center"
       >
         {/* Background Dock & Truck Photography on the Right */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#FFFFFF] via-[#EFF5FC] to-[#DCEBFF]">
+        <div className="absolute inset-0 bg-gradient-to-r from-white via-[#EFF5FC] to-[#DCEBFF]">
           {!bannerImgFailed && (
             <img
               src={BANNER_DOCK_IMG}
@@ -342,7 +344,7 @@ export const OverviewView: React.FC = () => {
           {/* Left-side gradient scrim for crisp 4.5:1+ contrast on text */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-white via-white/95 sm:via-white/88 to-white/10"
+            className="absolute inset-0 bg-gradient-to-r from-white via-white/92 to-white/12"
           />
         </div>
 
@@ -401,13 +403,13 @@ export const OverviewView: React.FC = () => {
           steps={[
             'Confirm your Live API Host connection (or switch to Simulated Mode in Settings if testing offline).',
             'Select or create an ASN shipment manifest with expected carton EPCs in ASN Management.',
-            'Monitor 3D dock portal reads in Live Monitoring, reconcile in RFID Verification, or inspect cargo in AI Verification.',
+            'Monitor 3D dock portal reads in Live Monitoring and reconcile cartons in RFID Verification.',
           ]}
         />
       )}
 
       {/* 2. Four KPI Cards: Active Shipments, Expected Cartons, Detected RFID Tags, Receiving Efficiency */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiMetricCard
           icon={Truck}
           accentTone="orange"
@@ -492,8 +494,8 @@ export const OverviewView: React.FC = () => {
                 >
                   <defs>
                     <linearGradient id="receivingAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0B398C" stopOpacity="0.24" />
-                      <stop offset="100%" stopColor="#0B398C" stopOpacity="0.02" />
+                      <stop offset="0%" stopColor={appearance.graphColors.expected} stopOpacity="0.24" />
+                      <stop offset="100%" stopColor={appearance.graphColors.expected} stopOpacity="0.02" />
                     </linearGradient>
                   </defs>
 
@@ -518,7 +520,7 @@ export const OverviewView: React.FC = () => {
                   <path
                     d={chartGeometry.linePath}
                     fill="none"
-                    stroke="#0B398C"
+                    stroke={appearance.graphColors.expected}
                     strokeWidth="2.5"
                     strokeLinecap="round"
                   />
@@ -538,17 +540,17 @@ export const OverviewView: React.FC = () => {
                             y1={pt.y}
                             x2={pt.x}
                             y2={chartGeometry.height - chartGeometry.padY}
-                            stroke="#0B398C"
+                            stroke={appearance.graphColors.expected}
                             strokeDasharray="3 3"
-                            strokeOpacity="0.45"
+                            strokeOpacity="0.5"
                           />
                         )}
                         <circle
                           cx={pt.x}
                           cy={pt.y}
-                          r={isFocused ? 5 : 3}
-                          fill={isFocused ? '#0B398C' : '#FFFFFF'}
-                          stroke="#0B398C"
+                          r={isFocused ? 5 : 3.5}
+                          fill={isFocused ? appearance.graphColors.expected : '#FFFFFF'}
+                          stroke={appearance.graphColors.expected}
                           strokeWidth="2"
                         />
                       </g>
@@ -564,7 +566,7 @@ export const OverviewView: React.FC = () => {
                     </span>
                     <span className="font-mono font-bold tabular-nums text-[#0F172A]">
                       {chartGeometry.coords[activePointIndex].reads} ·{' '}
-                      <span className="text-[#0B398C]">
+                      <span style={{ color: appearance.graphColors.expected }}>
                         {chartGeometry.coords[activePointIndex].detailTime}
                       </span>
                     </span>

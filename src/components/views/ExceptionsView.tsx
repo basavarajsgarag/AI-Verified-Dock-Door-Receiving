@@ -80,13 +80,6 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                 Expected-unread, unexpected extra, weak/intermittent, duplicate burst, stray, and reverse-passage holds.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveNav('inspection')}
-              className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer self-start sm:self-auto transition-colors"
-            >
-              Open Operator Inspection →
-            </button>
           </div>
         </>
       )}
@@ -167,10 +160,10 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
       </div>
 
       {/* Split: Open Queue & Reason + Selected Exception Detail */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div
           className={`${
-            selectedException ? 'xl:col-span-7' : 'xl:col-span-12'
+            selectedException ? 'lg:col-span-7' : 'lg:col-span-12'
           } surface-solid rounded-2xl overflow-hidden`}
         >
           {filtered.length === 0 ? (
@@ -345,10 +338,16 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
 
         {/* Selected Exception Detail Panel — only shown when an item is selected */}
         {selectedException && (
-          <aside
-            aria-label="Selected Exception Detail"
-            className="xl:col-span-5 xl:sticky xl:top-20 surface-solid rounded-2xl p-5 space-y-4 animate-panel-in"
+          <div
+            className="fixed inset-0 z-50 bg-[#0F172A]/40 flex items-end sm:items-center justify-center sm:p-4 lg:block lg:static lg:inset-auto lg:z-auto lg:bg-transparent lg:p-0 lg:col-span-5 lg:sticky lg:top-20"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedExceptionId(null);
+            }}
           >
+            <aside
+              aria-label="Selected Exception Detail"
+              className="w-full sm:max-w-xl lg:max-w-none max-h-[85vh] lg:max-h-none overflow-y-auto surface-solid rounded-t-2xl sm:rounded-2xl p-5 space-y-4 animate-panel-in shadow-xl lg:shadow-none"
+            >
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#D6E3F3]">
               <div className="min-w-0">
                 <div className="text-[12px] font-semibold uppercase tracking-wider text-[#1D56B8]">
@@ -429,7 +428,8 @@ export const ExceptionsView: React.FC<{ embedded?: boolean }> = ({
                   </button>
                 )}
             </div>
-          </aside>
+            </aside>
+          </div>
         )}
       </div>
     </div>

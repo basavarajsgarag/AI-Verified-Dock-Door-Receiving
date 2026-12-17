@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   ClipboardCheck,
   Search,
   ShieldAlert,
   X,
 } from 'lucide-react';
+import { useAppearance } from '../../context/AppearanceContext';
 import { useReceiving } from '../../context/ReceivingContext';
 import { EpcVerificationAnalysis, VerificationStatus } from '../../types/receiving';
 import { KpiMetricCard, ModuleOnboardingCard } from '../ui/CommonPrimitives';
@@ -18,6 +18,7 @@ import {
 } from '../ui/StatusText';
 
 export const VerificationView: React.FC = () => {
+  const { appearance } = useAppearance();
   const {
     activeAsn,
     analyses,
@@ -108,27 +109,10 @@ export const VerificationView: React.FC = () => {
             Rule-based reconciliation comparing ASN manifests against UHF RFID read counts, RSSI floors, and optical IR sequences (no AI probability scores applied to EPC matching).
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveNav('sensors')}
-            className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D6E3F3] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap"
-          >
-            3D Sensor Monitoring
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveNav('wms')}
-            className="min-h-[44px] sm:min-h-[38px] px-4 py-1.5 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer whitespace-nowrap transition-colors"
-          >
-            WMS Integration →
-          </button>
-        </div>
       </div>
 
       {/* Priority 1: Review Required & Missing (No-Read) Counts First */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <KpiMetricCard
           accentTone="orange"
           label="Review Required"
@@ -165,7 +149,7 @@ export const VerificationView: React.FC = () => {
           unavailableReason={kpiUnavailableReason}
           valueColorClass={unexpectedCount > 0 ? 'text-[#1D56B8]' : 'text-[#0F172A]'}
         />
-        <div className="col-span-2 lg:col-span-1">
+        <div className="col-span-1 sm:col-span-2 md:col-span-1">
           <KpiMetricCard
             accentTone="blue"
             label={`Expected (${activeAsn?.asnNumber || '—'})`}
@@ -235,32 +219,26 @@ export const VerificationView: React.FC = () => {
             <span className="font-mono text-[#475569]">
               IR Gate: {passage.direction}
             </span>
-            <button
-              type="button"
-              onClick={() => setActiveNav('wms')}
-              className="inline-flex items-center gap-1 font-semibold text-[#0B398C] hover:text-[#082C6E] cursor-pointer whitespace-nowrap"
-            >
-              <span>WMS Commit</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
           </div>
         </div>
 
         {expectedCount > 0 && (
-          <div className="flex items-center gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 pt-1">
             <div className="flex-1 h-2.5 rounded-full bg-white border border-[#D6E3F3] overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-300 ${
-                  progressPct >= 100
-                    ? 'bg-[#16B86A]'
-                    : progressPct > 0
-                    ? 'bg-[#0B398C]'
-                    : 'bg-[#CBD5E1]'
-                }`}
-                style={{ width: `${Math.min(100, progressPct)}%` }}
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${Math.min(100, progressPct)}%`,
+                  backgroundColor:
+                    progressPct >= 100
+                      ? appearance.graphColors.verified
+                      : progressPct > 0
+                      ? appearance.graphColors.expected
+                      : 'transparent',
+                }}
               />
             </div>
-            <span className="font-mono tabular-nums font-semibold text-[#0F172A] whitespace-nowrap">
+            <span className="font-mono tabular-nums font-semibold text-[#0F172A] sm:whitespace-nowrap">
               {uniqueExpectedDetected}/{expectedCount} Detected ({progressPct}%) · {verifiedCount} Verified
             </span>
           </div>
@@ -268,10 +246,10 @@ export const VerificationView: React.FC = () => {
       </div>
 
       {/* Verification Matrix + Rule Evidence Split */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div
           className={`${
-            focusedAnalysis ? 'xl:col-span-7' : 'xl:col-span-12'
+            focusedAnalysis ? 'lg:col-span-7' : 'lg:col-span-12'
           } surface-solid rounded-2xl overflow-hidden`}
         >
           <div className="p-4 border-b border-[#D6E3F3] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -493,33 +471,39 @@ export const VerificationView: React.FC = () => {
 
         {/* Deterministic Rule Breakdown Panel — only shown when a row is selected */}
         {focusedAnalysis && (
-          <aside
-            aria-label="Deterministic Rule Evidence"
-            className="xl:col-span-5 xl:sticky xl:top-20 surface-solid rounded-2xl p-5 space-y-4 animate-panel-in"
+          <div
+            className="fixed inset-0 z-50 bg-[#0F172A]/40 flex items-end sm:items-center justify-center sm:p-4 lg:block lg:static lg:inset-auto lg:z-auto lg:bg-transparent lg:p-0 lg:col-span-5 lg:sticky lg:top-20"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedEpc(null);
+            }}
           >
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#D6E3F3]">
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-[#1D56B8]">
-                  {focusedAnalysis.engineType}
+            <aside
+              aria-label="Deterministic Rule Evidence"
+              className="w-full sm:max-w-xl lg:max-w-none max-h-[85vh] lg:max-h-none overflow-y-auto surface-solid rounded-t-2xl sm:rounded-2xl p-5 space-y-4 animate-panel-in shadow-xl lg:shadow-none"
+            >
+              <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#D6E3F3]">
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[#1D56B8]">
+                    {focusedAnalysis.engineType}
+                  </div>
+                  <h3 className="text-base font-bold font-mono text-[#0F172A] mt-0.5 break-all">
+                    {focusedAnalysis.epc} · {focusedAnalysis.category}
+                  </h3>
                 </div>
-                <h3 className="text-base font-bold font-mono text-[#0F172A] mt-0.5 break-all">
-                  {focusedAnalysis.epc} · {focusedAnalysis.category}
-                </h3>
+                <div className="flex items-center gap-2 shrink-0">
+                  <VerificationStatusText status={focusedAnalysis.status} />
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEpc(null)}
+                    aria-label="Close rule evidence panel"
+                    className="p-1.5 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer transition-colors"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <VerificationStatusText status={focusedAnalysis.status} />
-                <button
-                  type="button"
-                  onClick={() => setSelectedEpc(null)}
-                  aria-label="Close rule evidence panel"
-                  className="p-1.5 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer transition-colors"
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-3 gap-3 text-xs bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3">
               <div>
                 <div className="text-[#475569]">Rule Checks</div>
                 <div className="font-mono tabular-nums font-semibold text-[#0F172A] mt-0.5">
@@ -588,7 +572,8 @@ export const VerificationView: React.FC = () => {
                 </button>
               </div>
             )}
-          </aside>
+            </aside>
+          </div>
         )}
       </div>
     </div>

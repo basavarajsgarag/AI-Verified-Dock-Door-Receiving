@@ -2,19 +2,16 @@ import React from 'react';
 import { Layout } from './components/Layout';
 import { LoginView } from './components/LoginView';
 import { AdminConsoleView } from './components/views/AdminConsoleView';
-import { AiVerificationView } from './components/views/AiVerificationView';
 import { AsnManagementView } from './components/views/AsnManagementView';
 import { ExceptionsInspectionView } from './components/views/ExceptionsInspectionView';
 import { LiveRfidView } from './components/views/LiveRfidView';
 import { ModelPerformanceView } from './components/views/ModelPerformanceView';
 import { MonitoringView } from './components/views/MonitoringView';
-import { OperatorInspectionView } from './components/views/OperatorInspectionView';
 import { OverviewView } from './components/views/OverviewView';
 import { ReportsView } from './components/views/ReportsView';
-import { SensorMonitoringView } from './components/views/SensorMonitoringView';
 import { SettingsView } from './components/views/SettingsView';
 import { VerificationView } from './components/views/VerificationView';
-import { WmsIntegrationView } from './components/views/WmsIntegrationView';
+import { AppearanceProvider } from './context/AppearanceContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ReceivingProvider, useReceiving } from './context/ReceivingContext';
 
@@ -31,18 +28,10 @@ const MainRouter: React.FC = () => {
       return <AsnManagementView />;
     case 'rfid':
       return <LiveRfidView />;
-    case 'sensors':
-      return <SensorMonitoringView />;
     case 'verification':
       return <VerificationView />;
-    case 'ai-verification':
-      return <AiVerificationView />;
     case 'exceptions':
       return <ExceptionsInspectionView />;
-    case 'inspection':
-      return <OperatorInspectionView />;
-    case 'wms':
-      return <WmsIntegrationView />;
     case 'reports':
       return <ReportsView />;
     case 'model-performance':
@@ -86,8 +75,10 @@ const AuthenticatedGate: React.FC = () => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AuthenticatedGate />
-    </AuthProvider>
+    <AppearanceProvider>
+      <AuthProvider>
+        <AuthenticatedGate />
+      </AuthProvider>
+    </AppearanceProvider>
   );
 }

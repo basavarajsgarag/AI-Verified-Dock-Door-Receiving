@@ -126,13 +126,24 @@ export const AsnManagementView: React.FC = () => {
     });
   }, [asns, searchQuery, statusFilter]);
 
-  const selectedAsn =
-    filteredAsns.find((a) => a.asnNumber === activeAsnNumber) ||
-    asns.find((a) => a.asnNumber === activeAsnNumber) ||
-    filteredAsns[0];
+  const [inspectedAsnNumber, setInspectedAsnNumber] = useState<string | null>(null);
+
+  const selectedAsn = inspectedAsnNumber
+    ? filteredAsns.find((a) => a.asnNumber === inspectedAsnNumber)
+    : undefined;
   const selectedProgress = selectedAsn
     ? asnProgressByNumber[selectedAsn.asnNumber]
     : undefined;
+
+  const handleToggleInspectAsn = (targetAsnNumber: string) => {
+    setInspectedAsnNumber((prev) => {
+      if (prev === targetAsnNumber) {
+        return null;
+      }
+      setActiveAsnNumber(targetAsnNumber);
+      return targetAsnNumber;
+    });
+  };
 
   useEffect(() => {
     setEpcStateFilter('ALL');
@@ -441,8 +452,12 @@ export const AsnManagementView: React.FC = () => {
       )}
 
       {/* Responsive List + Detail Inspector */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <div className="xl:col-span-8 surface-solid rounded-2xl overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div
+          className={`${
+            selectedAsn ? 'lg:col-span-8' : 'lg:col-span-12'
+          } surface-solid rounded-2xl overflow-hidden`}
+        >
           <div className="p-4 border-b border-[#D6E3F3] space-y-3">
             <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#EFF5FC] border border-[#D6E3F3] rounded-full w-fit max-w-full overflow-x-auto">
               {(['ALL', ...ARRIVAL_STATUSES] as const).map((st) => (
@@ -510,20 +525,20 @@ export const AsnManagementView: React.FC = () => {
               {/* Phone Stacked ASN Cards */}
               <div className="md:hidden divide-y divide-[#D6E3F3]">
                 {filteredAsns.map((asn) => {
-                  const isActive = asn.asnNumber === selectedAsn?.asnNumber;
+                  const isInspected = asn.asnNumber === selectedAsn?.asnNumber;
                   const prog = asnProgressByNumber[asn.asnNumber];
                   const expectedQty = prog?.expectedCount ?? asn.expectedCartonCount;
                   const arrivedQty = prog?.detectedCount ?? 0;
                   return (
                     <div
                       key={asn.id}
-                      className={`p-4 space-y-3 ${isActive ? 'bg-[#DCEBFF]/55' : 'bg-white'}`}
+                      className={`p-4 space-y-3 ${isInspected ? 'bg-[#DCEBFF]/55' : 'bg-white'}`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <button
                           type="button"
-                          onClick={() => setActiveAsnNumber(asn.asnNumber)}
-                          aria-pressed={isActive}
+                          onClick={() => handleToggleInspectAsn(asn.asnNumber)}
+                          aria-pressed={isInspected}
                           className="text-left flex-1 min-h-[44px] cursor-pointer"
                         >
                           <div className="font-mono font-bold text-sm text-[#0F172A]">
@@ -598,22 +613,26 @@ export const AsnManagementView: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-[#D6E3F3]">
                     {filteredAsns.map((asn) => {
-                      const isActive = asn.asnNumber === selectedAsn?.asnNumber;
+                      const isInspected = asn.asnNumber === selectedAsn?.asnNumber;
                       const prog = asnProgressByNumber[asn.asnNumber];
                       const expectedQty = prog?.expectedCount ?? asn.expectedCartonCount;
                       const arrivedQty = prog?.detectedCount ?? 0;
                       return (
                         <tr
                           key={asn.id}
-                          className={`hover:bg-[#EFF5FC] ${
-                            isActive ? 'bg-[#DCEBFF]/55' : ''
+                          onClick={() => handleToggleInspectAsn(asn.asnNumber)}
+                          className={`cursor-pointer hover:bg-[#EFF5FC] transition-colors ${
+                            isInspected ? 'bg-[#DCEBFF]/55' : ''
                           }`}
                         >
                           <td className="py-3.5 px-5 whitespace-nowrap">
                             <button
                               type="button"
-                              onClick={() => setActiveAsnNumber(asn.asnNumber)}
-                              aria-pressed={isActive}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleInspectAsn(asn.asnNumber);
+                              }}
+                              aria-pressed={isInspected}
                               className="text-left cursor-pointer group"
                             >
                               <div className="font-mono font-semibold text-[#0F172A] group-hover:text-[#0B398C]">
@@ -654,7 +673,8 @@ export const AsnManagementView: React.FC = () => {
                             <div className="inline-flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => {
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   setActiveAsnNumber(asn.asnNumber);
                                   setActiveNav('verification');
                                 }}
@@ -666,7 +686,10 @@ export const AsnManagementView: React.FC = () => {
                                 <>
                                   <button
                                     type="button"
-                                    onClick={() => openEditModal(asn)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openEditModal(asn);
+                                    }}
                                     className="p-1.5 text-[#475569] hover:text-[#0F172A] rounded-lg hover:bg-[#EFF5FC] cursor-pointer"
                                     aria-label={`Edit ${asn.asnNumber}`}
                                   >
@@ -674,7 +697,10 @@ export const AsnManagementView: React.FC = () => {
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => void deleteAsn(asn.id)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      void deleteAsn(asn.id);
+                                    }}
                                     className="p-1.5 text-[#475569] hover:text-[#B92D32] rounded-lg hover:bg-[#FDECEC] cursor-pointer"
                                     aria-label={`Delete ${asn.asnNumber}`}
                                   >
@@ -695,24 +721,39 @@ export const AsnManagementView: React.FC = () => {
         </div>
 
         {/* Selected ASN Inspector Panel */}
-        <aside
-          aria-label="Selected ASN Detail Inspector"
-          className="xl:col-span-4 xl:sticky xl:top-20 surface-solid rounded-2xl p-5 space-y-4 animate-panel-in"
-        >
-          {selectedAsn ? (
-            <>
-              <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#D6E3F3]">
-                <div>
-                  <div className="text-[12px] font-semibold uppercase tracking-wider text-[#1D56B8]">
-                    Manifest Inspector
-                  </div>
-                  <h3 className="text-base font-bold font-mono text-[#0F172A] mt-0.5">
-                    {selectedAsn.asnNumber}
-                  </h3>
-                  <div className="text-xs text-[#475569]">{selectedAsn.supplier}</div>
+        {selectedAsn && (
+          <div
+            className="fixed inset-0 z-50 bg-[#0F172A]/40 flex items-end sm:items-center justify-center sm:p-4 lg:block lg:static lg:inset-auto lg:z-auto lg:bg-transparent lg:p-0 lg:col-span-4 lg:sticky lg:top-20"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setInspectedAsnNumber(null);
+            }}
+          >
+            <aside
+              aria-label="Selected ASN Detail Inspector"
+              className="w-full sm:max-w-xl lg:max-w-none max-h-[85vh] lg:max-h-none overflow-y-auto surface-solid rounded-t-2xl sm:rounded-2xl p-5 space-y-4 animate-panel-in shadow-xl lg:shadow-none"
+            >
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#D6E3F3]">
+              <div>
+                <div className="text-[12px] font-semibold uppercase tracking-wider text-[#1D56B8]">
+                  Manifest Inspector
                 </div>
-                {renderStatusPill(selectedAsn.arrivalStatus)}
+                <h3 className="text-base font-bold font-mono text-[#0F172A] mt-0.5">
+                  {selectedAsn.asnNumber}
+                </h3>
+                <div className="text-xs text-[#475569]">{selectedAsn.supplier}</div>
               </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {renderStatusPill(selectedAsn.arrivalStatus)}
+                <button
+                  type="button"
+                  onClick={() => setInspectedAsnNumber(null)}
+                  aria-label="Close Manifest Inspector"
+                  className="p-1 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs border-b border-[#D6E3F3] pb-4">
                 <div>
@@ -881,13 +922,9 @@ export const AsnManagementView: React.FC = () => {
                   </button>
                 )}
               </div>
-            </>
-          ) : (
-            <div className="py-10 text-center text-xs text-[#475569]">
-              Select an ASN record from the list to inspect expected cartons and EPC identifiers.
-            </div>
-          )}
-        </aside>
+            </aside>
+          </div>
+        )}
       </div>
 
       {modalOpen && (

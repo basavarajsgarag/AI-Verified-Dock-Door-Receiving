@@ -115,7 +115,7 @@ export const WmsIntegrationView: React.FC<{ embedded?: boolean }> = ({
   };
 
   const showOnboarding =
-    !embedded && (!visitedModules.includes('wms') || !activeAsn);
+    !embedded && (!visitedModules.includes('verification') || !activeAsn);
 
   return (
     <div className="space-y-6">
@@ -146,13 +146,6 @@ export const WmsIntegrationView: React.FC<{ embedded?: boolean }> = ({
               className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D6E3F3] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap"
             >
               ← RFID Verification
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveNav('sensors')}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D6E3F3] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#EFF5FC] cursor-pointer whitespace-nowrap"
-            >
-              3D Sensor Monitoring
             </button>
           </div>
         </div>
@@ -228,7 +221,7 @@ export const WmsIntegrationView: React.FC<{ embedded?: boolean }> = ({
             </button>
             <button
               type="button"
-              onClick={() => setActiveNav('inspection')}
+              onClick={() => setActiveNav('exceptions')}
               className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer transition-colors"
             >
               Open Operator Inspection
@@ -250,7 +243,9 @@ export const WmsIntegrationView: React.FC<{ embedded?: boolean }> = ({
           actionLabel={!activeAsn ? 'Open ASN Management' : undefined}
           onAction={!activeAsn ? () => setActiveNav('asn') : undefined}
           onDismiss={
-            visitedModules.includes('wms') ? undefined : () => markModuleVisited('wms')
+            visitedModules.includes('verification')
+              ? undefined
+              : () => markModuleVisited('verification')
           }
         />
       )}

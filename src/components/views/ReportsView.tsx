@@ -4,7 +4,9 @@ import {
   FileJson,
   Printer,
 } from 'lucide-react';
+import { useAppearance } from '../../context/AppearanceContext';
 import { useReceiving } from '../../context/ReceivingContext';
+import { formatBrandTagline } from '../../engine/appearanceSettings';
 import { KpiMetricCard } from '../ui/CommonPrimitives';
 import {
   ApiConnectionBanner,
@@ -14,6 +16,10 @@ import {
 } from '../ui/StatusText';
 
 export const ReportsView: React.FC = () => {
+  const { appearance } = useAppearance();
+  const branding = appearance.branding;
+  const companyTitle = branding.companyName.trim() || 'Aperture Studio';
+  const brandTagline = formatBrandTagline(branding) || 'Dock-Door Receiving';
   const {
     asns,
     activeAsn,
@@ -68,26 +74,28 @@ export const ReportsView: React.FC = () => {
       label: 'Unread / Not Observed',
       count: notObservedCount,
       pct: Math.round((notObservedCount / totalExc) * 100),
-      color: '#0B398C',
+      color: appearance.graphColors.missing,
     },
     {
       label: 'Extra / Unlisted Tag',
       count: extraCount,
       pct: Math.round((extraCount / totalExc) * 100),
-      color: '#1D56B8',
+      color: appearance.graphColors.exception,
     },
     {
       label: 'Verify / Stray / Hold',
       count: verifyCount,
       pct: Math.round((verifyCount / totalExc) * 100),
-      color: '#F2A900',
+      color: appearance.graphColors.reviewHold,
     },
   ];
   const hasAnyExceptions = notObservedCount + extraCount + verifyCount > 0;
 
   const handleExportCsv = () => {
     const summaryComment = [
-      `# ASN=${activeAsn?.asnNumber || 'NONE'}`,
+      `# Company=${companyTitle}`,
+      `Brand=${brandTagline}`,
+      `ASN=${activeAsn?.asnNumber || 'NONE'}`,
       `Expected=${expectedTotal}`,
       `UniqueExpectedDetected=${uniqueExpectedDetected}`,
       `UniqueTotalDetected=${objectDetectionMetrics.uniqueDetectedEpcs}`,
@@ -125,6 +133,11 @@ export const ReportsView: React.FC = () => {
   const handleExportRunRecordJson = () => {
     const runRecord = {
       exportedAt: new Date().toISOString(),
+      branding: {
+        companyName: companyTitle,
+        brandName: branding.brandName,
+        brandSubtitle: branding.brandSubtitle,
+      },
       apiHost: settings.apiHost,
       setup: {
         dockDoor: settings.dockDoorId,
@@ -176,13 +189,33 @@ export const ReportsView: React.FC = () => {
       />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-[#0F172A]">
-            Reports &amp; Receiving Analytics
-          </h2>
-          <p className="text-xs text-[#475569] mt-0.5">
-            Live session reconciliation for {activeAsn?.asnNumber || 'No Active ASN'} · Generated {formatUtcTime(new Date().toISOString())}
-          </p>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-[#EBF3FF] border border-[#C5DAFA] flex items-center justify-center shrink-0 overflow-hidden">
+            {branding.companyLogoDataUrl ? (
+              <img
+                src={branding.companyLogoDataUrl}
+                alt={`${companyTitle} logo`}
+                className="w-8 h-8 object-contain"
+              />
+            ) : (
+              <svg viewBox="0 0 32 32" fill="none" className="w-6 h-6" aria-hidden="true">
+                <path d="M16 4L5 27H11.5L16 16.5L20.5 27H27L16 4Z" fill="var(--ws-brand-primary, #0B398C)" />
+                <path d="M16 4L16 16.5L20.5 27H27L16 4Z" fill="var(--ws-brand-secondary, #2864C7)" />
+                <path d="M12.2 20.5H19.8L18.2 24H13.8L12.2 20.5Z" fill="var(--ws-brand-primary, #0B398C)" />
+              </svg>
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[#0B398C] truncate">
+              {companyTitle} · {brandTagline}
+            </div>
+            <h2 className="text-xl font-bold text-[#0F172A]">
+              Reports &amp; Receiving Analytics
+            </h2>
+            <p className="text-xs text-[#475569] mt-0.5">
+              Live session reconciliation for {activeAsn?.asnNumber || 'No Active ASN'} · Generated {formatUtcTime(new Date().toISOString())}
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 no-print">
@@ -295,8 +328,11 @@ export const ReportsView: React.FC = () => {
                   </div>
                   <div className="h-3 bg-[#EFF5FC] border border-[#D6E3F3] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-[#0B398C] to-[#2864C7] rounded-full transition-all duration-200"
-                      style={{ width: `${barPct}%` }}
+                      className="h-full rounded-full transition-all duration-200"
+                      style={{
+                        width: `${barPct}%`,
+                        backgroundImage: `linear-gradient(to right, ${appearance.graphColors.expected}, ${appearance.graphColors.observed})`,
+                      }}
                     />
                   </div>
                 </div>
@@ -353,7 +389,7 @@ export const ReportsView: React.FC = () => {
                   cy="60"
                   r={radius}
                   fill="none"
-                  stroke={analyses.length > 0 ? '#16B86A' : '#D6E3F3'}
+                  stroke={analyses.length > 0 ? appearance.graphColors.verified : '#D6E3F3'}
                   strokeWidth="18"
                 />
               )}

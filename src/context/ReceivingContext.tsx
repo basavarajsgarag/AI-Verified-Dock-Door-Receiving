@@ -26,6 +26,11 @@ import {
   SensorDriftSummary,
 } from '../engine/monitoringEngine';
 import {
+  getNavLabel,
+  getNavPath,
+  resolveNavFromPath,
+} from '../engine/navRoutes';
+import {
   deduplicateRfidEvents,
   evaluateStackLightState,
   PassageInference,
@@ -223,7 +228,36 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
   const { user } = useAuth();
   const actorLabel = user ? `${user.displayName} (${user.role})` : 'Operator';
 
-  const [activeNav, setActiveNav] = useState<NavSection>('overview');
+  const [activeNav, setActiveNavState] = useState<NavSection>(() => {
+    if (typeof window === 'undefined') return 'overview';
+    return resolveNavFromPath(window.location.pathname);
+  });
+
+  const setActiveNav = useCallback((nav: NavSection) => {
+    setActiveNavState(nav);
+    if (typeof window !== 'undefined') {
+      const targetPath = getNavPath(nav);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ nav }, '', targetPath);
+      }
+      window.scrollTo({ top: 0 });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    document.title = `${getNavLabel(activeNav)} · Aperture Venture Studio`;
+  }, [activeNav]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      setActiveNavState(resolveNavFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const [verificationSubTab, setVerificationSubTab] =
     useState<VerificationSubTab>('matrix');
   const [exceptionsSubTab, setExceptionsSubTab] =
@@ -1232,7 +1266,6 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
           type: 'success',
           title: 'WMS Receipt Committed',
           text: `Receipt ${receipt.receiptNumber} committed to live WMS API.`,
-          nav: 'wms',
         });
         return;
       } catch (err) {
@@ -1240,7 +1273,6 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
           type: 'error',
           title: 'WMS Commit Failed',
           text: err instanceof Error ? err.message : 'Failed to commit WMS receipt.',
-          nav: 'wms',
         });
         return;
       }
@@ -1278,7 +1310,6 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
       type: 'success',
       title: 'WMS Receipt Committed',
       text: `Receipt ${receipt.receiptNumber} committed for ${payload.asnNumber}.`,
-      nav: 'wms',
     });
   };
 
@@ -1331,7 +1362,6 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
         type: entry.abstained ? 'warning' : 'info',
         title: 'AI Visual Analysis Complete',
         text: `${entry.fileName}: ${entry.conditionStatus} (${entry.calibratedConfidencePct}% calibrated).`,
-        nav: 'ai-verification',
         showBanner: false,
       });
     },
@@ -1413,11 +1443,14 @@ export const ReceivingProvider: React.FC<{ children: React.ReactNode }> = ({
     setVisitedModules((prev) => (prev.includes(nav) ? prev : [...prev, nav]));
   }, []);
 
-  const openInspectionForEpc = useCallback((epc: string) => {
-    setSelectedInspectionEpc(epc);
-    setExceptionsSubTab('inspection');
-    setActiveNav('exceptions');
-  }, []);
+  const openInspectionForEpc = useCallback(
+    (epc: string) => {
+      setSelectedInspectionEpc(epc);
+      setExceptionsSubTab('inspection');
+      setActiveNav('exceptions');
+    },
+    [setActiveNav]
+  );
 
   return (
     <ReceivingContext.Provider

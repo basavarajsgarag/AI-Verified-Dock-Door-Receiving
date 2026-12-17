@@ -20,6 +20,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useReceiving } from '../../context/ReceivingContext';
 import { OperatingMode, VerificationSettings } from '../../types/receiving';
+import { AppearanceSettingsSection } from '../settings/AppearanceSettingsSection';
+import { CompanyBrandingSection } from '../settings/CompanyBrandingSection';
 import {
   ConfirmationCheckmark,
   ModuleOnboardingCard,
@@ -795,6 +797,16 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* 4. Theme, Font & Graph Colors (Left) & Company Branding (Right) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="xl:col-span-7 min-w-0">
+          <AppearanceSettingsSection onFeedback={showSavedFeedback} />
+        </div>
+        <div className="xl:col-span-5 min-w-0">
+          <CompanyBrandingSection onFeedback={showSavedFeedback} />
         </div>
       </div>
     </div>

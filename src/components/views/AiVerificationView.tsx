@@ -16,9 +16,11 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { useAppearance } from '../../context/AppearanceContext';
 import { useAuth } from '../../context/AuthContext';
 import { useReceiving } from '../../context/ReceivingContext';
 import { AI_CONDITION_CLASSES } from '../../engine/aiCalibration';
+import { formatBrandTagline } from '../../engine/appearanceSettings';
 import {
   AiConditionStatus,
   AiImageVerificationResult,
@@ -33,10 +35,15 @@ import {
 } from '../ui/CommonPrimitives';
 import { downloadTextFile, formatUtcTime } from '../ui/StatusText';
 
-function buildReportMarkdown(result: AiImageVerificationResult): string {
+function buildReportMarkdown(
+  result: AiImageVerificationResult,
+  companyTitle: string,
+  brandTagline: string
+): string {
   const lines = [
     `# AI Visual Receiving Inspection Report`,
     ``,
+    `- **Company:** ${companyTitle} (${brandTagline})`,
     `- **Generated At:** ${formatUtcTime(result.analyzedAt)}`,
     `- **Model:** ${result.model}`,
     `- **Dock Door:** ${result.dockDoor}`,
@@ -111,7 +118,11 @@ function getConditionTone(status: AiConditionStatus): {
 }
 
 export const AiVerificationView: React.FC = () => {
+  const { appearance } = useAppearance();
   const { token, canPerform } = useAuth();
+  const branding = appearance.branding;
+  const companyTitle = branding.companyName.trim() || 'Aperture Studio';
+  const brandTagline = formatBrandTagline(branding) || 'Dock-Door Receiving';
   const {
     activeAsn,
     settings,
@@ -145,11 +156,11 @@ export const AiVerificationView: React.FC = () => {
     'Physically inspected and cleared for WMS intake'
   );
   const [showOnboarding, setShowOnboarding] = useState<boolean>(
-    !visitedModules.includes('ai-verification')
+    !visitedModules.includes('model-performance')
   );
 
   useEffect(() => {
-    markModuleVisited('ai-verification');
+    markModuleVisited('model-performance');
   }, [markModuleVisited]);
 
   const activeResult: AiImageVerificationResult | undefined =
@@ -347,6 +358,21 @@ export const AiVerificationView: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Branded Print Header for PDF Reports */}
+      <div className="hidden print:flex items-center gap-3 pb-3 border-b border-[#D6E3F3]">
+        {branding.companyLogoDataUrl && (
+          <img
+            src={branding.companyLogoDataUrl}
+            alt={`${companyTitle} logo`}
+            className="w-9 h-9 object-contain"
+          />
+        )}
+        <div>
+          <div className="text-sm font-bold text-[#0F172A]">{companyTitle}</div>
+          <div className="text-xs text-[#475569]">{brandTagline}</div>
+        </div>
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-[#0F172A]">
@@ -374,7 +400,7 @@ export const AiVerificationView: React.FC = () => {
                 onClick={() =>
                   downloadTextFile(
                     `ai-visual-inspection-${activeResult.asnNumber || activeResult.id}.md`,
-                    buildReportMarkdown(activeResult),
+                    buildReportMarkdown(activeResult, companyTitle, brandTagline),
                     'text/markdown;charset=utf-8'
                   )
                 }
@@ -721,16 +747,18 @@ export const AiVerificationView: React.FC = () => {
                           </div>
                           <div className="h-2 rounded-full bg-[#D6E3F3] overflow-hidden">
                             <div
-                              className={`h-full rounded-full ${
-                                cls === 'Pass'
-                                  ? 'bg-[#16B86A]'
-                                  : cls === 'Damage / Exception Detected'
-                                  ? 'bg-[#E5484D]'
-                                  : cls === 'Attention Required'
-                                  ? 'bg-[#F2A900]'
-                                  : 'bg-[#475569]'
-                              }`}
-                              style={{ width: `${pct}%` }}
+                              className="h-full rounded-full transition-all duration-200"
+                              style={{
+                                width: `${pct}%`,
+                                backgroundColor:
+                                  cls === 'Pass'
+                                    ? appearance.graphColors.verified
+                                    : cls === 'Damage / Exception Detected'
+                                    ? appearance.graphColors.exception
+                                    : cls === 'Attention Required'
+                                    ? appearance.graphColors.reviewHold
+                                    : appearance.graphColors.missing,
+                              }}
                             />
                           </div>
                         </div>

@@ -47,13 +47,13 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
   } = useReceiving();
 
   const [showOnboarding, setShowOnboarding] = useState(
-    !visitedModules.includes('sensors')
+    !visitedModules.includes('verification')
   );
   const [demoIrMode, setDemoIrMode] = useState<'off' | 'IN' | 'OUT'>('off');
   const [showTwoDoorDemo, setShowTwoDoorDemo] = useState<boolean>(false);
 
   useEffect(() => {
-    markModuleVisited('sensors');
+    markModuleVisited('verification');
   }, [markModuleVisited]);
 
   const activeIrEvents = useMemo(() => {
@@ -130,13 +130,6 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
             >
               ← RFID Verification
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveNav('wms')}
-              className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0B398C] text-white text-xs font-semibold hover:bg-[#082C6E] cursor-pointer whitespace-nowrap transition-colors"
-            >
-              WMS Integration →
-            </button>
           </div>
         </div>
       )}
@@ -192,7 +185,7 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <div className="bg-[#EFF5FC] border border-[#D6E3F3] rounded-xl p-3">
               <div className="text-[#475569]">Movement Direction</div>
               <div
@@ -475,7 +468,7 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
 
           {showTwoDoorDemo && (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
                 <div className="bg-[#EAF9F1] border border-[#BCEAD3] rounded-xl p-3">
                   <div className="text-[#475569]">Matched</div>
                   <div className="text-lg font-bold font-mono tabular-nums text-[#0E834B]">
@@ -514,7 +507,57 @@ export const SensorMonitoringView: React.FC<{ embedded?: boolean }> = ({
                 </div>
               </div>
 
-              <div className="overflow-x-auto border border-[#D6E3F3] rounded-xl">
+              {/* Mobile Cards for Two-Door Demo Simulation */}
+              <div className="md:hidden divide-y divide-[#D6E3F3] border border-[#D6E3F3] rounded-xl overflow-hidden">
+                {twoDoorSummary.records.map((rec) => (
+                  <div key={rec.epc} className="p-3.5 space-y-2 text-xs bg-white">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-[#0F172A]">{rec.epc}</span>
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          rec.status === 'Matched'
+                            ? 'bg-[#EAF9F1] border-[#BCEAD3] text-[#0E834B]'
+                            : rec.status === 'Invalid Sequence'
+                            ? 'bg-[#FDECEC] border-[#F8C4C6] text-[#B92D32]'
+                            : rec.status === 'Unmatched'
+                            ? 'bg-[#EBF3FF] border-[#C5DAFA] text-[#1D56B8]'
+                            : 'bg-[#FEF7E6] border-[#FBE2A8] text-[#855800]'
+                        }`}
+                      >
+                        {rec.status}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-[12px] bg-[#EFF5FC] border border-[#D6E3F3] rounded-lg px-2.5 py-2">
+                      <div>
+                        <span className="font-sans text-[#475569] block">Door 1</span>
+                        <span className="text-[#0F172A]">
+                          {rec.door1Timestamp ? formatShortTime(rec.door1Timestamp) : '—'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="font-sans text-[#475569] block">Door 2</span>
+                        <span className="text-[#0F172A]">
+                          {rec.door2Timestamp ? formatShortTime(rec.door2Timestamp) : '—'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="font-sans text-[#475569] block">Transit</span>
+                        <span className="font-semibold text-[#0B398C]">
+                          {rec.transitTimeFormatted}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="font-sans text-[#475569] block">Dups Ignored</span>
+                        <span className="text-[#0F172A]">{rec.duplicateEventsIgnored}</span>
+                      </div>
+                    </div>
+                    <p className="text-[#475569] leading-snug">{rec.note}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet & Desktop Table */}
+              <div className="hidden md:block overflow-x-auto border border-[#D6E3F3] rounded-xl">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#EFF5FC] text-[#475569] border-b border-[#D6E3F3]">
                     <tr>

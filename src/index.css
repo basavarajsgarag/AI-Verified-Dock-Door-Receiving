@@ -21,30 +21,36 @@
 :root {
   --ws-bg-main: #FFFFFF;
   --ws-bg-content: #EFF5FC;
-  --ws-bg-subtle: #F5F9FF;
-  --ws-bg-card: #FFFFFF;
   --ws-brand-primary: #0B398C;
   --ws-brand-primary-hover: #082C6E;
   --ws-brand-primary-light: #DCEBFF;
   --ws-brand-secondary: #1D56B8;
-  --ws-brand-secondary-hover: #154499;
+  --ws-brand-secondary-hover: #0B398C;
   --ws-brand-secondary-light: #EBF3FF;
+  --ws-brand-on-primary: #FFFFFF;
+  --ws-brand-accent-text: #0B398C;
+  --ws-brand-hover-tint: #CBE0FC;
+  --ws-brand-border: #B9D3F7;
+  --ws-brand-border-soft: #C5DAFA;
+  --ws-font-family: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --ws-font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --ws-text-primary: #0F172A;
-  --ws-text-body: #334155;
   --ws-text-secondary: #475569;
-  --ws-text-muted: #64748B;
   --ws-border: #D6E3F3;
   --ws-green: #16B86A;
-  --ws-green-text: #0E834B;
   --ws-amber: #F2A900;
-  --ws-amber-text: #855800;
   --ws-red: #E5484D;
-  --ws-red-text: #B92D32;
+  --ws-graph-expected: #0B398C;
+  --ws-graph-observed: #1D56B8;
+  --ws-graph-verified: #16B86A;
+  --ws-graph-review: #F2A900;
+  --ws-graph-missing: #64748B;
+  --ws-graph-exception: #E5484D;
 }
 
 @layer base {
   html {
-    font-family: var(--font-sans);
+    font-family: var(--ws-font-family, var(--font-sans));
     background-color: var(--ws-bg-content);
     color: var(--ws-text-primary);
     -webkit-font-smoothing: antialiased;
@@ -52,15 +58,27 @@
   }
 
   body {
+    font-family: var(--ws-font-family, var(--font-sans));
     background-color: var(--ws-bg-content);
     overflow-x: clip;
     color: var(--ws-text-primary);
   }
 
   h1, h2, h3, h4 {
-    font-family: var(--font-display);
+    font-family: var(--ws-font-display, var(--font-display));
     color: var(--ws-text-primary);
     text-wrap: balance;
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  table,
+  th,
+  td,
+  label {
+    font-family: inherit;
   }
 
   button:focus-visible,
@@ -68,9 +86,91 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--ws-brand-secondary);
+    outline: 2px solid var(--ws-brand-primary);
     outline-offset: 2px;
   }
+}
+
+/* Global App Theme Color Propagation Across Nav Bar & All Pages */
+.bg-\[\#0B398C\],
+.focus\:bg-\[\#0B398C\]:focus {
+  background-color: var(--ws-brand-primary);
+}
+.bg-\[\#0B398C\].text-white,
+.bg-\[\#0B398C\] .text-white {
+  color: var(--ws-brand-on-primary);
+}
+.hover\:bg-\[\#082C6E\]:hover,
+.bg-\[\#082C6E\] {
+  background-color: var(--ws-brand-primary-hover);
+}
+.bg-\[\#1D56B8\] {
+  background-color: var(--ws-brand-primary);
+}
+.bg-\[\#1D56B8\].text-white,
+.bg-\[\#1D56B8\] .text-white {
+  color: var(--ws-brand-on-primary);
+}
+
+.bg-\[\#DCEBFF\] {
+  background-color: var(--ws-brand-primary-light);
+}
+.bg-\[\#EBF3FF\] {
+  background-color: var(--ws-brand-secondary-light);
+}
+.bg-\[\#DCEBFF\]\/45,
+.bg-\[\#EBF3FF\]\/40 {
+  background-color: color-mix(in srgb, var(--ws-brand-primary) 8%, transparent);
+}
+.bg-\[\#DCEBFF\]\/60,
+.bg-\[\#EBF3FF\]\/60 {
+  background-color: color-mix(in srgb, var(--ws-brand-primary) 11%, transparent);
+}
+.bg-\[\#DCEBFF\]\/65,
+.bg-\[\#EBF3FF\]\/65 {
+  background-color: color-mix(in srgb, var(--ws-brand-primary) 13%, transparent);
+}
+.hover\:bg-\[\#DCEBFF\]:hover,
+.hover\:bg-\[\#EBF3FF\]:hover {
+  background-color: var(--ws-brand-primary-light);
+}
+.hover\:bg-\[\#CBE0FC\]:hover {
+  background-color: var(--ws-brand-hover-tint);
+}
+
+.text-\[\#0B398C\],
+.text-\[\#1D56B8\],
+.hover\:text-\[\#0B398C\]:hover,
+.hover\:text-\[\#082C6E\]:hover {
+  color: var(--ws-brand-accent-text);
+}
+
+.border-\[\#0B398C\] {
+  border-color: var(--ws-brand-primary);
+}
+.border-\[\#B9D3F7\],
+.hover\:border-\[\#B9D3F7\]:hover {
+  border-color: var(--ws-brand-border);
+}
+.border-\[\#C5DAFA\] {
+  border-color: var(--ws-brand-border-soft);
+}
+.focus\:border-\[\#1D56B8\]:focus {
+  border-color: var(--ws-brand-primary);
+}
+.focus\:ring-\[\#1D56B8\]:focus,
+.focus-visible\:ring-\[\#1D56B8\]:focus-visible {
+  --tw-ring-color: var(--ws-brand-primary);
+}
+
+.from-\[\#0B398C\] {
+  --tw-gradient-from: var(--ws-brand-primary);
+}
+.to-\[\#1D56B8\] {
+  --tw-gradient-to: var(--ws-brand-secondary);
+}
+.to-\[\#DCEBFF\] {
+  --tw-gradient-to: var(--ws-brand-primary-light);
 }
 
 /* Clean Warehouse SaaS Card Surface */
@@ -93,7 +193,7 @@
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #C5DAFA transparent;
+  scrollbar-color: var(--ws-brand-border-soft) transparent;
 }
 
 @keyframes confirmPop {
@@ -160,10 +260,10 @@
 
 /* Prevent iOS auto-zoom on form controls below tablet width */
 @media (max-width: 767px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
   select,
   textarea {
-    font-size: 16px !important;
+    font-size: max(16px, 1rem) !important;
   }
 }
 
